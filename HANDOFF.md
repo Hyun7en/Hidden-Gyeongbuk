@@ -19,13 +19,11 @@ place 1,302 · `place_image` 7,418 · `festival_detail` 38 · 영문 커버리�
 systemd 서비스)이 종단하고 `localhost:8080`으로 넘긴다. 도메인은 Cloudflare Registrar.
 **인바운드로 열린 포트는 SSH 22 하나** — 8080·3306은 루프백 바인딩. 자동 스냅샷 켜짐.
 
-**11-13 재배포(`404dd75`까지, 이후는 문서 커밋뿐) · 11-18 커널 재부팅(6.8.0-1069) 후 검증** —
+**11-13 재배포(`404dd75`까지, 이후는 문서 커밋뿐) · 11-18 커널 재부팅(6.8.0-1069) · 11-27 Java 재빌드 후 검증** —
 서빙 번들 `index-CxY4n3bm.js` / `/`·`/places/1`·`/api/meta/options` 200 / `/internal/sync/status` 404.
 
 ## 남은 일
 
-- **Temurin 17.0.21.1 이미지가 Docker Hub에 나오면 app 재빌드** — 서버 접속 후 `cd ~/app &&
-  docker compose build --pull app && docker compose up -d app`. 급하지 않다(아래 Java4Shell 참고)
 - 커밋 서명 미설정 — SSH 서명은 git 2.34+가 필요한데 WSL(Ubuntu 20.04)이 2.25다
 
 ## 운영 메모
@@ -44,8 +42,8 @@ systemd 서비스)이 종단하고 `localhost:8080`으로 넘긴다. 도메인�
 - **`docker compose down -v`를 치지 않는다** — `mysql_data` 볼륨이 날아간다
 - `cloudflared`는 apt(`pkg.cloudflare.com`) 설치 — 갱신은 `sudo apt-get install --only-upgrade
   cloudflared` 후 `systemctl restart cloudflared`. 모바일은 Lightsail 브라우저 SSH로 가능
-- **Java4Shell(CVE-2026-114938) 해당 없음** — 서버 CPU(Xeon 8259CL)에 `avx512vbmi`가 없다(11-18 확인).
-  현재 Temurin 17.0.21+9. 인스턴스를 바꾸면 CPU 플래그부터 다시 확인
+- **Java4Shell(CVE-2026-114938) 조치 완료** — 서버 CPU(Xeon 8259CL)에 `avx512vbmi`가 없어 원래 해당 없었고,
+  11-27 `build --pull`로 Temurin 17.0.21.1+2(수정판)로 올렸다. 인스턴스를 바꾸면 CPU 플래그부터 다시 확인
 
 ## 저장소 보안
 

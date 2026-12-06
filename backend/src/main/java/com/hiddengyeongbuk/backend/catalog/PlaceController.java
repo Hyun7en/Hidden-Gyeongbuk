@@ -6,6 +6,8 @@ import com.hiddengyeongbuk.backend.catalog.dto.PlaceNearbyResponse;
 import com.hiddengyeongbuk.backend.catalog.dto.PlaceSummaryResponse;
 import com.hiddengyeongbuk.backend.domain.place.PlaceType;
 import com.hiddengyeongbuk.backend.support.LanguageRegistry;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+@Tag(name = "Places", description = "Search and detail of places")
 @RestController
 @RequestMapping("/api/places")
 public class PlaceController {
@@ -32,6 +35,7 @@ public class PlaceController {
         this.languages = languages;
     }
 
+    @Operation(summary = "Search places by region, type and keyword (paged)")
     @GetMapping
     public PageResponse<PlaceSummaryResponse> search(
             @RequestParam(required = false) Long regionId,
@@ -49,11 +53,13 @@ public class PlaceController {
                 regionId, parsePlaceTypes(placeType), keyword, languages.resolve(lang), page, size);
     }
 
+    @Operation(summary = "Place detail")
     @GetMapping("/{placeId}")
     public PlaceDetailResponse detail(@PathVariable Long placeId, @RequestParam(required = false) String lang) {
         return placeQueryService.getDetail(placeId, languages.resolve(lang));
     }
 
+    @Operation(summary = "Places near a coordinate")
     @GetMapping("/nearby")
     public List<PlaceNearbyResponse> nearby(
             @RequestParam double lat,

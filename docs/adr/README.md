@@ -40,6 +40,7 @@
 | [024](ADR-024-lcls-systm-place-type.md) | 장소 분류 = 관광공사 대분류 채택 (place_tag 폐기) | Accepted |
 | [025](ADR-025-drop-restaurants.md) | 음식점(FD) 수집·노출 제외 (숙박은 유지) | Accepted |
 | [026](ADR-026-llm-title-translation.md) | 제목 번역만 LLM으로 분리 (설명글·주소는 Google 유지) | Accepted |
+| [027](ADR-027-swagger-api-docs.md) | API 문서 = springdoc(Swagger UI), 운영 공개 · /api만 (정본은 Notion 유지) | Accepted |
 
 ## 대체 관계
 

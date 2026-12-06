@@ -5,6 +5,8 @@ import com.hiddengyeongbuk.backend.catalog.course.dto.CourseListResponse;
 import com.hiddengyeongbuk.backend.catalog.course.dto.CourseRecommendRequest;
 import com.hiddengyeongbuk.backend.domain.place.PlaceType;
 import com.hiddengyeongbuk.backend.support.LanguageRegistry;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.List;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** API 명세서 4장: 코스 추천(POST) / 공유 URL 재현(GET, 동일 조건 무상태 재계산). */
+@Tag(name = "Courses", description = "Hub-based course recommendation")
 @RestController
 @RequestMapping("/api/courses")
 public class CourseController {
@@ -32,6 +35,7 @@ public class CourseController {
         this.languages = languages;
     }
 
+    @Operation(summary = "Recommend courses")
     @PostMapping("/recommend")
     public CourseListResponse recommend(
             @Valid @RequestBody CourseRecommendRequest request, @RequestParam(required = false) String lang) {
@@ -45,6 +49,7 @@ public class CourseController {
                 languages.resolve(lang));
     }
 
+    @Operation(summary = "Recompute courses from a shared URL (same result as POST /recommend)")
     @GetMapping
     public CourseListResponse recompute(
             @RequestParam Long hubId,

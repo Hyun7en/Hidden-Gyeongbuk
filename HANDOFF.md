@@ -6,7 +6,7 @@
 (기록이 아니라 인수인계다). 검증하지 않은 것을 검증한 것처럼 적지 않는다.
 결정의 근거는 `docs/adr/`, 설계는 Notion, 미해결 이슈는 Notion 이슈 로그 — **여기 옮겨 적지 않는다.**
 
-**갱신** 2026-11-18 · 단독 개발
+**갱신** 2026-12-07 · 단독 개발
 
 ## 배포됨 — https://hiddengyeongbuk.com
 
@@ -19,16 +19,18 @@ place 1,302 · `place_image` 7,418 · `festival_detail` 38 · 영문 커버리�
 systemd 서비스)이 종단하고 `localhost:8080`으로 넘긴다. 도메인은 Cloudflare Registrar.
 **인바운드로 열린 포트는 SSH 22 하나** — 8080·3306은 루프백 바인딩. 자동 스냅샷 켜짐.
 
-**11-13 재배포(`404dd75`까지, 이후는 문서 커밋뿐) · 11-18 커널 재부팅(6.8.0-1069) · 11-27 Java 재빌드 후 검증** —
-서빙 번들 `index-CxY4n3bm.js` / `/`·`/places/1`·`/api/meta/options` 200 / `/internal/sync/status` 404.
+**12-07 재배포(`a491730`, Swagger 추가 — ADR-027)** — 서빙 번들 `index-CxY4n3bm.js` /
+`/`·`/places/1`·`/api/meta/options`·`/swagger-ui.html` 200 / `/internal/sync/status` 404 / 문서에 `/api` 10개만.
 
 ## 남은 일
 
 - 커밋 서명 미설정 — SSH 서명은 git 2.34+가 필요한데 WSL(Ubuntu 20.04)이 2.25다
+- 운영 커널 재부팅 대기 — 6.8.0-1070이 11-25에 설치됨(실행 중 1069). 보안 업데이트 대기 0건, PHP 미설치(12-07 확인)
 
 ## 운영 메모
 
-- 서버 접속 `ssh -i ~/.ssh/lightsail.pem ubuntu@13.124.54.154`. **ssh는 사용자가 직접 친다**
+- 서버 접속 `ssh -i ~/.ssh/lightsail.pem ubuntu@13.124.54.154`. **ssh는 사용자가 직접 친다**.
+  Lightsail 방화벽이 SSH를 **집 IP /32 하나로 제한**한다 — 시간 초과면 집 IP가 바뀐 것(브라우저 SSH는 별도 허용)
 - 코드 갱신은 `git archive --format=tar HEAD | ssh … 'tar -x -C ~/app'` 후
   `docker compose up --build -d app`. 기동 1~2분 동안 502가 난다(장애 아님).
   **`VITE_KAKAO_MAP_KEY`를 바꾸면 재시작이 아니라 재빌드다**

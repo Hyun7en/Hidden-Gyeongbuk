@@ -19,13 +19,12 @@ place 1,302 · `place_image` 7,418 · `festival_detail` 38 · 영문 커버리�
 systemd 서비스)이 종단하고 `localhost:8080`으로 넘긴다. 도메인은 Cloudflare Registrar.
 **인바운드로 열린 포트는 SSH 22 하나** — 8080·3306은 루프백 바인딩. 자동 스냅샷 켜짐.
 
-**12-07 재배포(`a491730`, Swagger 추가 — ADR-027)** — 서빙 번들 `index-CxY4n3bm.js` /
+**12-07 재배포(`a491730`, Swagger 추가 — ADR-027) · 같은 날 커널 재부팅(6.8.0-1070)** — 서빙 번들 `index-CxY4n3bm.js` /
 `/`·`/places/1`·`/api/meta/options`·`/swagger-ui.html` 200 / `/internal/sync/status` 404 / 문서에 `/api` 10개만.
 
 ## 남은 일
 
 - 커밋 서명 미설정 — SSH 서명은 git 2.34+가 필요한데 WSL(Ubuntu 20.04)이 2.25다
-- 운영 커널 재부팅 대기 — 6.8.0-1070이 11-25에 설치됨(실행 중 1069). 보안 업데이트 대기 0건, PHP 미설치(12-07 확인)
 
 ## 운영 메모
 
@@ -34,7 +33,8 @@ systemd 서비스)이 종단하고 `localhost:8080`으로 넘긴다. 도메인�
 - 코드 갱신은 `git archive --format=tar HEAD | ssh … 'tar -x -C ~/app'` 후
   `docker compose up --build -d app`. 기동 1~2분 동안 502가 난다(장애 아님).
   **`VITE_KAKAO_MAP_KEY`를 바꾸면 재시작이 아니라 재빌드다**
-- 재부팅해도 docker·cloudflared·컨테이너가 자동 복귀한다(11-18 실측, 약 50초). 이후 사이트 200·
+- 재부팅해도 docker·cloudflared·컨테이너가 자동 복귀한다(11-18·12-07 실측, 1~2분).
+  PHP는 설치돼 있지 않다(Lightsail의 PHP 경고는 해당 없음, 12-07 확인). 이후 사이트 200·
   `/internal/sync/status` 404만 확인하면 된다
 - 운영 `.env`(chmod 600)의 진짜 비밀은 **DB 비밀번호뿐**. `TOURAPI_/TRANSLATE_/GEMINI_`는 빈 값
   (prod엔 쓰는 코드가 없다). DB 비밀번호는 로컬과 다른 새 값이다. TourAPI 인증키는 계정당 하나이며

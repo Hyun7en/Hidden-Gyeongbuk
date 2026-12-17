@@ -18,7 +18,7 @@
 |---|---|---|---|
 | 관광 정보가 국문·영문 API에 따로 흩어져 있음 | 수집 → 매칭 → 병합 → 번역 4단계 파이프라인 | 장소 **1,302곳** 수집·통합 | [ADR-016](docs/adr/ADR-016-staging-pipeline.md), [ADR-026](docs/adr/ADR-026-llm-title-translation.md#L8) |
 | 같은 장소인데 언어별 등록 좌표가 달라 국문·영문 짝을 놓침 | 좌표 후보 반경 1km → 5km, 확정은 이름 완전 일치로만(동명은 보류) | 매칭 **467 → 489쌍** (이름 일치 490쌍 중) | [ADR-016 후속 주석](docs/adr/ADR-016-staging-pipeline.md#L34), [IdentityGrouper.java](backend/src/main/java/com/hiddengyeongbuk/backend/ingest/IdentityGrouper.java#L35), [IdentityGrouperTest](backend/src/test/java/com/hiddengyeongbuk/backend/ingest/IdentityGrouperTest.java) |
-| 장소 목록 조회의 N+1 쿼리 | 연관 컬렉션을 IN 절로 묶어 조회 (`default_batch_fetch_size`) | 목록 20건 조회 **21 → 2쿼리** | [application.yml](backend/src/main/resources/application.yml#L20-L22) |
+| 장소마다 번역을 따로 조회하면 N+1 | 페이지의 장소 id로 번역을 IN 쿼리 한 번에 조회 | 목록 조회 쿼리 **3개로 고정** (장소 수와 무관) | [PlaceSearchQueryCountTest](backend/src/test/java/com/hiddengyeongbuk/backend/catalog/PlaceSearchQueryCountTest.java) |
 
 **배포**: Docker(앱 + MySQL) 단일 서버, HTTPS는 Cloudflare Tunnel이 맡아 외부로 열린 포트는 SSH 하나뿐.
 

@@ -19,7 +19,6 @@
 | 관광 정보가 국문·영문 API에 따로 흩어져 있음 | 수집 → 매칭 → 병합 → 번역 4단계 파이프라인 | 장소 **1,302곳** 수집·통합 | [ADR-016](docs/adr/ADR-016-staging-pipeline.md), [ADR-026](docs/adr/ADR-026-llm-title-translation.md#L8) |
 | 같은 장소인데 언어별 등록 좌표가 달라 국문·영문 짝을 놓침 | 좌표 후보 반경 1km → 5km, 확정은 이름 완전 일치로만(동명은 보류) | 매칭 **467 → 489쌍** (이름 일치 490쌍 중) | [ADR-016 후속 주석](docs/adr/ADR-016-staging-pipeline.md#L34), [IdentityGrouper.java](backend/src/main/java/com/hiddengyeongbuk/backend/ingest/IdentityGrouper.java#L35), [IdentityGrouperTest](backend/src/test/java/com/hiddengyeongbuk/backend/ingest/IdentityGrouperTest.java) |
 | 장소 목록 조회의 N+1 쿼리 | 연관 컬렉션을 IN 절로 묶어 조회 (`default_batch_fetch_size`) | 목록 20건 조회 **21 → 2쿼리** | [application.yml](backend/src/main/resources/application.yml#L20-L22) |
-| LLM 무료 티어가 하루 20회로 제한 | 제목 100건씩 한 번에 요청, 응답은 순서가 아닌 id로 대조 | 1,105건에 필요한 호출 **1,105 → 12회** | [application.yml](backend/src/main/resources/application.yml#L122-L127), [TitleLocalizerTest](backend/src/test/java/com/hiddengyeongbuk/backend/ingest/translate/title/TitleLocalizerTest.java#L99), [ADR-026](docs/adr/ADR-026-llm-title-translation.md) |
 
 **배포**: Docker(앱 + MySQL) 단일 서버, HTTPS는 Cloudflare Tunnel이 맡아 외부로 열린 포트는 SSH 하나뿐.
 

@@ -1,8 +1,27 @@
 # Hidden Gyeongbuk
 
-외국인 관광객이 앱 설치 없이 경북 인구감소지역 15곳의 로컬 관광지를 탐색하고, 교통 거점(Hub) 기반 여행 코스를 추천받는 모바일 퍼스트 반응형 웹 서비스.
+외국인 관광객이 경북 인구감소지역 15곳의 관광지를 탐색하고, 교통 거점(Hub) 기반 여행 코스를 추천받는 모바일 웹 서비스.
 
-2026 관광데이터 활용 공모전 출품작 (마감 2026-09-21).
+**서비스: https://hiddengyeongbuk.com**
+
+<p>
+  <img src="docs/images/home-mobile.png" width="280" alt="메인 화면">
+  &nbsp;
+  <img src="docs/images/recommend-results-mobile.png" width="280" alt="코스 추천 결과 화면">
+</p>
+
+기획부터 배포까지 단독 개발 (2026.07~11), 2026 관광데이터 활용 공모전 출품.
+
+## 성과
+
+| 문제 | 해결 | 결과 | 근거 |
+|---|---|---|---|
+| 관광 정보가 국문·영문 API에 따로 흩어져 있음 | 수집 → 매칭 → 병합 → 번역 4단계 파이프라인 | 장소 **1,302곳** 수집·통합 | [ADR-016](docs/adr/ADR-016-staging-pipeline.md), [ADR-026](docs/adr/ADR-026-llm-title-translation.md#L8) |
+| 같은 장소인데 언어별 등록 좌표가 달라 국문·영문 짝을 놓침 | 좌표 후보 반경 1km → 5km, 확정은 이름 완전 일치로만(동명은 보류) | 매칭 **467 → 489쌍** (이름 일치 490쌍 중) | [ADR-016 후속 주석](docs/adr/ADR-016-staging-pipeline.md#L34), [IdentityGrouper.java](backend/src/main/java/com/hiddengyeongbuk/backend/ingest/IdentityGrouper.java#L35), [IdentityGrouperTest](backend/src/test/java/com/hiddengyeongbuk/backend/ingest/IdentityGrouperTest.java) |
+| 장소 목록 조회의 N+1 쿼리 | 연관 컬렉션을 IN 절로 묶어 조회 (`default_batch_fetch_size`) | 목록 20건 조회 **21 → 2쿼리** | [application.yml](backend/src/main/resources/application.yml#L20-L22) |
+| LLM 무료 티어가 하루 20회로 제한 | 제목 100건씩 한 번에 요청, 응답은 순서가 아닌 id로 대조 | 1,105건에 필요한 호출 **1,105 → 12회** | [application.yml](backend/src/main/resources/application.yml#L122-L127), [TitleLocalizerTest](backend/src/test/java/com/hiddengyeongbuk/backend/ingest/translate/title/TitleLocalizerTest.java#L99), [ADR-026](docs/adr/ADR-026-llm-title-translation.md) |
+
+**배포**: Docker(앱 + MySQL) 단일 서버, HTTPS는 Cloudflare Tunnel이 맡아 외부로 열린 포트는 SSH 하나뿐.
 
 ## 스택
 
@@ -74,4 +93,4 @@ SPRING_PROFILES_ACTIVE=prod java -jar build/libs/*.jar
 - [`docs/adr/`](docs/adr/) — 기술·설계 결정과 그 근거. [`README`](docs/adr/README.md)에 결정
   요약표와 대체 관계 사슬이 있다. **번호가 큰 쪽이 최신**이다.
 - [`CLAUDE.md`](CLAUDE.md) — Claude Code 작업 규칙(패키지 구조, 코드 관행, 실측 함정).
-- 설계 문서(SRS·아키텍처·ERD·API 명세·화면 설계 등)는 Notion "Hidden Gyeongbuk Wiki"가 정본이다.
+- 설계 결정은 [`docs/adr/`](docs/adr/)에 있다.

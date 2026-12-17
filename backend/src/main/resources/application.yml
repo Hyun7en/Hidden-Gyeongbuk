@@ -17,8 +17,10 @@ spring:
     open-in-view: false
     properties:
       hibernate:
-        # LAZY 컬렉션(place.tags 등)을 장소별 단건 쿼리 대신 IN 절로 묶어 가져온다 —
-        # 목록 20건 조회가 21쿼리(N+1)에서 2쿼리로 줄어든다.
+        # LAZY 연관을 장소별 단건 쿼리 대신 IN 절로 묶어 가져온다. 이 설정이 목록 조회의 N+1을
+        # 막던 대상(place.tags)은 ADR-024로 폐기돼, 지금 조회 경로에는 이 설정이 관여하는 곳이 없다.
+        # 목록 조회는 번역을 직접 IN 쿼리로 가져와 SQL 3개로 고정이다(PlaceSearchQueryCountTest).
+        # 새 LAZY 연관을 목록에서 읽게 될 때를 대비해 값은 남겨 둔다.
         default_batch_fetch_size: 100
   flyway:
     enabled: true

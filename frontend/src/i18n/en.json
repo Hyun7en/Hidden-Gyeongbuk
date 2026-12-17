@@ -39,7 +39,8 @@
     "clearRegion": "All regions",
     "placeType": "Place type",
     "loadMore": "Show more",
-    "shownCount": "{{shown}} of {{total}} places"
+    "shownCount_one": "{{shown}} of {{count}} place",
+    "shownCount_other": "{{shown}} of {{count}} places"
   },
   "placeDetail": {
     "error": "Couldn't load this place — is the backend running? ({{error}})",
@@ -80,7 +81,11 @@
     "empty": "No courses matched yet — {{hub}} may not have enough collected place data for this combination.",
     "missingParams": "This link is missing the trip conditions. Please start from the recommendation form.",
     "pastTrip": "These dates have already passed — this is probably an old shared link. The course is still shown as it was planned.",
-    "courseFacts": "{{places}} places · {{regions}} counties · {{distance}}km",
+    "courseFacts": "{{places}} · {{regions}} · {{distance}}km",
+    "coursePlaces_one": "{{count}} place",
+    "coursePlaces_other": "{{count}} places",
+    "courseCounties_one": "{{count}} county",
+    "courseCounties_other": "{{count}} counties",
     "pickOne": "Pick a course on the left to see the day-by-day plan.",
     "searching": "Building your courses",
     "searchingSub": "Matching your conditions against collected places",
@@ -88,7 +93,8 @@
     "emptyDesc": "Try adding regions, widening the dates, or removing an interest. This isn't an error — there just aren't enough collected places inside the range you picked.",
     "resetConditions": "Change conditions",
     "directions": "Open in maps",
-    "constraintPlaces": "about {{count}} places",
+    "constraintPlaces_one": "about {{count}} place",
+    "constraintPlaces_other": "about {{count}} places",
     "constraintDistance": "up to {{km}}km"
   },
   "courseDetail": {

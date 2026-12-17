@@ -190,7 +190,7 @@ function PlaceExplore() {
                   </button>
                   {/* 남은 규모를 숫자로 보여준다 — 페이지네이션을 안 쓰면서 잃는 유일한 정보다 */}
                   <p className="text-xs text-text-soft">
-                    {t('placeExplore.shownCount', { shown: places.length, total })}
+                    {t('placeExplore.shownCount', { shown: places.length, count: total })}
                   </p>
                 </div>
               ) : (

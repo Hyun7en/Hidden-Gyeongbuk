@@ -39,7 +39,7 @@
     "clearRegion": "전체 지역 보기",
     "placeType": "장소 타입",
     "loadMore": "더 보기",
-    "shownCount": "{{total}}곳 중 {{shown}}곳"
+    "shownCount": "{{count}}곳 중 {{shown}}곳"
   },
   "placeDetail": {
     "error": "이 장소를 불러오지 못했습니다 — 백엔드가 실행 중인가요? ({{error}})",
@@ -80,7 +80,9 @@
     "empty": "아직 매칭된 코스가 없습니다 — {{hub}}에 이 조합에 맞는 장소 데이터가 충분하지 않을 수 있습니다.",
     "missingParams": "이 링크에 여행 조건이 없습니다. 추천 입력 화면에서 다시 시작해 주세요.",
     "pastTrip": "이미 지난 날짜입니다 — 오래된 공유 링크로 보입니다. 코스는 계획 당시 기준 그대로 보여 줍니다.",
-    "courseFacts": "장소 {{places}}곳 · 지역 {{regions}}곳 · {{distance}}km",
+    "courseFacts": "{{places}} · {{regions}} · {{distance}}km",
+    "coursePlaces": "장소 {{count}}곳",
+    "courseCounties": "지역 {{count}}곳",
     "pickOne": "왼쪽에서 코스를 고르면 일자별 일정이 나옵니다.",
     "searching": "코스를 짜는 중",
     "searchingSub": "조건에 맞는 장소를 고르고 있습니다",

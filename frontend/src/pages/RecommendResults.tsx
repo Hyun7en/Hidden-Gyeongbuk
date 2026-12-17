@@ -261,8 +261,8 @@ function routeLabel(course: CourseResponse): string {
 
 function metaOf(t: ReturnType<typeof useTranslation>['t'], course: CourseResponse): string {
   return t('recommendResults.courseFacts', {
-    places: course.days.reduce((sum, d) => sum + d.places.length, 0),
-    regions: course.regionCount,
+    places: t('recommendResults.coursePlaces', { count: course.days.reduce((sum, d) => sum + d.places.length, 0) }),
+    regions: t('recommendResults.courseCounties', { count: course.regionCount }),
     distance: course.totalDistanceKm.toFixed(1),
   })
 }

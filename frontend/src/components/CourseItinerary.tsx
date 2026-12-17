@@ -95,7 +95,7 @@ function CourseItinerary({
 /** 공유 메시지에 실릴 한 줄 요약. */
 function factsOf(course: CourseResponse): string {
   const placeCount = course.days.reduce((sum, d) => sum + d.places.length, 0)
-  return `${placeCount} places · ${course.totalDistanceKm.toFixed(1)}km`
+  return `${placeCount} ${placeCount === 1 ? 'place' : 'places'} · ${course.totalDistanceKm.toFixed(1)}km`
 }
 
 export default CourseItinerary

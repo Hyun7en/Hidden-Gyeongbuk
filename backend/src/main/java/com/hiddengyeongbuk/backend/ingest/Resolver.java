@@ -70,7 +70,10 @@ public class Resolver {
         return staging.getResolutionStatus() == ResolutionStatus.PENDING;
     }
 
-    /** 이번에 판정한 PENDING 행만 센다 — 비교 대상으로만 쓴 MATCHED 행은 넣지 않는다. */
+    /**
+     * 이번에 상태가 정해진 행만 센다. 비교 대상으로만 쓴 MATCHED 행은 넣지 않지만, 같은 언어가 겹쳐
+     * 보류로 바뀐 MATCHED 행은 quarantined에 넣는다.
+     */
     public record Result(int matched, int quarantined, int excluded, int groups) {
 
         /** quarantined는 실패가 아니라 정상 판정 결과라 내역에 넣는다 — failMessage가 아니다. */
@@ -138,16 +141,21 @@ public class Resolver {
             groups += judged.isEmpty() ? 0 : 1;
         }
         int quarantined = 0;
+        List<StagingPlace> changed = new ArrayList<>(pending);
         for (Map.Entry<StagingPlace, String> entry : grouping.quarantined().entrySet()) {
             StagingPlace staging = entry.getKey();
-            if (isPending(staging)) {
+            boolean judged = isPending(staging);
+            if (judged || grouping.duplicated().contains(staging)) {
                 staging.setResolutionStatus(ResolutionStatus.QUARANTINED);
                 staging.setQuarantineReason(entry.getValue());
                 quarantined++;
+                if (!judged) {
+                    changed.add(staging);
+                }
             }
         }
 
-        stagingPlaceRepository.saveAll(pending);
+        stagingPlaceRepository.saveAll(changed);
         // 저장 오류가 성공으로 기록된 뒤에야 드러나지 않게 여기서 DB로 보낸다.
         stagingPlaceRepository.flush();
 

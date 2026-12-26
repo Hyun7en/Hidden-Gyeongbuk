@@ -5,9 +5,12 @@ import com.hiddengyeongbuk.backend.support.GeoUtils;
 import com.hiddengyeongbuk.backend.support.LanguageRegistry;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /**
@@ -47,8 +50,13 @@ public class IdentityGrouper {
     /**
      * @param groups 같은 장소로 판정된 staging 행 묶음. 각 묶음의 첫 원소가 대표(앵커)다
      * @param quarantined 판정이 애매해 보류된 행 → 사유
+     * @param duplicated {@code quarantined} 가운데 한 장소에 같은 언어가 둘 이상 붙어 보류된 행.
+     *     이미 MATCHED인 행도 여기 있으면 상태를 바꿔야 한다 — 그대로 두면 다음 병합이 그 행을 쓴다
      */
-    public record Grouping(List<List<StagingPlace>> groups, Map<StagingPlace, String> quarantined) {}
+    public record Grouping(
+            List<List<StagingPlace>> groups,
+            Map<StagingPlace, String> quarantined,
+            Set<StagingPlace> duplicated) {}
 
     /**
      * 기준 언어(ko) 행을 앵커로 삼아 다른 언어 행을 붙인다. 기준 언어에 없는 장소는 자기들끼리
@@ -81,7 +89,50 @@ public class IdentityGrouper {
             }
         }
 
-        return new Grouping(List.copyOf(byAnchor.values()), quarantined);
+        Set<StagingPlace> duplicated = new HashSet<>();
+        for (List<StagingPlace> group : byAnchor.values()) {
+            List<StagingPlace> held = duplicatesIn(group);
+            group.removeAll(held);
+            duplicated.addAll(held);
+            held.forEach(row -> quarantined.put(row, "같은 언어 중복(" + row.getLang() + ")"));
+        }
+
+        return new Grouping(List.copyOf(byAnchor.values()), quarantined, duplicated);
+    }
+
+    /**
+     * 한 장소에 같은 언어가 둘 이상 붙었을 때 보류할 행. 번역 행은 (장소, 언어)마다 하나라 둘 다
+     * 두면 나중에 쓴 쪽이 먼저 쓴 쪽을 조용히 덮는다.
+     *
+     * <p><b>겹친 언어만 보류한다.</b> 묶음을 통째로 보류하면 국문까지 근거를 잃어
+     * {@link StalePlaceSweeper}가 장소를 지운다. 이미 그 장소에 병합된 행이 하나뿐이면 그 행은
+     * 남기고, 없거나 둘 이상이면 어느 쪽이 맞는지 알 수 없어 모두 보류한다.
+     */
+    private static List<StagingPlace> duplicatesIn(List<StagingPlace> group) {
+        StagingPlace anchor = group.get(0);
+        Map<String, List<StagingPlace>> byLang =
+                group.stream().collect(Collectors.groupingBy(StagingPlace::getLang));
+
+        List<StagingPlace> held = new ArrayList<>();
+        for (List<StagingPlace> sameLang : byLang.values()) {
+            if (sameLang.size() < 2) {
+                continue;
+            }
+            List<StagingPlace> merged =
+                    sameLang.stream().filter(row -> isMergedWith(anchor, row)).toList();
+            held.addAll(sameLang);
+            if (merged.size() == 1) {
+                held.remove(merged.get(0));
+            }
+        }
+        return held;
+    }
+
+    /** 앵커가 아직 병합 전이면 이 행의 장소를 묶음이 이어받으므로({@link MergeWriter}) 병합된 것으로 본다. */
+    private static boolean isMergedWith(StagingPlace anchor, StagingPlace row) {
+        return row.getResolvedPlaceId() != null
+                && (anchor.getResolvedPlaceId() == null
+                        || anchor.getResolvedPlaceId().equals(row.getResolvedPlaceId()));
     }
 
     private record Outcome(StagingPlace anchor, String reason) {}

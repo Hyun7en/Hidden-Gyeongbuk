@@ -10,227 +10,160 @@
 @import './styles/ds.css' layer(components);
 
 /*
- * 디자인 토큰 — Claude Design 프로토타입(Hidden Gyeongbuk Prototype)의 styles.css가 원본이다.
- * 구 한지/쪽빛/단청 팔레트는 전면 재설계로 폐기됐다.
+ * 디자인 토큰. 색은 짙은 초록과 연분홍을 짝으로 쓰고, 어두운 화면에서는 짝이 뒤집힌다(ADR-028).
  *
  * 다크 대응은 세 갈래를 모두 정의한다: 기본(light) → prefers-color-scheme → data-theme.
  * 토글로 명시 선택한 값(data-theme)이 OS 설정을 이기도록 마지막에 둔다.
+ *
+ * 글꼴은 index.html에서 <link>로 받는다. 여기 @import로 두면 Tailwind 전개 규칙 뒤로 밀려
+ * 번들러가 떨어낸다(index.html 주석 참고) — dev에서는 멀쩡하고 배포 번들에서만 사라지므로
+ * 이 자리로 되돌리지 말 것.
  */
-/*
- * Song Myung · Noto Serif KR은 index.html에서 <link>로 받는다.
- * 여기 @import로 두면 Tailwind 전개 규칙 뒤로 밀려 번들러가 떨어낸다(index.html 주석 참고) —
- * dev에서는 멀쩡하고 배포 번들에서만 사라지므로 이 자리로 되돌리지 말 것.
- */
-
-/* OS에서 해석되는 시스템 폰트 — 웹폰트 파일을 싣지 않는다. */
-@font-face {
-  font-family: 'Apple SD Gothic Neo';
-  src: local('Apple SD Gothic Neo');
-  font-display: swap;
-}
-
 :root {
-  --bg: #fafaf7;
-  --bg-elevated: #fefdf9;
-  --text: #1f1b16;
-  --text-soft: #6b6153;
-  --line: #d9d0bc;
-  --fiber: #b0aea6;
+  --bg: #ffffff;
+  --bg-elevated: #e6eeea;
+  --text: #12211c;
+  --text-soft: #52615b;
+  --line: #d3dcd7;
+  --line-strong: #74857d;
 
-  --accent: #c08a3e;
-  --accent-hover: #a06f2e;
-  --accent-pressed: #7d5623;
-  --accent-text: #a06f2e;
+  --band: #f7cdd5;
+  --on-band: #0b4636;
+  --accent: #0b4636;
+  --accent-hover: #0f5f49;
+  --accent-pressed: #073024;
+  --accent-text: #0b4636;
   --on-accent: #ffffff;
-  --focus-ring: var(--accent);
+  --deep: #0b4636;
+  --on-deep: #f7cdd5;
+  --focus-ring: #c23f5e;
 
-  --success: #4a7c59;
-  --warning: #8a6428;
-  --error: #a8321f;
+  --day-1: #0b4636;
+  --on-day-1: #ffffff;
+  --day-2: #c23f5e;
+  --on-day-2: #ffffff;
+
+  --error: #b3261e;
 
   --radius: 0;
-  --radius-card: 14px;
   --radius-pill: 9999px;
-  --border-width: 1px;
-  --shadow: none;
-  --opacity-disabled: 0.5;
 
-  --h-control-sm: 30px;
-  --h-control-md: 36px;
-  --h-control-lg: 48px;
-  --h-control-xl: 56px;
-  --h-media-sm: 140px;
-  --h-media-lg: 180px;
+  /* 한복 소매선에서 가져온 모서리 곡선. 큰 사진과 지도의 아래 모서리 하나에만 쓴다. */
+  --sleeve-photo: 46% 78%;
+  --sleeve-wide: 30% 62%; /* 화면 폭 전체 사진. 가로로 길어 더 완만하게 깎는다. */
+  --sleeve-tall: 46% 34%; /* 코스 입력 옆의 세로로 긴 사진. */
+  --sleeve-panel: 34% 70%; /* 색면과 나란히 놓인 장소 사진. */
+  --sleeve-map: 30% 50%;
 
-  --z-fiber: 0;
+  /* 누르는 것은 44px보다 작게 만들지 않는다. */
+  --h-control-md: 44px;
+  --h-control-lg: 52px;
+  --h-header: 84px;
+
   --z-content: 1;
-  --z-sticky: 10;
-  --z-header: 20;
-  --z-overlay: 30;
-  --z-modal: 40;
-  --z-toast: 50;
 
-  --fs-3xs: 9.5px;
-  --fs-2xs: 11px;
-  --fs-sm-alt: 15px;
-  --fs-hero-mobile: 34px;
+  --container: 1248px;
+  --container-form: 640px;
 
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-
-  /*
-   * 컨테이너 폭. 화면 설계서 §1.0은 960px로 적혀 있으나 프로토타입은 1180px으로 만들어져
-   * 있었고, 사용자 결정(2026-08-15)으로 프로토타입을 따른다 — 실제로 만들어져 검증된 쪽이고,
-   * S2·S6의 6열 그리드는 960px에서 성립하지 않는다. 설계서를 이 값에 맞춰 고칠 것.
-   */
-  --container-mobile: 480px;
-  --container-md: 768px;
-  --container-lg: 1180px;
-
-  --glass-bg: rgba(255, 255, 255, 0.55);
-  --glass-bg-strong: rgba(255, 255, 255, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.5);
-  --glass-blur: 14px;
-  --shadow-soft: 0 8px 28px rgba(31, 27, 22, 0.1);
-
-  --font-sans: -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
-  --font-serif-display: 'Song Myung', serif;
-  --font-serif-heading: 'Noto Serif KR', serif;
+  --font-sans: 'Schibsted Grotesk', 'Noto Sans KR', system-ui, sans-serif;
 
   --motion-fast: 200ms;
-  --motion-slow: 800ms;
-  --motion-stagger: 70ms;
-  /*
-   * 디자인 시스템 토큰은 0.035지만 프로토타입 앱은 0.45로 덮어 쓴다. 화면의 기준은
-   * 프로토타입이므로 그쪽을 따른다 — 0.035는 사실상 안 보인다.
-   */
-  --texture-hanji-opacity: 0.45;
 }
 
-/* OS 다크. data-theme='light'로 명시 선택한 경우는 제외한다. */
-@media (prefers-color-scheme: dark) {
+/* OS 다크. data-theme='light'로 명시 선택한 경우는 제외한다. 종이에는 늘 밝은 색으로 인쇄한다. */
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #171b26;
-    --bg-elevated: #1f2534;
-    --text: #e8e2d0;
-    --text-soft: #a6a08d;
-    --line: #323a4e;
-    --fiber: #6f7686;
+    --bg: #0e1714;
+    --bg-elevated: #1a2823;
+    --text: #eaf1ed;
+    --text-soft: #a5b5ad;
+    --line: #2c3d36;
+    --line-strong: #71867c;
 
-    --accent: #e0b568;
-    --accent-hover: #d1a355;
-    --accent-pressed: #c2924a;
-    --accent-text: #e0b568;
-    --on-accent: #1f2534;
+    --band: #0b4636;
+    --on-band: #f7cdd5;
+    --accent: #f7cdd5;
+    --accent-hover: #fbe1e6;
+    --accent-pressed: #efb3bf;
+    --accent-text: #f7cdd5;
+    --on-accent: #0b4636;
+    --focus-ring: #e8839b;
 
-    --success: #6fa87e;
-    --warning: #d1a15e;
-    --error: #d1594a;
+    --day-1: #bfe6d6;
+    --on-day-1: #0b4636;
+    --day-2: #e8839b;
+    --on-day-2: #2b0a13;
 
-    --glass-bg: rgba(31, 37, 52, 0.55);
-    --glass-bg-strong: rgba(31, 37, 52, 0.72);
-    --glass-border: rgba(255, 255, 255, 0.1);
-    --shadow-soft: 0 8px 28px rgba(0, 0, 0, 0.45);
-    --texture-hanji-opacity: 0;
+    --error: #ff9a8f;
   }
 }
 
 /* 토글로 명시 선택한 다크가 OS 설정을 이긴다. */
-:root[data-theme='dark'] {
-  --bg: #171b26;
-  --bg-elevated: #1f2534;
-  --text: #e8e2d0;
-  --text-soft: #a6a08d;
-  --line: #323a4e;
-  --fiber: #6f7686;
+@media screen {
+  :root[data-theme='dark'] {
+    --bg: #0e1714;
+    --bg-elevated: #1a2823;
+    --text: #eaf1ed;
+    --text-soft: #a5b5ad;
+    --line: #2c3d36;
+    --line-strong: #71867c;
 
-  --accent: #e0b568;
-  --accent-hover: #d1a355;
-  --accent-pressed: #c2924a;
-  --accent-text: #e0b568;
-  --on-accent: #1f2534;
+    --band: #0b4636;
+    --on-band: #f7cdd5;
+    --accent: #f7cdd5;
+    --accent-hover: #fbe1e6;
+    --accent-pressed: #efb3bf;
+    --accent-text: #f7cdd5;
+    --on-accent: #0b4636;
+    --focus-ring: #e8839b;
 
-  --success: #6fa87e;
-  --warning: #d1a15e;
-  --error: #d1594a;
+    --day-1: #bfe6d6;
+    --on-day-1: #0b4636;
+    --day-2: #e8839b;
+    --on-day-2: #2b0a13;
 
-  --glass-bg: rgba(31, 37, 52, 0.55);
-  --glass-bg-strong: rgba(31, 37, 52, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.1);
-  --shadow-soft: 0 8px 28px rgba(0, 0, 0, 0.45);
-  --texture-hanji-opacity: 0;
+    --error: #ff9a8f;
+  }
 }
 
 @theme {
-  --font-sans: -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
-  --font-display: 'Song Myung', serif;
-  --font-heading: 'Noto Serif KR', serif;
+  --font-sans: 'Schibsted Grotesk', 'Noto Sans KR', system-ui, sans-serif;
 
   --color-bg: var(--bg);
   --color-bg-elevated: var(--bg-elevated);
   --color-text: var(--text);
   --color-text-soft: var(--text-soft);
   --color-line: var(--line);
-  --color-fiber: var(--fiber);
+
+  --color-band: var(--band);
+  --color-on-band: var(--on-band);
 
   --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-accent-pressed: var(--accent-pressed);
   --color-accent-text: var(--accent-text);
-  --color-on-accent: var(--on-accent);
 
-  --color-success: var(--success);
-  --color-warning: var(--warning);
   --color-error: var(--error);
 
-  --radius-card: var(--radius-card);
   --radius-pill: var(--radius-pill);
 }
 
 body {
   margin: 0;
   font-family: var(--font-sans);
+  line-height: 1.6;
   background-color: var(--bg);
   color: var(--text);
 }
 
-a {
-  color: var(--accent-text);
-  text-decoration: none;
-}
+/* 레이어 밖에 두면 컴포넌트와 유틸리티를 모두 이겨 카드 이름까지 링크 색이 된다. */
+@layer base {
+  a {
+    color: var(--accent-text);
+    text-decoration: none;
+  }
 
-a:hover {
-  color: var(--accent-hover);
-}
-
-/*
- * 한지 결. 다크에서는 --texture-hanji-opacity가 0이라 렌더링되지 않는다.
- *
- * position은 absolute다(프로토타입과 동일). 부모가 콘텐츠 높이만큼 자라므로 inset:0이면
- * 문서 전체를 덮는다 — 잘리지 않는다.
- *
- * background-size는 cover다. repeat로 깔면 타일 경계에 seam이 보인다(Design System v3).
- */
-.hanji-texture {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: var(--z-fiber);
-  /*
-   * 프로토타입과 같은 자리 — 로고 SVG도 여기 있다(디자인 시스템 Logo의 basePath 규약).
-   *
-   * WebP 손실 압축이다. 원본 6000x4000 JPEG은 5.6MB로 JS 번들(380KB)의 15배였다 —
-   * 배경 장식 하나가 페이지 무게를 지배했다. 1920px WebP로 476KB.
-   * 사진 질감이라 PNG는 답이 아니다(노이즈는 무손실 압축이 안 먹어 원본보다 커진다).
-   * 못 읽는 브라우저에서는 텍스처만 빠지고 화면은 멀쩡하다 — 폴백을 두지 않는 이유다.
-   */
-  background-image: url('/assets/texture-hanji.webp');
-  background-size: cover;
-  opacity: var(--texture-hanji-opacity);
+  a:hover {
+    color: var(--accent-hover);
+  }
 }
 
 /* 접근성 — 모션 축소를 요청한 사용자에게는 전환 애니메이션을 끈다. */
@@ -256,23 +189,8 @@ a:hover {
   }
 }
 
-@keyframes pulse-soft {
-  0%,
-  100% {
-    opacity: 0.5;
-  }
-  50% {
-    opacity: 0.9;
-  }
-}
-
 .screen-in {
   animation: screen-in var(--motion-fast) ease-out;
-}
-
-.skeleton {
-  background: var(--line);
-  animation: pulse-soft 1.4s ease-in-out infinite;
 }
 
 /* 가로 스크롤 목록 — 스와이프는 되지만 스크롤바는 보이지 않아야 한다(Wireframe S1). */

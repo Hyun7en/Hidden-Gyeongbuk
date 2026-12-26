@@ -4,6 +4,8 @@ import com.hiddengyeongbuk.backend.domain.place.ResolutionStatus;
 import com.hiddengyeongbuk.backend.domain.place.StagingPlace;
 import com.hiddengyeongbuk.backend.domain.place.StagingPlaceRepository;
 import com.hiddengyeongbuk.backend.domain.sync.SyncPhase;
+import com.hiddengyeongbuk.backend.domain.sync.SyncStatus;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class Resolver {
 
     private static final Logger log = LoggerFactory.getLogger(Resolver.class);
+    private static final String TARGET = "PENDING 전체";
 
     private final StagingPlaceRepository stagingPlaceRepository;
     private final IdentityGrouper grouper;
@@ -91,6 +94,17 @@ public class Resolver {
      */
     @Transactional
     public Result resolve() {
+        LocalDateTime startedAt = LocalDateTime.now();
+        try {
+            return resolvePending(startedAt);
+        } catch (RuntimeException e) {
+            syncLogger.record(
+                    SyncPhase.RESOLVE, null, TARGET, startedAt, SyncStatus.FAIL, 0, null, e.getMessage());
+            throw e;
+        }
+    }
+
+    private Result resolvePending(LocalDateTime startedAt) {
         List<StagingPlace> pending = stagingPlaceRepository.findByResolutionStatus(ResolutionStatus.PENDING);
         if (pending.isEmpty()) {
             return new Result(0, 0, 0, 0);
@@ -134,6 +148,8 @@ public class Resolver {
         }
 
         stagingPlaceRepository.saveAll(pending);
+        // 저장 오류가 성공으로 기록된 뒤에야 드러나지 않게 여기서 DB로 보낸다.
+        stagingPlaceRepository.flush();
 
         Result result = new Result(matched, quarantined, excluded.size(), groups);
         log.info(
@@ -142,7 +158,15 @@ public class Resolver {
                 result.quarantined(),
                 result.excluded(),
                 result.groups());
-        syncLogger.record(SyncPhase.RESOLVE, null, "PENDING 전체", pending.size(), result.breakdown(), null);
+        syncLogger.record(
+                SyncPhase.RESOLVE,
+                null,
+                TARGET,
+                startedAt,
+                SyncStatus.SUCCESS,
+                pending.size(),
+                result.breakdown(),
+                null);
         return result;
     }
 

@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import Container from './Container'
+import Logo from './Logo'
 
-/** 전 화면 공통 푸터. 헤더보다 존재감을 낮게 둔다(Wireframe §1). */
+/** 전 화면 공통 푸터. 밝은 화면과 어두운 화면 모두 `deep` 바탕이다. */
 function Footer() {
   const { t } = useTranslation()
   const links = [
@@ -12,17 +14,29 @@ function Footer() {
   ]
 
   return (
-    <footer className="relative z-[var(--z-content)] mt-auto flex flex-col gap-4 border-t border-line bg-bg px-6 py-5 text-xs text-text-soft md:flex-row md:items-center md:gap-6 md:px-12">
-      <div className="text-text">Hidden Gyeongbuk</div>
-      <div className="md:flex-1" />
-      <nav className="flex flex-wrap gap-x-[18px] gap-y-2">
-        {links.map((l) => (
-          <Link key={l.to} to={l.to} className="text-accent-text hover:text-accent-hover">
-            {l.label}
-          </Link>
-        ))}
-      </nav>
-      <div className="text-[9.5px]">© 2026 Hidden Gyeongbuk</div>
+    <footer className="hg-footer mt-auto">
+      <Container className="hg-bar">
+        <Logo on="deep" />
+        <nav>
+          {links.map((l) => (
+            <Link key={l.to} to={l.to}>
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+        <span>© 2026 Hidden Gyeongbuk</span>
+        <p>
+          {t('footer.photos')}{' '}
+          <a href="https://api.visitkorea.or.kr/" target="_blank" rel="noopener noreferrer">
+            TourAPI
+          </a>{' '}
+          (
+          <a href="https://www.kogl.or.kr/info/license.do" target="_blank" rel="noopener noreferrer">
+            {t('footer.license')}
+          </a>
+          )
+        </p>
+      </Container>
     </footer>
   )
 }

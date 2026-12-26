@@ -1,7 +1,6 @@
 import { Outlet } from 'react-router-dom'
 import Header from './Header'
 import Footer from './Footer'
-import FiberBackground from './FiberBackground'
 
 /**
  * 전 화면 공통 셸. 헤더·푸터가 라우트 바깥에 있어 화면을 옮겨도 다시 마운트되지 않는다 —
@@ -12,7 +11,6 @@ import FiberBackground from './FiberBackground'
 function Layout() {
   return (
     <div className="relative flex min-h-screen flex-col bg-bg">
-      <FiberBackground />
       <Header />
       <main className="relative z-[var(--z-content)] flex flex-1 flex-col">
         <Outlet />

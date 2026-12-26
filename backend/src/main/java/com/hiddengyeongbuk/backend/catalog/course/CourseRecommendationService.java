@@ -267,18 +267,21 @@ public class CourseRecommendationService {
         List<CourseResponse.CoursePlaceResponse> places = new ArrayList<>();
         int order = 1;
         for (Place place : day.places()) {
+            PlaceTexts t = textOf(texts, place.getId());
             places.add(new CourseResponse.CoursePlaceResponse(
                     order++,
                     place.getId(),
                     place.getPlaceType().name(),
-                    textOf(texts, place.getId()).title(),
+                    t.title(),
+                    t.titleLocal(),
                     place.getLat(),
                     place.getLng()));
         }
-        CourseResponse.LodgingResponse lodging = day.lodging() == null
-                ? null
-                : new CourseResponse.LodgingResponse(
-                        day.lodging().getId(), textOf(texts, day.lodging().getId()).title());
+        CourseResponse.LodgingResponse lodging = null;
+        if (day.lodging() != null) {
+            PlaceTexts t = textOf(texts, day.lodging().getId());
+            lodging = new CourseResponse.LodgingResponse(day.lodging().getId(), t.title(), t.titleLocal());
+        }
         return new CourseResponse.DayResponse(day.day(), places, lodging);
     }
 

@@ -7,6 +7,7 @@ import com.hiddengyeongbuk.backend.domain.place.PlaceTranslationRepository;
 import com.hiddengyeongbuk.backend.domain.place.PlaceType;
 import com.hiddengyeongbuk.backend.domain.place.TranslationSource;
 import com.hiddengyeongbuk.backend.domain.sync.SyncPhase;
+import com.hiddengyeongbuk.backend.domain.sync.SyncStatus;
 import com.hiddengyeongbuk.backend.ingest.SyncLogger;
 import com.hiddengyeongbuk.backend.support.LanguageRegistry;
 import com.hiddengyeongbuk.backend.support.PlaceDataChangedEvent;
@@ -136,6 +137,7 @@ public class Translator {
     }
 
     private BackfillResult backfill(String lang, int limit, CharacterBudget budget) {
+        LocalDateTime startedAt = LocalDateTime.now();
         String targetLang = languages.resolve(lang);
         if (!languages.isSupported(lang)) {
             log.warn("레지스트리에 없는 언어 요청: {} → {}로 처리", lang, targetLang);
@@ -248,6 +250,8 @@ public class Translator {
                 SyncPhase.TRANSLATE,
                 targetLang,
                 "백필",
+                startedAt,
+                SyncStatus.of(translated, failed),
                 translated,
                 result.breakdown(),
                 failed > 0 ? failed + "건 실패" : null);

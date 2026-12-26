@@ -3,6 +3,7 @@
     "share": "공유",
     "copied": "복사됨!",
     "copyLink": "링크 복사",
+    "copyLinkFailed": "링크를 복사하지 못했어요. 주소창의 주소를 복사해 주세요.",
     "shareKakao": "카카오톡",
     "shareKakaoFailed": "카카오톡을 열지 못했어요 — 다른 방법으로 시도해주세요.",
     "shareWhatsapp": "WhatsApp",
@@ -13,6 +14,7 @@
     "mapNoLocation": "이 장소는 아직 위치 정보가 없어요.",
     "mapLoadFailed": "지도를 불러오지 못했어요.",
     "loading": "불러오는 중…",
+    "retry": "다시 시도",
     "a11yPrev": "이전",
     "a11yNext": "다음",
     "a11yClear": "지우기",
@@ -22,51 +24,60 @@
     "a11yToLight": "라이트 모드로 전환"
   },
   "home": {
-    "heroCopy": "시간이 잠시 머무는 곳, 경북",
+    "heroCopy": "시간이\n잠시 머무는 곳,\n경북",
     "heroCta": "코스 추천받기",
     "allRegions": "지역 전체",
-    "regionSub": "대표 관광지 보기",
     "regionsError": "지역을 불러오지 못했어요"
   },
   "placeExplore": {
     "title": "관광지 둘러보기",
     "searchPlaceholder": "관광지 검색…",
     "all": "전체",
-    "error": "관광지를 불러오지 못했습니다 — 백엔드가 실행 중인가요? ({{error}})",
+    "error": "관광지를 불러오지 못했습니다",
+    "errorDesc": "인터넷 연결을 확인하고 다시 시도해 주세요.",
     "empty": "필터에 맞는 관광지가 없습니다.",
+    "emptyDesc": "다른 검색어나 장소 타입으로 찾아보세요.",
+    "emptyInRegionDesc": "다른 검색어로 찾거나 전체 지역에서 찾아보세요.",
+    "clearSearch": "검색 지우기",
     "endReached": "모든 장소를 봤어요",
     "inRegion": "{{region}}의 장소",
     "clearRegion": "전체 지역 보기",
     "placeType": "장소 타입",
     "loadMore": "더 보기",
     "loadMoreError": "장소를 더 불러오지 못했어요. 다시 시도해 주세요.",
-    "shownCount": "{{count}}곳 중 {{shown}}곳"
+    "shownCount": "{{count, number}}곳 중 {{shown, number}}곳"
   },
   "placeDetail": {
-    "error": "이 장소를 불러오지 못했습니다 — 백엔드가 실행 중인가요? ({{error}})",
+    "error": "이 장소를 불러오지 못했습니다",
+    "errorDesc": "인터넷 연결을 확인하고 다시 시도해 주세요.",
     "localAddress": "현지 주소 (기사용)",
     "copy": "주소 복사",
     "copied": "복사됨",
+    "copyFailed": "복사하지 못했습니다. 위 주소를 직접 선택해 주세요.",
     "noPhoto": "사진 준비 중",
     "nearby": "주변 장소",
     "festival": "축제 기간",
     "machineTranslation": "기계 번역",
-    "noOverview": "이 장소는 원본 관광 데이터에 설명이 없습니다. 주소와 위치는 아래에서 확인할 수 있습니다.",
+    "noOverview": "이 장소는 아직 설명이 없습니다. 주소와 지도는 그대로 쓸 수 있습니다.",
     "languageFallback": "아직 한국어 정보가 없어 원문을 그대로 표시합니다."
   },
   "recommendInput": {
     "title": "코스 추천받기",
     "subtitle": "어디서 출발하는지와 무엇을 보고 싶은지만 알려주세요. 실제 수집한 장소 데이터로 코스를 짭니다.",
     "startingFrom": "출발 거점",
-    "hubsError": "허브 목록을 불러오지 못했습니다 — 백엔드가 실행 중인가요? ({{error}})",
+    "hubsError": "출발 거점을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.",
     "loadingHubs": "허브 목록 불러오는 중…",
     "gettingThereFallback": "가는 방법: 이 허브와 가장 가까운 KTX/SRT역이나 시외버스터미널을 확인하세요.",
     "pace": "이동 난이도",
     "interests": "관심사",
-    "submit": "추천 받기 →",
+    "submit": "추천 받기",
+    "missing": "아직 고르지 않은 항목: {{items}}",
+    "reloadFirst": "먼저 다시 불러와야 하는 항목: {{items}}",
     "tripDates": "여행 날짜",
     "regions": "가고 싶은 지역",
-    "regionsError": "지역을 불러오지 못했습니다 — 백엔드가 실행 중인가요? ({{error}})",
+    "regionsError": "지역을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.",
+    "interestsError": "관심사를 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.",
+    "paceError": "이동 난이도를 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.",
     "singleSelect": "(단일 선택)",
     "multiSelect": "(다중 선택)",
     "minOne": "(복수 선택, 최소 1개)",
@@ -77,19 +88,19 @@
   },
   "recommendResults": {
     "title": "추천 코스",
-    "error": "추천 코스를 불러오지 못했습니다 — 백엔드가 실행 중인가요? ({{error}})",
-    "empty": "아직 매칭된 코스가 없습니다 — {{hub}}에 이 조합에 맞는 장소 데이터가 충분하지 않을 수 있습니다.",
-    "missingParams": "이 링크에 여행 조건이 없습니다. 추천 입력 화면에서 다시 시작해 주세요.",
+    "error": "추천 코스를 불러오지 못했습니다",
+    "errorDesc": "연결을 확인하고 다시 시도해 주세요. 고른 조건은 그대로 남아 있습니다.",
+    "missingParams": "이 링크에는 여행 조건이 없습니다",
     "pastTrip": "이미 지난 날짜입니다 — 오래된 공유 링크로 보입니다. 코스는 계획 당시 기준 그대로 보여 줍니다.",
     "noFestival": "여행 기간에 열리는 축제가 이 지역에는 없습니다. 날짜가 확인된 축제만 안내합니다.",
-    "courseFacts": "{{places}} · {{regions}} · {{distance}}km",
     "coursePlaces": "장소 {{count}}곳",
     "courseCounties": "지역 {{count}}곳",
     "pickOne": "왼쪽에서 코스를 고르면 일자별 일정이 나옵니다.",
     "searching": "코스를 짜는 중",
     "searchingSub": "조건에 맞는 장소를 고르고 있습니다",
+    "missingParamsDesc": "코스 입력 화면에서 조건을 고르면 추천을 받을 수 있습니다.",
     "emptyTitle": "이 조건에 맞는 코스가 없습니다",
-    "emptyDesc": "지역을 더 고르거나, 날짜를 늘리거나, 관심사를 줄여 보세요. 오류가 아니라 고른 범위 안에 수집된 장소가 아직 부족한 것입니다.",
+    "emptyDesc": "지역을 더 고르거나, 날짜를 늘리거나, 관심사를 줄여 보세요. 고른 범위 안에 장소가 부족합니다.",
     "resetConditions": "조건 바꾸기",
     "directions": "지도에서 열기",
     "constraintPlaces": "장소 약 {{count}}곳",
@@ -97,7 +108,7 @@
   },
   "courseDetail": {
     "day": "{{day}}일차",
-    "lodging": "숙소: {{title}}"
+    "lodging": "숙소"
   },
   "options": {
     "difficultyDesc": {
@@ -105,6 +116,16 @@
       "NORMAL": "차량 이동 포함, 적당한 도보",
       "LOCAL": "비포장·산길 포함, 현지인 코스"
     }
+  },
+  "notFound": {
+    "title": "페이지를 찾을 수 없어요",
+    "desc": "주소가 잘못 입력되었거나 페이지가 옮겨졌을 수 있습니다.",
+    "home": "홈으로 가기",
+    "places": "장소 둘러보기"
+  },
+  "footer": {
+    "photos": "사진 출처:",
+    "license": "공공누리 제1·3유형"
   },
   "nav": {
     "about": "소개",
@@ -141,6 +162,7 @@
     "send": "메일 보내기",
     "copy": "주소 복사",
     "copied": "복사됐어요",
+    "copyFailed": "복사하지 못했습니다. 위 주소를 직접 선택해 주세요.",
     "faq": "자주 묻는 질문",
     "q1": "번역이 어색해요",
     "a1": "공식 번역이 없는 장소는 기계 번역으로 채웁니다. 그런 글에는 \"기계 번역\" 표시를 붙여 출처를 알립니다. 오역을 발견하시면 번역 오류 제보로 알려주세요.",

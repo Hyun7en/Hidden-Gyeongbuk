@@ -3,6 +3,8 @@ package com.hiddengyeongbuk.backend.ingest;
 import com.hiddengyeongbuk.backend.domain.region.Region;
 import com.hiddengyeongbuk.backend.domain.region.RegionRepository;
 import com.hiddengyeongbuk.backend.domain.sync.SyncPhase;
+import com.hiddengyeongbuk.backend.domain.sync.SyncStatus;
+import com.hiddengyeongbuk.backend.ingest.client.TourApiBlockedException;
 import com.hiddengyeongbuk.backend.ingest.client.TourApiClient;
 import com.hiddengyeongbuk.backend.ingest.client.dto.AreaBasedSyncItem;
 import com.hiddengyeongbuk.backend.domain.place.PlaceType;
@@ -10,6 +12,7 @@ import com.hiddengyeongbuk.backend.ingest.client.dto.DetailCommonItem;
 import com.hiddengyeongbuk.backend.ingest.client.dto.DetailImageItem;
 import com.hiddengyeongbuk.backend.ingest.client.dto.DetailIntroItem;
 import com.hiddengyeongbuk.backend.support.LanguageRegistry;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -79,6 +82,11 @@ public class Collector {
             return upserted + unchanged + skipped + failed;
         }
 
+        /** 받지 못한 것의 수. 다음 수집이 다시 시도한다. */
+        int failures() {
+            return failed + detailFailed + imageFailed + eventFailed;
+        }
+
         /**
          * {@code total()}의 내역. data_sync_log에 합계만 남기면 staging 행 수와 어긋났을 때
          * 원인을 알 수 없다 — skipped(수집 대상 아닌 타입)와 unchanged(변경 없음)는 staging
@@ -107,30 +115,40 @@ public class Collector {
      *
      * <p>지역 순서대로 처리하면 하루 호출 한도에 걸린 날 뒤쪽 지역의 축제가 상세를 못 받는다.
      * 축제는 날짜가 지나면 쓸모가 없어져 다음 날로 미룰 수 없다.
+     *
+     * <p>한 지역의 목록을 못 받아도 다음 지역으로 넘어간다. <b>호출 한도 소진이나 인증 오류면 바로
+     * 멈춘다</b> — 손대지 않은 항목은 저장된 것이 없어 다음 수집에서 다시 시도된다.
      */
     public Result collectLanguage(String lang) {
+        LocalDateTime startedAt = LocalDateTime.now();
         List<Region> regions = regionRepository.findByActiveTrue();
         List<ListedItem> listed = new ArrayList<>();
         Counters counters = new Counters();
+        List<Long> failedRegions = new ArrayList<>();
         String failMessage = null;
 
         try {
             for (Region region : regions) {
-                listRegion(lang, region, Integer.MAX_VALUE, item -> listed.add(new ListedItem(region, item)));
+                try {
+                    listRegion(lang, region, Integer.MAX_VALUE, item -> listed.add(new ListedItem(region, item)));
+                } catch (TourApiBlockedException e) {
+                    throw e;
+                } catch (RuntimeException e) {
+                    // 그때까지 받은 이 지역의 항목은 아래에서 처리한다.
+                    failedRegions.add(region.getId());
+                    failMessage = "목록을 못 받은 지역 " + failedRegions + ": " + e.getMessage();
+                    log.error("[{}] region {} 목록 수집 중 오류", lang, region.getId(), e);
+                }
             }
-        } catch (RuntimeException e) {
-            // 그때까지 받은 항목은 아래에서 처리한다.
-            failMessage = e.getMessage();
-            log.error("[{}] 목록 수집 중 오류", lang, e);
+
+            // 안정 정렬이라 축제끼리, 나머지끼리의 순서는 목록 그대로다.
+            listed.sort(Comparator.comparing(l -> !contentTypes.isFestival(lang, l.item().contenttypeid())));
+            listed.forEach(l -> collectIsolated(lang, l.region(), l.item(), counters));
+        } catch (TourApiBlockedException e) {
+            failMessage = blockedMessage(lang, failedRegions, e);
         }
 
-        // 안정 정렬이라 축제끼리, 나머지끼리의 순서는 목록 그대로다.
-        listed.sort(Comparator.comparing(l -> !contentTypes.isFestival(lang, l.item().contenttypeid())));
-        listed.forEach(l -> collectIsolated(lang, l.region(), l.item(), counters));
-
-        Result result = counters.toResult(lang);
-        syncLogger.record(SyncPhase.COLLECT, lang, "전체 지역", result.total(), result.breakdown(), failMessage);
-        return result;
+        return finish(lang, "전체 지역", startedAt, counters, failMessage);
     }
 
     /** 단일 지역 수집. 로직 검증·소규모 확인용으로 maxItems를 제한할 수 있다. */
@@ -138,17 +156,33 @@ public class Collector {
         Region region = regionRepository
                 .findById(regionId)
                 .orElseThrow(() -> new IllegalArgumentException("region을 찾을 수 없다: " + regionId));
+        LocalDateTime startedAt = LocalDateTime.now();
         Counters counters = new Counters();
         String failMessage = null;
         try {
             listRegion(lang, region, maxItems, item -> collectIsolated(lang, region, item, counters));
+        } catch (TourApiBlockedException e) {
+            failMessage = blockedMessage(lang, List.of(), e);
         } catch (RuntimeException e) {
             failMessage = e.getMessage();
             log.error("[{}] region {} 수집 중 오류", lang, regionId, e);
         }
+        return finish(lang, "region=" + regionId, startedAt, counters, failMessage);
+    }
+
+    private static String blockedMessage(String lang, List<Long> failedRegions, TourApiBlockedException e) {
+        log.error("[{}] 호출 한도 소진 또는 인증 오류라 수집을 멈춘다", lang, e);
+        String regions = failedRegions.isEmpty() ? "" : "목록을 못 받은 지역 " + failedRegions + ", ";
+        return regions + "호출 한도 소진 또는 인증 오류로 중단: " + e.getMessage();
+    }
+
+    private Result finish(
+            String lang, String target, LocalDateTime startedAt, Counters counters, String failMessage) {
         Result result = counters.toResult(lang);
+        SyncStatus status = SyncStatus.of(
+                result.total() - result.failed(), result.failures() + (failMessage == null ? 0 : 1));
         syncLogger.record(
-                SyncPhase.COLLECT, lang, "region=" + regionId, result.total(), result.breakdown(), failMessage);
+                SyncPhase.COLLECT, lang, target, startedAt, status, result.total(), result.breakdown(), failMessage);
         return result;
     }
 
@@ -174,10 +208,15 @@ public class Collector {
         } while (page.size() == PAGE_SIZE && seen < maxItems);
     }
 
-    /** 항목 실패를 격리한다 — 워터마크가 저장되지 않으므로 다음 수집에서 자동 재시도된다. */
+    /**
+     * 항목 실패를 격리한다 — 워터마크가 저장되지 않으므로 다음 수집에서 자동 재시도된다. 한도 소진과
+     * 인증 오류는 다음 항목도 똑같이 실패하므로 격리하지 않고 올려 보낸다.
+     */
     private void collectIsolated(String lang, Region region, AreaBasedSyncItem item, Counters counters) {
         try {
             collectItem(lang, languages.serviceNameOf(lang), region, item, counters);
+        } catch (TourApiBlockedException e) {
+            throw e;
         } catch (RuntimeException e) {
             counters.failed++;
             log.warn("[{}] 항목 수집 실패 contentId={}", lang, item.contentid(), e);
@@ -248,6 +287,7 @@ public class Collector {
                     lang,
                     item.contentid(),
                     e);
+            rethrowIfBlocked(e);
         }
     }
 
@@ -292,6 +332,7 @@ public class Collector {
             } catch (RuntimeException e) {
                 counters.imageFailed++;
                 log.warn("[{}] 이미지 조회 실패 contentId={}", lang, item.contentid(), e);
+                rethrowIfBlocked(e);
             }
         }
 
@@ -311,7 +352,14 @@ public class Collector {
             } catch (RuntimeException e) {
                 counters.eventFailed++;
                 log.warn("[{}] 축제 기간 조회 실패 contentId={}", lang, item.contentid(), e);
+                rethrowIfBlocked(e);
             }
+        }
+    }
+
+    private static void rethrowIfBlocked(RuntimeException e) {
+        if (e instanceof TourApiBlockedException) {
+            throw e;
         }
     }
 

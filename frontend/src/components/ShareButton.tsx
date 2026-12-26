@@ -2,14 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { shareToKakao } from '../lib/kakaoShare'
+import { Button } from './Button'
 
 // 공유 대상은 window.location.href다. CourseDetail도 URL에 추천 조건 쿼리가 실려 있어
 // (FR-C-06) 받는 사람이 새 탭에서 열면 같은 조건으로 재계산해 동일 코스를 복원한다.
 
 // 브랜드 아이콘 path는 simple-icons(단색 path, 24x24 viewBox)에서 그대로 가져옴.
-// KakaoTalk만 예외 — simple-icons의 kakaotalk.svg는 노란 배지 모양 자체가 path에
-// 포함된 단일 색상 아이콘이라, 다른 넷처럼 "색 원 배경 + 흰 아이콘"으로 뒤집지 않고
-// 흰 배경 위에 브랜드 옐로(#FEE500) 그대로 얹는다.
+// KakaoTalk만 예외 — 브랜드 옐로(#FEE500) 위의 흰 아이콘은 보이지 않아 어두운 색으로 얹는다.
 const KAKAO_PATH =
   'M22.125 0H1.875C.8394 0 0 .8394 0 1.875v20.25C0 23.1606.8394 24 1.875 24h20.25C23.1606 24 24 23.1606 24 22.125V1.875C24 .8394 23.1606 0 22.125 0zM12 18.75c-.591 0-1.1697-.0413-1.7317-.1209-.5626.3965-3.813 2.6797-4.1198 2.7225 0 0-.1258.0489-.2328-.0141s-.0876-.2282-.0876-.2282c.0322-.2198.8426-3.0183.992-3.5333-2.7452-1.36-4.5701-3.7686-4.5701-6.5135C2.25 6.8168 6.6152 3.375 12 3.375s9.75 3.4418 9.75 7.6875c0 4.2457-4.3652 7.6875-9.75 7.6875zM8.0496 9.8672h-.8777v3.3417c0 .2963-.2523.5372-.5625.5372s-.5625-.2409-.5625-.5372V9.8672h-.8777c-.3044 0-.552-.2471-.552-.5508s.2477-.5508.552-.5508h2.8804c.3044 0 .552.2471.552.5508s-.2477.5508-.552.5508zm10.9879 2.9566a.558.558 0 0 1 .108.4167.5588.5588 0 0 1-.2183.371.5572.5572 0 0 1-.3383.1135.558.558 0 0 1-.4493-.2236l-1.3192-1.7479-.1952.1952v1.2273a.5635.5635 0 0 1-.5627.5628.563.563 0 0 1-.5625-.5625V9.3281c0-.3102.2523-.5625.5625-.5625s.5625.2523.5625.5625v1.209l1.5694-1.5694c.0807-.0807.1916-.1252.312-.1252.1404 0 .2814.0606.3871.1661.0985.0984.1573.2251.1654.3566.0082.1327-.036.2542-.1241.3425l-1.2818 1.2817 1.3845 1.8344zm-8.3502-3.5023c-.095-.2699-.3829-.5475-.7503-.5557-.3663.0083-.6542.2858-.749.5551l-1.3455 3.5415c-.1708.5305-.0217.7272.1333.7988a.8568.8568 0 0 0 .3576.0776c.2346 0 .4139-.0952.4678-.2481l.2787-.7297 1.7152.0001.2785.7292c.0541.1532.2335.2484.4681.2484a.8601.8601 0 0 0 .3576-.0775c.1551-.0713.3041-.2681.1329-.7999l-1.3449-3.5398zm-1.3116 2.4433l.5618-1.5961.5618 1.5961H9.3757zm5.9056 1.3836c0 .2843-.2418.5156-.5391.5156h-1.8047c-.2973 0-.5391-.2314-.5391-.5156V9.3281c0-.3102.2576-.5625.5742-.5625s.5742.2523.5742.5625v3.3047h1.1953c.2974 0 .5392.2314.5392.5156z'
 
@@ -38,17 +37,17 @@ function BrandIcon({ path, fill }: { path: string; fill: string }) {
 
 function CopyIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-      <rect x="8" y="8" width="12" height="12" rx="1.5" />
-      <path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4H5.5A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8" />
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+      <rect x="8" y="8" width="12" height="12" />
+      <path d="M16 8V4H4v12h4" />
     </svg>
   )
 }
 
-function IconCircle({ background, bordered, children }: { background: string; bordered?: boolean; children: ReactNode }) {
+function IconCircle({ background, children }: { background?: string; children: ReactNode }) {
   return (
     <span
-      className={`flex h-11 w-11 items-center justify-center rounded-full ${bordered ? 'border border-line' : ''}`}
+      className={`flex h-11 w-11 flex-none items-center justify-center rounded-full ${background ? '' : 'border-[1.5px] border-accent-text text-accent-text'}`}
       style={{ background }}
     >
       {children}
@@ -67,29 +66,51 @@ function ShareButton({ title, description, imageUrl, className }: ShareContext &
   const [open, setOpen] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const wrapperRef = useRef<HTMLDivElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    if (!open) return
+    if (!open && !notice) return
     function onPointerDown(e: MouseEvent) {
       if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
         setOpen(false)
+        setNotice(null)
       }
     }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') close()
+    }
     document.addEventListener('mousedown', onPointerDown)
-    return () => document.removeEventListener('mousedown', onPointerDown)
-  }, [open])
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open, notice])
+
+  // 창이 닫히면 안에 있던 초점이 갈 곳을 잃는다 — 열었던 버튼으로 돌려보낸다.
+  function close() {
+    setOpen(false)
+    setNotice(null)
+    buttonRef.current?.focus()
+  }
 
   function flashNotice(message: string) {
     setNotice(message)
-    setTimeout(() => setNotice(null), 2500)
+    setTimeout(() => setNotice((current) => (current === message ? null : current)), 2500)
   }
 
-  async function copyLink() {
-    await navigator.clipboard.writeText(window.location.href)
+  async function copyLink(done: string) {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      flashNotice(done)
+    } catch {
+      // 직접 복사할 동안 두고, 바깥을 누르거나 공유를 다시 열면 지운다.
+      setNotice(t('common.copyLinkFailed'))
+    }
   }
 
   async function handleKakao() {
-    setOpen(false)
+    close()
     try {
       await shareToKakao({ title, description, imageUrl, url: window.location.href })
     } catch {
@@ -98,33 +119,31 @@ function ShareButton({ title, description, imageUrl, className }: ShareContext &
   }
 
   function handleWhatsapp() {
-    setOpen(false)
+    close()
     const text = `${title} ${window.location.href}`
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer')
   }
 
   function handleFacebook() {
-    setOpen(false)
+    close()
     const url = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`
     window.open(url, '_blank', 'noopener,noreferrer')
   }
 
   function handleX() {
-    setOpen(false)
+    close()
     const url = `https://twitter.com/intent/tweet?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(title)}`
     window.open(url, '_blank', 'noopener,noreferrer')
   }
 
   async function handleInstagram() {
-    setOpen(false)
-    await copyLink()
-    flashNotice(t('common.shareInstagramHint'))
+    close()
+    await copyLink(t('common.shareInstagramHint'))
   }
 
   async function handleCopyLink() {
-    setOpen(false)
-    await copyLink()
-    flashNotice(t('common.copied'))
+    close()
+    await copyLink(t('common.copied'))
   }
 
   const channels: { key: string; label: string; onClick: () => void; icon: ReactNode }[] = [
@@ -133,8 +152,8 @@ function ShareButton({ title, description, imageUrl, className }: ShareContext &
       label: t('common.shareKakao'),
       onClick: handleKakao,
       icon: (
-        <IconCircle background="var(--bg)" bordered>
-          <BrandIcon path={KAKAO_PATH} fill="#FEE500" />
+        <IconCircle background="#FEE500">
+          <BrandIcon path={KAKAO_PATH} fill="#191600" />
         </IconCircle>
       ),
     },
@@ -183,41 +202,52 @@ function ShareButton({ title, description, imageUrl, className }: ShareContext &
       label: t('common.copyLink'),
       onClick: handleCopyLink,
       icon: (
-        <IconCircle background="var(--bg)" bordered>
-          <span className="text-accent">
-            <CopyIcon />
-          </span>
+        <IconCircle>
+          <CopyIcon />
         </IconCircle>
       ),
     },
   ]
 
   return (
-    // bottom-full anchors the wrapper's bottom edge to the card's top border;
-    // mb-2 lifts it further so it floats fully clear of the card with a gap,
-    // instead of touching or overlapping the border.
-    <div ref={wrapperRef} className={className ?? 'absolute right-3 top-3 z-20'}>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="border border-line bg-bg px-2.5 py-1 text-[11px] font-semibold text-accent shadow-sm md:text-xs"
+    <div ref={wrapperRef} className={className ?? 'absolute right-3 top-3 z-20 rounded-pill bg-bg'}>
+      <Button
+        ref={buttonRef}
+        outline
+        expanded={open}
+        onClick={() => {
+          setNotice(null)
+          setOpen((v) => !v)
+        }}
       >
         {t('common.share')}
-      </button>
+      </Button>
 
       {open ? (
-        <div className="absolute right-0 top-full z-20 mt-2 grid w-[212px] grid-cols-3 gap-x-4 gap-y-3 border border-line bg-bg p-3 shadow-md">
+        <div
+          role="group"
+          aria-label={t('common.share')}
+          className="absolute right-0 top-full z-20 mt-3 grid w-[min(420px,calc(100vw-60px))] grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-1 border-[1.5px] border-accent-text bg-bg p-3"
+        >
           {channels.map((ch) => (
-            <button key={ch.key} type="button" onClick={ch.onClick} className="flex flex-col items-center gap-1">
+            <button
+              key={ch.key}
+              type="button"
+              onClick={ch.onClick}
+              className="flex min-h-[60px] cursor-pointer items-center gap-3 px-2 text-left text-base font-medium hover:bg-bg-elevated"
+            >
               {ch.icon}
-              <span className="whitespace-nowrap text-[10px] text-text-soft">{ch.label}</span>
+              {ch.label}
             </button>
           ))}
         </div>
       ) : null}
 
       {notice ? (
-        <div className="absolute right-0 top-full z-20 mt-2 w-max max-w-[220px] border border-line bg-bg px-2.5 py-1.5 text-[11px] text-text-soft shadow-sm md:text-xs">
+        <div
+          role="status"
+          className="absolute right-0 top-full z-20 mt-3 w-max max-w-[min(320px,calc(100vw-60px))] border-[1.5px] border-accent-text bg-bg px-4 py-3 text-base"
+        >
           {notice}
         </div>
       ) : null}

@@ -82,7 +82,11 @@ class PlaceSearchQueryCountTest {
         var page = placeQueryService.search(null, Set.of(), null, "en", 0, pageSize);
 
         assertThat(page.content()).hasSize(pageSize);
-        assertThat(page.content()).allSatisfy(p -> assertThat(p.title()).startsWith("qc-en-"));
+        assertThat(page.content()).allSatisfy(p -> {
+            assertThat(p.title()).startsWith("qc-en-");
+            assertThat(p.titleLocal()).isEqualTo(p.title().replace("-en-", "-ko-"));
+            assertThat(p.regionId()).isNotNull();
+        });
         assertThat(stats.getPrepareStatementCount()).isEqualTo(3);
     }
 }

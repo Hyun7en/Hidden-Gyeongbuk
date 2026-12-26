@@ -1,24 +1,29 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Container from '../components/Container'
 import Card from '../components/Card'
 import CardSkeleton from '../components/CardSkeleton'
-import { ButtonLink } from '../components/Button'
+import { Button, ButtonLink } from '../components/Button'
+import { ArrowLeftIcon, ArrowRightIcon } from '../components/Icons'
+import Status from '../components/Status'
 import { useRegions } from '../hooks/useRegions'
+import { heroPhotoOf } from '../lib/heroPhoto'
 
 /**
  * S1 홈 — 지역 카탈로그(ADR-019).
  *
- * 구 구조(진입 카드 2개 + Hub 소개)는 폐기됐다. 첫 화면에서 서비스의 콘텐츠인 15개 지역을
- * 그대로 드러내고, 추천은 히어로 버튼이 담당한다.
+ * 첫 화면은 색면 위의 문구와 버튼, 그 옆의 사진이다. 글은 사진을 기다리지 않는다 — 사진 자리는
+ * 크기가 정해져 있어 늦거나 없어도 배치가 그대로다.
  *
  * <b>고정 열 그리드를 쓰지 않는다</b> — 15개 지역을 추천/강조 구획 없이 동등하게 한 줄로
- * 나열한다. 모바일은 스와이프, 데스크톱은 화살표로 묶음 이동한다(Wireframe S1).
+ * 나열한다. 줄은 오른쪽 화면 끝까지 이어져 더 있다는 것을 보여주고, 스와이프나 화살표로 넘긴다.
  */
 function Home() {
   const { t } = useTranslation()
-  const { regions, loading, error } = useRegions()
+  const { regions, loading, error, retry } = useRegions()
   const trackRef = useRef<HTMLDivElement>(null)
+  const [heroFailed, setHeroFailed] = useState(false)
+  const heroImage = heroPhotoOf(regions)
 
   function scrollBy(dir: 1 | -1) {
     const el = trackRef.current
@@ -28,72 +33,74 @@ function Home() {
   }
 
   return (
-    <div className="screen-in">
-      {/*
-        히어로. 설계는 영상(포스터 폴백)이지만 아직 에셋이 없어 그라데이션으로 자리를 잡아뒀다
-        — 프로토타입도 같은 자리에 HERO VIDEO / POSTER 플레이스홀더를 둔다.
-        화면을 꽉 채우지 않아 아래 지역 섹션이 살짝 걸쳐 보이게(peek) 높이를 잡는다.
-      */}
-      <section className="relative h-[420px] overflow-hidden bg-[linear-gradient(160deg,#8c8577,#5f5b52)] md:h-[560px]">
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-8 px-6 text-center">
-          <h1
-            className="font-[family-name:var(--font-serif-display)] text-[26px] font-extrabold leading-[1.16] text-white [text-shadow:0_2px_18px_rgba(0,0,0,.45)] md:text-[48px]"
-          >
-            &ldquo;{t('home.heroCopy')}&rdquo;
-          </h1>
-          <ButtonLink to="/recommend">{t('home.heroCta')}</ButtonLink>
+    <div className="screen-in @container">
+      <section className="hg-band flex flex-col md:flex-row">
+        <div className="hg-gutter-left flex min-w-0 flex-1 flex-col items-start justify-between gap-14 pt-12 pr-6 pb-16">
+          <h1 className="hg-display">{t('home.heroCopy')}</h1>
+          <ButtonLink to="/recommend">
+            {t('home.heroCta')}
+            <ArrowRightIcon />
+          </ButtonLink>
+        </div>
+        <div className="hg-sleeve hg-sleeve-left h-[420px] min-w-0 md:h-[620px] md:flex-1">
+          {heroImage && !heroFailed && (
+            <img
+              src={heroImage}
+              alt=""
+              fetchPriority="high"
+              className="h-full w-full object-cover"
+              onError={() => setHeroFailed(true)}
+            />
+          )}
         </div>
       </section>
 
-      <Container className="py-8 pb-14">
-        <h2 className="px-2 pb-4 text-lg font-semibold">
-          {t('home.allRegions')}
-          {regions && <span className="ml-2 text-sm font-normal text-text-soft">({regions.length})</span>}
-        </h2>
+      <section className="py-16 md:pt-22 md:pb-26">
+        <Container className="flex items-end justify-between gap-4">
+          <h2 className="hg-section-title">
+            {t('home.allRegions')} {regions && <span className="font-normal">{regions.length}</span>}
+          </h2>
+          {!error && (
+            <div className="flex gap-1">
+              <button type="button" className="hg-icon-btn" aria-label={t('common.a11yPrev')} onClick={() => scrollBy(-1)}>
+                <ArrowLeftIcon />
+              </button>
+              <button type="button" className="hg-icon-btn" aria-label={t('common.a11yNext')} onClick={() => scrollBy(1)}>
+                <ArrowRightIcon />
+              </button>
+            </div>
+          )}
+        </Container>
 
         {error ? (
-          <p className="px-2 text-sm text-text-soft">{t('home.regionsError')}</p>
+          <Container>
+            <Status error title={t('home.regionsError')}>
+              <Button onClick={retry}>{t('common.retry')}</Button>
+            </Status>
+          </Container>
         ) : (
-          <div className="flex items-center gap-3 md:gap-4">
-            <button
-              type="button"
-              aria-label={t('common.a11yPrev')}
-              onClick={() => scrollBy(-1)}
-              className="hidden h-10 w-10 flex-none items-center justify-center rounded-full bg-[var(--glass-bg-strong)] text-[17px] text-text backdrop-blur-[10px] transition-colors hover:bg-[var(--glass-bg)] md:flex"
-            >
-              &lsaquo;
-            </button>
-
-            <div ref={trackRef} className="hg-hscroll flex flex-1 gap-4 overflow-x-auto md:gap-[18px]">
-              {loading
-                ? Array.from({ length: 5 }).map((_, i) => (
-                    <div key={i} className="w-[220px] flex-none">
-                      <CardSkeleton />
-                    </div>
-                  ))
-                : regions?.map((r) => (
-                    <div key={r.regionId} className="flex-none">
-                      <Card
-                        to={`/regions/${r.regionId}`}
-                        title={r.name}
-                        subtitle={t('home.regionSub')}
-                        imageUrl={r.firstImage}
-                      />
-                    </div>
-                  ))}
-            </div>
-
-            <button
-              type="button"
-              aria-label={t('common.a11yNext')}
-              onClick={() => scrollBy(1)}
-              className="hidden h-10 w-10 flex-none items-center justify-center rounded-full bg-[var(--glass-bg-strong)] text-[17px] text-text backdrop-blur-[10px] transition-colors hover:bg-[var(--glass-bg)] md:flex"
-            >
-              &rsaquo;
-            </button>
+          // 위아래 여백은 초점 테두리가 스크롤 영역에 잘리지 않게 하려는 것이다.
+          <div ref={trackRef} className="hg-hscroll hg-gutter-left mt-7 flex gap-5 overflow-x-auto py-2 pr-6">
+            {loading
+              ? Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="w-[272px] flex-none">
+                    <CardSkeleton variant="region" />
+                  </div>
+                ))
+              : regions?.map((r) => (
+                  <div key={r.regionId} className="w-[272px] flex-none">
+                    <Card
+                      variant="region"
+                      to={`/regions/${r.regionId}`}
+                      title={r.name}
+                      titleLocal={r.nameLocal}
+                      imageUrl={r.firstImage}
+                    />
+                  </div>
+                ))}
           </div>
         )}
-      </Container>
+      </section>
     </div>
   )
 }

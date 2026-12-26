@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { Link } from 'react-router-dom'
 
 /**
@@ -9,14 +9,38 @@ import { Link } from 'react-router-dom'
  */
 type Props = {
   children: ReactNode
-  size?: 'mobile' | 'desktop'
+  /** 테두리만 있는 버튼. 채운 버튼은 화면에서 가장 중요한 일 하나에 쓴다. */
+  outline?: boolean
   disabled?: boolean
   className?: string
 }
 
-export function Button({ children, size = 'desktop', disabled, onClick, className }: Props & { onClick?: () => void }) {
+function classOf({ outline, className }: Omit<Props, 'children'>) {
+  return `hg-cta hg-btn-desktop ${outline ? 'hg-btn-outline' : ''} ${className ?? ''}`
+}
+
+export function Button({
+  children,
+  disabled,
+  onClick,
+  expanded,
+  ref,
+  ...look
+}: Props & {
+  onClick?: () => void
+  /** 버튼이 여닫는 것이 있을 때만 준다. */
+  expanded?: boolean
+  ref?: Ref<HTMLButtonElement>
+}) {
   return (
-    <button type="button" className={`hg-cta hg-btn-${size} ${className ?? ''}`} disabled={disabled} onClick={onClick}>
+    <button
+      ref={ref}
+      type="button"
+      className={classOf(look)}
+      disabled={disabled}
+      aria-expanded={expanded}
+      onClick={onClick}
+    >
       {children}
     </button>
   )
@@ -26,14 +50,8 @@ export function Button({ children, size = 'desktop', disabled, onClick, classNam
  * `external`이면 라우터가 아니라 실제 `<a>`로 낸다. 카카오맵·구글지도 딥링크처럼 앱 밖으로
  * 나가는 주소를 `Link`에 넣으면 라우터가 자기 경로로 착각해 빈 화면이 뜬다.
  */
-export function ButtonLink({
-  children,
-  size = 'desktop',
-  to,
-  external,
-  className,
-}: Props & { to: string; external?: boolean }) {
-  const cls = `hg-cta hg-btn-${size} inline-flex items-center justify-center ${className ?? ''}`
+export function ButtonLink({ children, to, external, ...look }: Props & { to: string; external?: boolean }) {
+  const cls = classOf(look)
   if (external) {
     return (
       <a href={to} target="_blank" rel="noopener noreferrer" className={cls}>

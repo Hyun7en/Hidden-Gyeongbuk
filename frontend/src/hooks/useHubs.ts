@@ -13,10 +13,12 @@ export function useHubs() {
   const [hubs, setHubs] = useState<HubResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let cancelled = false
     setLoading(true)
+    setError(null)
     fetchHubs(lang)
       .then((data) => {
         if (!cancelled) setHubs(data)
@@ -30,7 +32,7 @@ export function useHubs() {
     return () => {
       cancelled = true
     }
-  }, [lang])
+  }, [lang, attempt])
 
-  return { hubs, loading, error }
+  return { hubs, loading, error, retry: () => setAttempt((n) => n + 1) }
 }

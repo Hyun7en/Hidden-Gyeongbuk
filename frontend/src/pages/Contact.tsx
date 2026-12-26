@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Button } from '../components/Button'
+import Container from '../components/Container'
+import { DetailsIcon } from '../components/Icons'
 import Tag from '../components/Tag'
 
 const EMAIL = import.meta.env.VITE_CONTACT_EMAIL ?? 'hidden.gyeongbuk@gmail.com'
@@ -19,75 +22,76 @@ function Contact() {
     { key: 'etc', label: t('contact.etc') },
   ]
   const [selected, setSelected] = useState(types[0].key)
-  const [copied, setCopied] = useState(false)
+  const [copyResult, setCopyResult] = useState<'copied' | 'copyFailed' | null>(null)
 
   const subject = types.find((x) => x.key === selected)?.label ?? ''
   const mailto = `mailto:${EMAIL}?subject=${encodeURIComponent(`[Hidden Gyeongbuk] ${subject}`)}`
 
   async function copyEmail() {
-    await navigator.clipboard.writeText(EMAIL)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+    try {
+      await navigator.clipboard.writeText(EMAIL)
+      setCopyResult('copied')
+      setTimeout(() => setCopyResult((result) => (result === 'copied' ? null : result)), 2000)
+    } catch {
+      // 직접 복사할 동안 안내를 지우지 않는다.
+      setCopyResult('copyFailed')
+    }
   }
 
   return (
-    // 문의는 읽고 한 번 누르는 화면이라 640px로 좁힌다.
-    <div className="screen-in mx-auto flex w-full max-w-[640px] flex-col gap-9 px-4 py-14 pb-16 md:px-0">
-      <div className="text-center">
-        <h1 className="font-[family-name:var(--font-serif-heading)] text-[26px] font-semibold">
-          {t('contact.title')}
-        </h1>
-        <p className="mt-2.5 text-[13px] leading-relaxed text-text-soft">{t('contact.sub')}</p>
-      </div>
+    <div className="screen-in">
+      <section className="hg-band">
+        <Container className="flex flex-col gap-x-18 gap-y-11 pt-7 pb-18 lg:flex-row">
+          <div className="min-w-0 flex-1">
+            <h1 className="hg-page-title">{t('contact.title')}</h1>
+            <p className="mt-5 max-w-[440px] text-lg leading-normal">{t('contact.sub')}</p>
+          </div>
 
-      <section>
-        <p className="mb-2.5 text-sm font-semibold">{t('contact.type')}</p>
-        <div className="flex flex-wrap gap-2">
-          {types.map((x) => (
-            <Tag key={x.key} active={selected === x.key} onClick={() => setSelected(x.key)}>
-              {x.label}
-            </Tag>
-          ))}
-        </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="mb-4 text-lg font-bold">{t('contact.type')}</h2>
+            <div className="flex flex-wrap gap-2.5">
+              {types.map((x) => (
+                <Tag key={x.key} active={selected === x.key} onClick={() => setSelected(x.key)}>
+                  {x.label}
+                </Tag>
+              ))}
+            </div>
+
+            <p className="mt-11 mb-6 text-[clamp(20px,2.3vw,30px)] font-bold tracking-[-0.03em] wrap-anywhere">{EMAIL}</p>
+            <div className="flex flex-wrap gap-2.5">
+              <a href={mailto} className="hg-cta hg-btn-desktop">
+                {t('contact.send')}
+              </a>
+              <Button outline onClick={copyEmail}>
+                {t('contact.copy')}
+              </Button>
+            </div>
+            {/* 한 줄은 아래 여백에 들어가 화면이 밀리지 않는다 */}
+            {copyResult && (
+              <p role="status" className="-mb-[calc(1lh+8px)] pt-2">
+                {t(`contact.${copyResult}`)}
+              </p>
+            )}
+          </div>
+        </Container>
       </section>
-
-      {/* 메일 앱이 없는 기기에서는 mailto가 아무 반응이 없다 — 주소와 복사 버튼을 한 상자에 둔다 */}
-      <div className="flex flex-wrap items-center gap-3">
-        <a href={mailto} className="hg-cta hg-btn-desktop inline-flex items-center justify-center">
-          {t('contact.send')}
-        </a>
-        <div className="flex flex-wrap items-center gap-2.5 border border-line bg-bg-elevated px-4 py-2.5">
-          <span className="text-[13px]">{EMAIL}</span>
-          <button
-            type="button"
-            onClick={copyEmail}
-            className="border border-line bg-bg-elevated px-3 py-1.5 text-[11px] text-text-soft transition-colors hover:border-accent"
-          >
-            {t('contact.copy')}
-          </button>
-          {copied && <span className="text-[11px] text-accent-text">{t('contact.copied')}</span>}
-        </div>
-      </div>
 
       {/* FAQ — 문의 상당수를 여기서 자체 해결해 응답 부담을 줄인다(화면 설계서 S8).
           여러 개를 동시에 열 수 있다 — 서로 비교하며 읽는 편이 자연스럽다. */}
-      <section>
-        <h2 className="mb-3 text-sm font-semibold">{t('contact.faq')}</h2>
-        {[1, 2, 3, 4].map((i) => (
-          <details key={i} className="group border-t border-line">
-            <summary className="flex cursor-pointer list-none items-center justify-between py-4 text-sm marker:hidden hover:text-accent-text">
-              {t(`contact.q${i}`)}
-              <span aria-hidden="true" className="text-xs text-text-soft group-open:hidden">
-                ▸
-              </span>
-              <span aria-hidden="true" className="hidden text-xs text-text-soft group-open:inline">
-                ▾
-              </span>
-            </summary>
-            <p className="pb-4 text-[13px] leading-[1.7] text-text-soft">{t(`contact.a${i}`)}</p>
-          </details>
-        ))}
-      </section>
+      <Container className="flex flex-col gap-x-18 gap-y-8 pt-20 pb-26 lg:flex-row lg:items-start">
+        <h2 className="hg-section-title flex-1">{t('contact.faq')}</h2>
+        <div className="min-w-0 flex-2 border-b border-line">
+          {[1, 2, 3, 4].map((i) => (
+            <details key={i} open={i === 1} className="group border-t border-line">
+              <summary className="flex min-h-17 cursor-pointer list-none items-center justify-between gap-5 py-3 text-xl font-semibold tracking-[-0.01em] hover:text-accent-text [&::-webkit-details-marker]:hidden">
+                {t(`contact.q${i}`)}
+                <DetailsIcon />
+              </summary>
+              <p className="max-w-[640px] pb-7 text-[17px]">{t(`contact.a${i}`)}</p>
+            </details>
+          ))}
+        </div>
+      </Container>
     </div>
   )
 }

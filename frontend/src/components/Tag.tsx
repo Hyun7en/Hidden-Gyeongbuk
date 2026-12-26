@@ -7,13 +7,11 @@ import type { ReactNode } from 'react'
  */
 function Tag({
   active,
-  size = 'desktop',
   disabled,
   onClick,
   children,
 }: {
   active?: boolean
-  size?: 'mobile' | 'desktop'
   disabled?: boolean
   onClick?: () => void
   children: ReactNode
@@ -24,7 +22,7 @@ function Tag({
       onClick={onClick}
       disabled={disabled}
       aria-pressed={active}
-      className={`hg-tag hg-tag-${size} ${active ? 'hg-tag-selected' : 'hg-tag-unselected'}`}
+      className={`hg-tag ${active ? 'hg-tag-selected' : ''}`}
     >
       {children}
     </button>

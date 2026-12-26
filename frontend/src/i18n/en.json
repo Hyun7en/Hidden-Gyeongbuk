@@ -3,6 +3,7 @@
     "share": "Share",
     "copied": "Copied!",
     "copyLink": "Copy link",
+    "copyLinkFailed": "Couldn't copy the link. Copy it from the address bar.",
     "shareKakao": "KakaoTalk",
     "shareKakaoFailed": "Couldn't open KakaoTalk — try another option.",
     "shareWhatsapp": "WhatsApp",
@@ -13,6 +14,7 @@
     "mapNoLocation": "No location data for this map yet.",
     "mapLoadFailed": "Couldn't load the map.",
     "loading": "Loading…",
+    "retry": "Try again",
     "a11yPrev": "Previous",
     "a11yNext": "Next",
     "a11yClear": "Clear",
@@ -22,52 +24,61 @@
     "a11yToLight": "Switch to light mode"
   },
   "home": {
-    "heroCopy": "Gyeongbuk, Where Time Takes Its Time",
+    "heroCopy": "Gyeongbuk,\nWhere Time\nTakes Its Time",
     "heroCta": "Get a course",
     "allRegions": "All regions",
-    "regionSub": "See highlights",
     "regionsError": "Could not load regions"
   },
   "placeExplore": {
     "title": "Browse Places",
     "searchPlaceholder": "Search places…",
     "all": "All",
-    "error": "Couldn't load places — is the backend running? ({{error}})",
+    "error": "Couldn't load places",
+    "errorDesc": "Check your connection and try again.",
     "empty": "No places match your filters.",
+    "emptyDesc": "Try another word or place type.",
+    "emptyInRegionDesc": "Try another word, or look in all regions.",
+    "clearSearch": "Clear search",
     "endReached": "You've seen all places",
     "inRegion": "Places in {{region}}",
     "clearRegion": "All regions",
     "placeType": "Place type",
     "loadMore": "Show more",
     "loadMoreError": "Couldn't load more places. Please try again.",
-    "shownCount_one": "{{shown}} of {{count}} place",
-    "shownCount_other": "{{shown}} of {{count}} places"
+    "shownCount_one": "{{shown, number}} of {{count, number}} place",
+    "shownCount_other": "{{shown, number}} of {{count, number}} places"
   },
   "placeDetail": {
-    "error": "Couldn't load this place — is the backend running? ({{error}})",
+    "error": "Couldn't load this place",
+    "errorDesc": "Check your connection and try again.",
     "localAddress": "Local address (for taxi)",
     "copy": "Copy address",
     "copied": "Copied",
+    "copyFailed": "Couldn't copy. Select the address above instead.",
     "noPhoto": "Photo coming soon",
     "nearby": "Nearby",
     "festival": "Festival dates",
     "machineTranslation": "Machine translation",
-    "noOverview": "The source tourism data has no description for this place. Address and location are below.",
+    "noOverview": "There is no description for this place yet. You can still use the address and map.",
     "languageFallback": "Not available in English yet — showing the original text."
   },
   "recommendInput": {
     "title": "Plan a course",
     "subtitle": "Tell us where you start and what you're after — we build the route from real collected place data.",
     "startingFrom": "Starting hub",
-    "hubsError": "Couldn't load hubs — is the backend running? ({{error}})",
+    "hubsError": "Couldn't load the starting hubs. Check your connection and try again.",
     "loadingHubs": "Loading hubs…",
     "gettingThereFallback": "Getting there: check the nearest KTX/SRT station or intercity bus terminal for this hub.",
     "pace": "Travel intensity",
     "interests": "Interests",
-    "submit": "Get recommendations →",
+    "submit": "Get recommendations",
+    "missing": "Still to choose: {{items}}",
+    "reloadFirst": "Reload first: {{items}}",
     "tripDates": "Travel dates",
     "regions": "Regions to visit",
-    "regionsError": "Couldn't load counties — is the backend running? ({{error}})",
+    "regionsError": "Couldn't load the regions. Check your connection and try again.",
+    "interestsError": "Couldn't load the interests. Check your connection and try again.",
+    "paceError": "Couldn't load the travel intensity options. Check your connection and try again.",
     "singleSelect": "(single select)",
     "multiSelect": "(multiple)",
     "minOne": "(multiple, at least one)",
@@ -78,12 +89,11 @@
   },
   "recommendResults": {
     "title": "Recommended courses",
-    "error": "Couldn't load recommendations — is the backend running? ({{error}})",
-    "empty": "No courses matched yet — {{hub}} may not have enough collected place data for this combination.",
-    "missingParams": "This link is missing the trip conditions. Please start from the recommendation form.",
+    "error": "We couldn't load your courses",
+    "errorDesc": "Check your connection and try again. Your conditions are still here.",
+    "missingParams": "This link has no trip conditions",
     "pastTrip": "These dates have already passed — this is probably an old shared link. The course is still shown as it was planned.",
     "noFestival": "No festivals with confirmed dates in these areas take place during your trip.",
-    "courseFacts": "{{places}} · {{regions}} · {{distance}}km",
     "coursePlaces_one": "{{count}} place",
     "coursePlaces_other": "{{count}} places",
     "courseCounties_one": "{{count}} county",
@@ -91,8 +101,9 @@
     "pickOne": "Pick a course on the left to see the day-by-day plan.",
     "searching": "Building your courses",
     "searchingSub": "Matching your conditions against collected places",
+    "missingParamsDesc": "Start from the course form to get recommendations.",
     "emptyTitle": "No course fits these conditions",
-    "emptyDesc": "Try adding regions, widening the dates, or removing an interest. This isn't an error — there just aren't enough collected places inside the range you picked.",
+    "emptyDesc": "Try adding regions, widening the dates, or removing an interest. There aren't enough places inside the range you picked.",
     "resetConditions": "Change conditions",
     "directions": "Open in maps",
     "constraintPlaces_one": "about {{count}} place",
@@ -101,7 +112,7 @@
   },
   "courseDetail": {
     "day": "Day {{day}}",
-    "lodging": "Lodging: {{title}}"
+    "lodging": "Lodging"
   },
   "options": {
     "difficultyDesc": {
@@ -109,6 +120,16 @@
       "NORMAL": "Some driving, moderate walking",
       "LOCAL": "Unpaved and mountain paths"
     }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "desc": "The address may be mistyped, or the page may have moved.",
+    "home": "Go to home",
+    "places": "Browse places"
+  },
+  "footer": {
+    "photos": "Photos:",
+    "license": "KOGL Type 1 and 3"
   },
   "nav": {
     "about": "About",
@@ -145,6 +166,7 @@
     "send": "Send email",
     "copy": "Copy address",
     "copied": "Copied",
+    "copyFailed": "Couldn't copy. Select the address above instead.",
     "faq": "Frequently asked",
     "q1": "The translation reads oddly",
     "a1": "Where no official translation exists we fill the gap with machine translation, and label it as such so you know the source. If you spot an error, send it under \"Translation error\".",

@@ -5,7 +5,9 @@ import { ApiRequestError, recommendCourses } from '../api/client'
 import type { CourseConstraints, CourseResponse } from '../api/types'
 import Container from '../components/Container'
 import CourseItinerary from '../components/CourseItinerary'
-import { ButtonLink } from '../components/Button'
+import { Button, ButtonLink } from '../components/Button'
+import { ArrowRightIcon } from '../components/Icons'
+import Status from '../components/Status'
 import { useHubs } from '../hooks/useHubs'
 import { useLanguage } from '../context/LanguageContext'
 import { formatDateRange, isPastTrip, tripLengthLabel } from '../lib/tripDates'
@@ -48,6 +50,7 @@ function RecommendResults() {
   const [noFestival, setNoFestival] = useState(false)
   const [error, setError] = useState<{ code: string; message: string } | null>(null)
   const [openRank, setOpenRank] = useState<number | null>(rankParam ? Number(rankParam) : null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!hubId || !startDate || !endDate) return
@@ -72,7 +75,7 @@ function RecommendResults() {
     return () => {
       cancelled = true
     }
-  }, [hubId, startDate, endDate, difficulty, interests, regionIds, lang])
+  }, [hubId, startDate, endDate, difficulty, interests, regionIds, lang, attempt])
 
   const matchedHub = hubs.find((h) => h.hubId === hubId)
   const tripLabel = startDate && endDate ? tripLengthLabel(t, startDate, endDate) : ''
@@ -88,50 +91,46 @@ function RecommendResults() {
   if (!hubId || !startDate || !endDate) {
     return (
       <Shell>
-        <h1 className="font-[family-name:var(--font-serif-heading)] text-[26px] font-semibold">
-          {t('recommendResults.title')}
-        </h1>
-        <p className="mt-4 text-sm text-text-soft">{t('recommendResults.missingParams')}</p>
+        <Status title={t('recommendResults.missingParams')} description={t('recommendResults.missingParamsDesc')}>
+          <ButtonLink to="/recommend">
+            {t('recommendInput.title')}
+            <ArrowRightIcon />
+          </ButtonLink>
+        </Status>
       </Shell>
     )
   }
 
   const openCourse = courses?.find((c) => c.rank === openRank) ?? null
+  const hasNotice = isPastTrip(startDate) || noFestival
 
   return (
-    <Shell>
-      <h1 className="font-[family-name:var(--font-serif-heading)] text-[26px] font-semibold">
-        {t('recommendResults.title')}
-      </h1>
-
-      {/* 적용된 조건·제약을 한 줄 띠로 — 결과가 왜 이렇게 나왔는지의 근거다. */}
-      <div className="mt-3 inline-flex flex-wrap gap-x-5 gap-y-1.5 border border-line bg-[var(--glass-bg)] px-4 py-2.5 text-xs text-text-soft">
-        <span>{matchedHub?.name ?? `Hub ${hubId}`}</span>
-        <span>{formatDateRange(lang, startDate, endDate)}</span>
-        <span>{tripLabel}</span>
-        {constraints ? (
-          <>
-            <span>{t('recommendResults.constraintPlaces', { count: constraints.placeCount })}</span>
-            <span>{t('recommendResults.constraintDistance', { km: constraints.maxDistanceKm })}</span>
-          </>
-        ) : null}
-      </div>
-
+    <Shell
+      conditions={
+        // 적용된 조건·제약을 한 줄로 — 결과가 왜 이렇게 나왔는지의 근거다.
+        <p className="mt-5 flex flex-wrap gap-x-7 gap-y-1 font-medium">
+          <span>{matchedHub?.name ?? `Hub ${hubId}`}</span>
+          <span>{formatDateRange(lang, startDate, endDate)}</span>
+          <span>{tripLabel}</span>
+          {constraints ? (
+            <>
+              <span>{t('recommendResults.constraintPlaces', { count: constraints.placeCount })}</span>
+              <span>{t('recommendResults.constraintDistance', { km: constraints.maxDistanceKm })}</span>
+            </>
+          ) : null}
+        </p>
+      }
+    >
       {/* 과거 날짜 링크는 막지 않고 알리기만 한다(ADR-020 결과 ④) — 오래된 공유 링크로 들어온 경우다. */}
-      {isPastTrip(startDate) ? (
-        <p className="mt-3 border border-accent/40 bg-accent/10 px-3 py-2 text-[13px] text-text-soft">
-          {t('recommendResults.pastTrip')}
-        </p>
-      ) : null}
-
-      {noFestival ? (
-        <p className="mt-3 border border-accent/40 bg-accent/10 px-3 py-2 text-[13px] text-text-soft">
-          {t('recommendResults.noFestival')}
-        </p>
+      {hasNotice ? (
+        <div className="mb-10 flex flex-col gap-3">
+          {isPastTrip(startDate) ? <p className="hg-notice">{t('recommendResults.pastTrip')}</p> : null}
+          {noFestival ? <p className="hg-notice">{t('recommendResults.noFestival')}</p> : null}
+        </div>
       ) : null}
 
       {error ? (
-        <ErrorPanel code={error.code} message={error.message} search={`?${searchParams}`} />
+        <ErrorPanel code={error.code} search={`?${searchParams}`} onRetry={() => setAttempt((n) => n + 1)} />
       ) : courses === null ? (
         <Loading />
       ) : courses.length === 0 ? (
@@ -139,54 +138,44 @@ function RecommendResults() {
       ) : (
         <>
           {/* 데스크톱: 좌 목록 420px + 우 상세 */}
-          <div className="mt-5 hidden items-start gap-7 md:flex">
-            <div className="flex w-[420px] flex-none flex-col gap-3">
+          <div className="hidden items-start gap-12 md:flex">
+            <div className={LIST_COLUMN}>
               {courses.map((course) => (
-                <CourseListItem
+                <button
                   key={course.rank}
-                  course={course}
-                  selected={course.rank === openRank}
+                  type="button"
+                  className="hg-course"
+                  aria-pressed={course.rank === openRank}
                   onClick={() => selectCourse(course.rank, false)}
-                />
+                >
+                  <CourseFacts course={course} />
+                </button>
               ))}
             </div>
             <div className="min-w-0 flex-1">
               {openCourse ? (
                 <CourseItinerary course={openCourse} hub={matchedHub} title={routeLabel(openCourse)} />
               ) : (
-                <p className="text-sm text-text-soft">{t('recommendResults.pickOne')}</p>
+                <p className="text-text-soft">{t('recommendResults.pickOne')}</p>
               )}
             </div>
           </div>
 
-          {/* 모바일: 아코디언 */}
-          <div className="mt-4 flex flex-col gap-3 md:hidden">
+          {/* 모바일: 아코디언. 항목과 지도는 화면 양끝까지 닿고, 위에 안내가 없으면 띠에도 붙는다. */}
+          <div className={`-mx-6 md:hidden ${hasNotice ? '' : '-mt-10'}`}>
             {courses.map((course) => {
               const open = course.rank === openRank
               return (
-                <div
-                  key={course.rank}
-                  className={`border bg-bg-elevated transition-colors ${open ? 'border-accent' : 'border-line'}`}
-                >
+                <div key={course.rank}>
                   <button
                     type="button"
-                    onClick={() => selectCourse(course.rank, true)}
+                    className="hg-course"
                     aria-expanded={open}
-                    className="flex w-full items-center justify-between gap-3 p-3.5 text-left"
+                    onClick={() => selectCourse(course.rank, true)}
                   >
-                    <span>
-                      <span className="block text-sm font-semibold">{routeLabel(course)}</span>
-                      <span className="mt-0.5 block text-[11px] text-text-soft">{metaOf(t, course)}</span>
-                    </span>
-                    <span aria-hidden="true" className="text-xs text-text-soft">
-                      {open ? '▾' : '▸'}
-                    </span>
+                    <CourseFacts course={course} />
                   </button>
-                  {open ? (
-                    <div className="border-t border-line px-3.5 pb-4 pt-3">
-                      <CourseItinerary course={course} hub={matchedHub} title={routeLabel(course)} compact />
-                    </div>
-                  ) : null}
+                  {open ? <CourseItinerary course={course} hub={matchedHub} title={routeLabel(course)} compact /> : null}
                 </div>
               )
             })}
@@ -197,38 +186,62 @@ function RecommendResults() {
   )
 }
 
-function CourseListItem({
-  course,
-  selected,
-  onClick,
-}: {
-  course: CourseResponse
-  selected: boolean
-  onClick: () => void
-}) {
+/** 코스 목록의 폭. 좁은 PC 화면에서는 일정에 자리를 내준다. */
+const LIST_COLUMN = 'flex w-[clamp(260px,34%,420px)] flex-none flex-col'
+
+/** 고르기 전에 비교하는 정보. 가장 먼저 보는 이동 거리를 크게 쓴다. */
+function CourseFacts({ course }: { course: CourseResponse }) {
   const { t } = useTranslation()
+  const places = course.days.reduce((sum, d) => sum + d.places.length, 0)
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
-      className={`border bg-bg-elevated p-4 text-left transition-colors ${
-        selected ? 'border-accent' : 'border-line hover:border-accent-hover'
-      }`}
-    >
-      <span className="block text-[15px] font-semibold">{routeLabel(course)}</span>
-      <span className="mt-1 block text-xs text-text-soft">{metaOf(t, course)}</span>
-    </button>
+    <>
+      <span className="min-w-0">
+        <b>{routeLabel(course)}</b>
+        <small>
+          {t('recommendResults.coursePlaces', { count: places })},{' '}
+          {t('recommendResults.courseCounties', { count: course.regionCount })}
+        </small>
+      </span>
+      <span className="hg-km">
+        {course.totalDistanceKm.toFixed(1)}
+        <i> km</i>
+      </span>
+    </>
   )
 }
 
+/** 실제 배치와 같은 모양의 빈 칸. 코스가 도착해도 화면이 튀지 않는다. */
 function Loading() {
   const { t } = useTranslation()
   return (
-    <div className="mt-10 flex flex-col items-center gap-3.5 py-20">
-      <div className="h-[34px] w-[34px] animate-spin rounded-full border-2 border-line border-t-accent" />
-      <p className="text-sm">{t('recommendResults.searching')}</p>
-      <p className="text-xs text-text-soft">{t('recommendResults.searchingSub')}</p>
+    <div aria-busy="true">
+      <div role="status">
+        <h2 className="text-[30px]/[1.2] font-bold tracking-[-0.03em] text-accent-text">
+          {t('recommendResults.searching')}
+        </h2>
+        <p className="mt-2.5 text-text-soft">{t('recommendResults.searchingSub')}</p>
+      </div>
+      <div className="mt-9 flex flex-col items-start gap-x-12 gap-y-3 md:flex-row" aria-hidden="true">
+        <div className={`${LIST_COLUMN} gap-3 max-md:w-full`}>
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="hg-skeleton h-[120px]" />
+          ))}
+        </div>
+        <div className="w-full min-w-0 flex-1 max-md:hidden">
+          <div className="hg-sleeve hg-sleeve-map hg-skeleton h-[400px]" />
+          <div className="hg-skeleton mt-8 mb-9 h-[34px] w-3/5" />
+          <div className="hg-days">
+            {[1, 2].map((day) => (
+              <div key={day} className="hg-day">
+                <div className="hg-skeleton mb-5 h-[22px] w-[30%]" />
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="hg-skeleton mb-6.5 h-4 w-4/5" />
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
@@ -240,22 +253,25 @@ function Loading() {
 function EmptyPanel({ search }: { search: string }) {
   const { t } = useTranslation()
   return (
-    <div className="mt-10 flex flex-col items-center gap-3 border border-dashed border-line px-6 py-14 text-center">
-      <p className="text-base font-semibold">{t('recommendResults.emptyTitle')}</p>
-      <p className="max-w-[420px] text-[13px] leading-relaxed text-text-soft">{t('recommendResults.emptyDesc')}</p>
-      <div className="mt-1.5">
-        <ButtonLink to={`/recommend${search}`}>{t('recommendResults.resetConditions')}</ButtonLink>
-      </div>
-    </div>
+    <Status title={t('recommendResults.emptyTitle')} description={t('recommendResults.emptyDesc')}>
+      <ButtonLink to={`/recommend${search}`}>{t('recommendResults.resetConditions')}</ButtonLink>
+    </Status>
   )
 }
 
-function ErrorPanel({ code, message, search }: { code: string; message: string; search: string }) {
+function ErrorPanel({ code, search, onRetry }: { code: string; search: string; onRetry: () => void }) {
   const { t } = useTranslation()
   if (code === 'NO_COURSE_FOUND') {
     return <EmptyPanel search={search} />
   }
-  return <p className="mt-10 text-sm text-text-soft">{t('recommendResults.error', { error: message })}</p>
+  return (
+    <Status error title={t('recommendResults.error')} description={t('recommendResults.errorDesc')}>
+      <Button onClick={onRetry}>{t('common.retry')}</Button>
+      <ButtonLink to={`/recommend${search}`} outline>
+        {t('recommendResults.resetConditions')}
+      </ButtonLink>
+    </Status>
+  )
 }
 
 /** 코스를 알아보게 하는 이름 — 앞쪽 장소 셋을 잇는다. */
@@ -268,19 +284,19 @@ function routeLabel(course: CourseResponse): string {
     .join(' · ')
 }
 
-function metaOf(t: ReturnType<typeof useTranslation>['t'], course: CourseResponse): string {
-  return t('recommendResults.courseFacts', {
-    places: t('recommendResults.coursePlaces', { count: course.days.reduce((sum, d) => sum + d.places.length, 0) }),
-    regions: t('recommendResults.courseCounties', { count: course.regionCount }),
-    distance: course.totalDistanceKm.toFixed(1),
-  })
-}
-
-function Shell({ children }: { children: React.ReactNode }) {
+/** 색면 위의 제목과 조건, 그 아래 본문. */
+function Shell({ conditions, children }: { conditions?: React.ReactNode; children: React.ReactNode }) {
+  const { t } = useTranslation()
   return (
-    <Container className="screen-in py-8 pb-14">
-      {children}
-    </Container>
+    <div className="screen-in">
+      <section className="hg-band">
+        <Container className="pt-7 pb-11">
+          <h1 className="hg-page-title">{t('recommendResults.title')}</h1>
+          {conditions}
+        </Container>
+      </section>
+      <Container className="pt-10 pb-24">{children}</Container>
+    </div>
   )
 }
 

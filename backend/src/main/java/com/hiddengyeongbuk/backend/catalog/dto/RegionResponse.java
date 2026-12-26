@@ -6,6 +6,8 @@ import java.math.BigDecimal;
 public record RegionResponse(
         Long regionId,
         String name,
+        /** 국문 이름. 국문 요청이거나 국문이 없으면 null이다. */
+        String nameLocal,
         Long hubId,
         BigDecimal lat,
         BigDecimal lng,

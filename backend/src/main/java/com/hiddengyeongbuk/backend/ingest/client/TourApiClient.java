@@ -15,11 +15,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 @Component
 public class TourApiClient {
@@ -31,6 +35,17 @@ public class TourApiClient {
     private static final String RESULT_CODE_TIMEOUT = "05";
     /** 결과 없음. 사진·소개정보에서는 실패가 아니라 정상 결과다(아래 requireSuccessOrEmpty). */
     private static final String RESULT_CODE_NO_DATA = "03";
+
+    /**
+     * 남은 호출을 해 봐야 소용없는 코드. 20 접근 거부, 21 키 일시 중지, 22 호출 한도 초과, 30 미등록 키,
+     * 31 기간 만료, 32 미등록 IP, 33 서명 없는 호출.
+     */
+    private static final Set<String> BLOCKED_CODES = Set.of("20", "21", "22", "30", "31", "32", "33");
+    /** 같은 뜻의 HTTP 상태 — 인증 실패, 권한 없음, 한도 초과. */
+    private static final Set<Integer> BLOCKED_STATUSES = Set.of(401, 403, 429);
+    /** API 앞의 관문이 거절하면 {@code _type=json}이어도 XML로 답한다. */
+    private static final Pattern GATEWAY_CODE = Pattern.compile("<returnReasonCode>\\s*(\\d+)\\s*<");
+    private static final Pattern GATEWAY_MESSAGE = Pattern.compile("<returnAuthMsg>\\s*([^<]*?)\\s*<");
 
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
@@ -157,6 +172,9 @@ public class TourApiClient {
         try {
             root = objectMapper.readTree(body);
         } catch (Exception e) {
+            gatewayError(body).ifPresent(error -> {
+                throw error;
+            });
             throw new IllegalStateException(
                     "TourAPI 응답이 JSON이 아님. 원문(앞 500자): " + ExternalApiHttp.abbreviate(body, 500), e);
         }
@@ -164,9 +182,26 @@ public class TourApiClient {
         String resultCode = TourApiResponseParser.resultCode(root);
         if (!"0000".equals(resultCode)) {
             String resultMsg = root.path("response").path("header").path("resultMsg").asText("");
-            throw new TourApiException(resultCode, resultMsg, ExternalApiHttp.abbreviate(body, 500));
+            throw error(resultCode, resultMsg, body);
         }
         return TourApiResponseParser.extractItems(root, itemType, objectMapper);
+    }
+
+    private static Optional<TourApiException> gatewayError(String body) {
+        Matcher code = GATEWAY_CODE.matcher(body == null ? "" : body);
+        if (!code.find()) {
+            return Optional.empty();
+        }
+        Matcher message = GATEWAY_MESSAGE.matcher(body);
+        return Optional.of(error(code.group(1), message.find() ? message.group(1) : "", body));
+    }
+
+    private static TourApiException error(String code, String message, String body) {
+        String snippet = ExternalApiHttp.abbreviate(body, 500);
+        // 정상이 "0000"이라 오류도 "0022"처럼 네 자리로 올 수 있다.
+        return BLOCKED_CODES.contains(code.replaceFirst("^0+(?=..)", ""))
+                ? new TourApiBlockedException(code, message, snippet)
+                : new TourApiException(code, message, snippet);
     }
 
     private String get(String serviceName, String path, Map<String, String> params) {
@@ -186,7 +221,21 @@ public class TourApiClient {
 
         URI uri = URI.create(properties.baseUrl() + "/" + serviceName + path + "?" + queryString);
 
-        return restClient.get().uri(uri).retrieve().body(String.class);
+        try {
+            return restClient.get().uri(uri).retrieve().body(String.class);
+        } catch (RestClientResponseException e) {
+            String body = e.getResponseBodyAsString();
+            int status = e.getStatusCode().value();
+            if (BLOCKED_STATUSES.contains(status)) {
+                throw new TourApiBlockedException(
+                        "HTTP " + status, e.getStatusText(), ExternalApiHttp.abbreviate(body, 500));
+            }
+            // 그 밖의 오류는 원래 예외로 둔다 — 5xx는 일시적일 수 있어 재시도 대상이다.
+            throw gatewayError(body)
+                    .filter(TourApiBlockedException.class::isInstance)
+                    .<RuntimeException>map(error -> error)
+                    .orElse(e);
+        }
     }
 
     private static String encode(String value) {

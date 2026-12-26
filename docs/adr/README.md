@@ -41,6 +41,7 @@
 | [025](ADR-025-drop-restaurants.md) | 음식점(FD) 수집·노출 제외 (숙박은 유지) | Accepted |
 | [026](ADR-026-llm-title-translation.md) | 제목 번역만 LLM으로 분리 (설명글·주소는 Google 유지) | Accepted |
 | [027](ADR-027-swagger-api-docs.md) | API 문서 = springdoc(Swagger UI), 운영 공개 · /api만 (정본은 Notion 유지) | Accepted |
+| [028](ADR-028-green-pink-design.md) | 디자인 = 짙은 초록과 연분홍의 짝, 고딕 글꼴 (금색·한지·명조 폐기) | Accepted |
 
 ## 대체 관계
 

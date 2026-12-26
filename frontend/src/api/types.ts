@@ -45,6 +45,8 @@ export interface HubResponse {
 export interface RegionResponse {
   regionId: number
   name: string
+  /** 국문 이름. 국문 요청이거나 국문이 없으면 null이다. */
+  nameLocal: string | null
   hubId: number
   lat: number | null
   lng: number | null
@@ -56,6 +58,8 @@ export interface RegionResponse {
 export interface RegionDetailResponse {
   regionId: number
   name: string
+  /** 국문 이름. 국문 요청이거나 국문이 없으면 null이다. */
+  nameLocal: string | null
   hubId: number
   lat: number | null
   lng: number | null
@@ -103,7 +107,10 @@ export interface PageResponse<T> {
 export interface PlaceSummaryResponse {
   placeId: number
   placeType: PlaceType
+  regionId: number
   title: string | null
+  /** 국문 이름. 국문 요청이거나 국문이 없으면 null이다. */
+  titleLocal: string | null
   addr: string | null
   lat: number | null
   lng: number | null
@@ -115,6 +122,8 @@ export interface PlaceDetailResponse {
   placeType: PlaceType
   regionId: number
   title: string | null
+  /** 국문 이름. 국문 요청이거나 국문이 없으면 null이다. */
+  titleLocal: string | null
   addr: string | null
   /**
    * 현지 표기 주소(한국어). 요청 언어와 무관하게 항상 내려온다 — 택시 기사에게 보여주는
@@ -151,6 +160,7 @@ export interface CoursePlaceResponse {
   placeId: number
   placeType: PlaceType
   title: string | null
+  titleLocal: string | null
   lat: number | null
   lng: number | null
 }
@@ -158,7 +168,7 @@ export interface CoursePlaceResponse {
 export interface CourseDayResponse {
   day: number
   places: CoursePlaceResponse[]
-  lodging: { placeId: number; title: string | null } | null
+  lodging: { placeId: number; title: string | null; titleLocal: string | null } | null
 }
 
 export interface CourseResponse {

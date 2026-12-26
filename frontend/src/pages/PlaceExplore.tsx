@@ -6,18 +6,21 @@ import { useLanguage } from '../context/LanguageContext'
 import { useRegions } from '../hooks/useRegions'
 import type { PlaceSummaryResponse } from '../api/types'
 import Container from '../components/Container'
+import { Button } from '../components/Button'
 import Card from '../components/Card'
 import CardSkeleton from '../components/CardSkeleton'
 import Tag from '../components/Tag'
 import SearchInput from '../components/SearchInput'
+import { CloseIcon } from '../components/Icons'
+import Status from '../components/Status'
 import { type Interest } from '../types/course'
 import { useMetaOptions } from '../hooks/useMetaOptions'
 
 const PAGE_SIZE = 20
 
 /**
- * S5 장소 목록/검색. 레이아웃은 프로토타입을 따른다 — 제목과 검색창이 한 줄, 그 아래 좌측
- * 220px 필터 사이드바 + 우측 4열 그리드.
+ * S5 장소 목록/검색. 레이아웃은 프로토타입을 따른다 — 제목과 검색창이 한 줄, 그 아래 왼쪽에
+ * 장소 종류, 오른쪽에 4열 목록. 1024px보다 좁으면 종류가 목록 위에 놓인다.
  *
  * <p><b>필터를 위가 아니라 옆에 두는 이유</b>: 분류가 9종이라 가로로 늘어놓으면 두 줄을
  * 차지하고, 그만큼 결과가 접힌다. 세로로 세우면 목록을 보면서 필터를 바꿀 수 있다.
@@ -43,11 +46,13 @@ function PlaceExplore() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [loadMoreFailed, setLoadMoreFailed] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   // 조건이 바뀔 때마다 올라간다. 추가 요청은 보낼 때의 값과 다르면 이전 조건의 응답이므로 버린다.
   const queryVersion = useRef(0)
 
-  const regionName = regions?.find((r) => r.regionId === regionId)?.name
+  const nameOf = (id?: number) => regions?.find((r) => r.regionId === id)?.name
+  const regionName = nameOf(regionId)
 
   // 필터가 바뀌면 첫 페이지부터 다시 받는다. 디바운스는 키워드 때문에 필요하고,
   // cancelled 플래그가 없으면 늦게 도착한 이전 응답이 최신 결과를 덮어쓴다.
@@ -77,7 +82,7 @@ function PlaceExplore() {
       cancelled = true
       clearTimeout(handle)
     }
-  }, [regionId, activeType, keyword, lang])
+  }, [regionId, activeType, keyword, lang, attempt])
 
   const hasMore = places !== null && places.length < total
 
@@ -110,41 +115,47 @@ function PlaceExplore() {
     setSearchParams(next)
   }
 
+  /** 검색어와 종류를 지운다. 지역은 위의 칩으로 따로 해제한다. */
+  function clearSearch() {
+    setKeyword('')
+    setActiveType(null)
+  }
+
   return (
-    <Container className="screen-in py-6 pb-14">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-[family-name:var(--font-serif-heading)] text-2xl font-semibold">
+    <Container className="screen-in pt-7 pb-24">
+      <div className="flex flex-wrap items-end justify-between gap-7">
+        <h1 className="hg-page-title">
           {regionName ? t('placeExplore.inRegion', { region: regionName }) : t('placeExplore.title')}
         </h1>
         <SearchInput
           value={keyword}
           onChange={setKeyword}
           placeholder={t('placeExplore.searchPlaceholder') ?? undefined}
-          size="md"
-          className="w-full md:w-[280px]"
+          className="md:max-w-[420px]"
         />
       </div>
 
-      {/* 지역 경유로 들어왔으면 그 지역을 보여주고 해제할 수 있게 한다 */}
+      {/* 지역 경유로 들어왔으면 해제할 수 있게 한다. 어느 지역인지는 제목에 있다 */}
       {regionId !== undefined && (
         <button
           type="button"
           onClick={clearRegion}
-          className="mt-3 border border-line px-2.5 py-1 text-xs text-text-soft transition-colors hover:border-accent-hover hover:text-accent-text"
+          className="hg-tag mt-6 border-accent font-semibold text-accent-text"
         >
-          {t('placeExplore.clearRegion')} ×
+          {t('placeExplore.clearRegion')}
+          <CloseIcon />
         </button>
       )}
 
-      <div className="mt-4 flex flex-col items-start gap-5 md:flex-row md:gap-8">
+      <div className="mt-10 flex flex-col items-start gap-10 lg:mt-13 lg:flex-row lg:gap-12">
         {/*
           데스크톱에서 스크롤을 따라온다. 목록이 길어지면 필터가 위로 사라져 분류를 바꾸려면
           맨 위까지 올라가야 했다. 부모가 items-start라 aside가 늘어나지 않아 sticky가 먹는다.
-          모바일은 필터가 목록 위에 가로로 놓여 있어 붙이면 화면만 잡아먹으므로 md부터만 건다.
+          좁은 화면은 필터가 목록 위에 가로로 놓여 있어 붙이면 화면만 잡아먹으므로 lg부터만 건다.
         */}
-        <aside className="w-full flex-none md:sticky md:top-4 md:w-[220px]">
-          <p className="mb-2.5 text-[13px] font-semibold">{t('placeExplore.placeType')}</p>
-          <div className="flex flex-wrap items-start gap-2 md:flex-col">
+        <aside className="w-full flex-none lg:sticky lg:top-6 lg:w-[200px]">
+          <h2 className="mb-4 text-lg font-bold text-accent-text">{t('placeExplore.placeType')}</h2>
+          <div className="flex flex-wrap items-start gap-2.5 lg:flex-col">
             <Tag active={activeType === null} onClick={() => setActiveType(null)}>
               {t('placeExplore.all')}
             </Tag>
@@ -160,27 +171,36 @@ function PlaceExplore() {
           </div>
         </aside>
 
-        <div className="min-w-0 flex-1">
+        <div className="w-full min-w-0 flex-1">
           {error ? (
-            <p className="text-sm text-text-soft">{t('placeExplore.error', { error })}</p>
+            <Status error title={t('placeExplore.error')} description={t('placeExplore.errorDesc')}>
+              <Button onClick={() => setAttempt((n) => n + 1)}>{t('common.retry')}</Button>
+            </Status>
           ) : places === null ? (
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-5">
+            <div className={GRID}>
               {Array.from({ length: 8 }).map((_, i) => (
                 <CardSkeleton key={i} />
               ))}
             </div>
           ) : places.length === 0 ? (
-            <p className="py-16 text-center text-sm text-text-soft">{t('placeExplore.empty')}</p>
+            <Status
+              title={t('placeExplore.empty')}
+              description={t(regionId === undefined ? 'placeExplore.emptyDesc' : 'placeExplore.emptyInRegionDesc')}
+            >
+              <Button outline onClick={clearSearch}>
+                {t('placeExplore.clearSearch')}
+              </Button>
+            </Status>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-5">
+              <div className={GRID}>
                 {places.map((place) => (
                   <Card
                     key={place.placeId}
                     to={`/places/${place.placeId}`}
-                    title={place.title ?? ''}
-                    subtitle={place.addr}
-                    badge={labels.placeType(place.placeType)}
+                    title={place.title}
+                    titleLocal={place.titleLocal}
+                    subtitle={[labels.placeType(place.placeType), nameOf(place.regionId)].filter(Boolean).join(', ')}
                     imageUrl={place.firstImage}
                   />
                 ))}
@@ -193,27 +213,22 @@ function PlaceExplore() {
                 불가였다. 버튼이면 목록이 이어지는 느낌은 유지하면서 푸터가 항상 바로 아래다.
               */}
               {hasMore ? (
-                <div className="mt-8 flex flex-col items-center gap-2">
+                <div className="mt-16 flex flex-wrap items-center gap-5">
+                  <Button outline onClick={loadMore} disabled={loadingMore}>
+                    {loadingMore ? t('common.loading') : t('placeExplore.loadMore')}
+                  </Button>
+                  {/* 남은 규모를 숫자로 보여준다 — 페이지네이션을 안 쓰면서 잃는 유일한 정보다 */}
+                  <p className="text-text-soft">
+                    {t('placeExplore.shownCount', { shown: places.length, count: total })}
+                  </p>
                   {loadMoreFailed ? (
-                    <p role="alert" className="text-sm text-text-soft">
+                    <p role="alert" className="w-full">
                       {t('placeExplore.loadMoreError')}
                     </p>
                   ) : null}
-                  <button
-                    type="button"
-                    onClick={loadMore}
-                    disabled={loadingMore}
-                    className="border border-line px-5 py-2 text-sm text-text transition-colors hover:border-accent-hover hover:text-accent-text disabled:opacity-50"
-                  >
-                    {loadingMore ? t('common.loading') : t('placeExplore.loadMore')}
-                  </button>
-                  {/* 남은 규모를 숫자로 보여준다 — 페이지네이션을 안 쓰면서 잃는 유일한 정보다 */}
-                  <p className="text-xs text-text-soft">
-                    {t('placeExplore.shownCount', { shown: places.length, count: total })}
-                  </p>
                 </div>
               ) : (
-                <p className="mt-8 text-center text-xs text-text-soft">{t('placeExplore.endReached')}</p>
+                <p className="mt-16 text-text-soft">{t('placeExplore.endReached')}</p>
               )}
             </>
           )}
@@ -222,5 +237,9 @@ function PlaceExplore() {
     </Container>
   )
 }
+
+/** 목록의 칸. 칸 폭이 화면마다 달라 사진은 고정 높이 대신 정사각형으로 둔다. */
+const GRID =
+  'grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-4 [&_.hg-img]:aspect-square [&_.hg-img]:h-auto'
 
 export default PlaceExplore

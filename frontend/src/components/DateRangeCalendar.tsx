@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ArrowLeftIcon, ArrowRightIcon } from './Icons'
 import { MAX_NIGHTS, addDays, isSameDay, nightsBetween, parseIsoDate, toIsoDate, today } from '../lib/tripDates'
 
 /**
@@ -9,7 +10,10 @@ import { MAX_NIGHTS, addDays, isSameDay, nightsBetween, parseIsoDate, toIsoDate,
  * 두 개를 나란히 두면 "종료일이 시작일보다 앞" 같은 상태를 사용자가 만들 수 있다. 한 그리드에서
  * 두 번 누르게 하면 그 상태 자체가 생기지 않는다(Browser Compatibility §2.9).
  *
- * <p>한 달만 보여준다 — 프로토타입과 같다. 두 달을 나란히 놓으면 480px 폼 안에서 셀이 뭉개진다.
+ * <p>한 달만 보여준다 — 프로토타입과 같다. 두 달을 나란히 놓으면 폼 안에서 셀이 뭉개진다.
+ *
+ * <p>달력은 늘 펼쳐 두지 않는다. 화면을 통째로 차지해 나머지 선택이 스크롤 아래로 밀린다. 두 칸이
+ * 고른 날짜를 보여주고, 누르면 펼쳐지고, 종료일을 고르면 접힌다.
  */
 function DateRangeCalendar({
   start,
@@ -22,6 +26,8 @@ function DateRangeCalendar({
 }) {
   const { t, i18n } = useTranslation()
   const min = today()
+  const [open, setOpen] = useState(false)
+  const endSlotRef = useRef<HTMLButtonElement>(null)
   const [cursor, setCursor] = useState(() => {
     // `new Date("2026-05-01")`은 UTC로 해석돼 시간대에 따라 하루 어긋난다 — parseIsoDate를 쓴다.
     const anchor = parseIsoDate(start) ?? min
@@ -51,117 +57,95 @@ function DateRangeCalendar({
       return
     }
     onChange(toIsoDate(startDate), toIsoDate(day))
+    setOpen(false)
+    // 달력이 접히면 방금 누른 날짜 버튼이 사라지므로 초점을 종료일 칸으로 옮긴다.
+    endSlotRef.current?.focus()
   }
 
+  const dateFormat = new Intl.DateTimeFormat(i18n.language, { month: 'short', day: 'numeric' })
+  const choosingEnd = startDate !== null && endDate === null
+
   return (
-    <div className="border border-line bg-bg-elevated p-3.5">
-      <div className="mb-2.5 flex items-center justify-between">
-        <NavButton
-          label={t('calendar.prevMonth')}
-          onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
-          disabled={cursor <= new Date(min.getFullYear(), min.getMonth(), 1)}
+    <div>
+      <div className="hg-date">
+        <button
+          type="button"
+          aria-expanded={open}
+          className={open && !choosingEnd ? 'hg-date-active' : undefined}
+          onClick={() => setOpen((v) => !v)}
         >
-          ‹
-        </NavButton>
-        <p className="text-[13px] font-semibold" aria-live="polite">
-          {new Intl.DateTimeFormat(i18n.language, { year: 'numeric', month: 'long' }).format(cursor)}
-        </p>
-        <NavButton
-          label={t('calendar.nextMonth')}
-          onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
+          <small>{t('recommendInput.startDate')}</small>
+          {startDate ? dateFormat.format(startDate) : t('recommendInput.pickDate')}
+        </button>
+        <button
+          ref={endSlotRef}
+          type="button"
+          aria-expanded={open}
+          className={open && choosingEnd ? 'hg-date-active' : undefined}
+          onClick={() => setOpen((v) => !v)}
         >
-          ›
-        </NavButton>
+          <small>{t('recommendInput.endDate')}</small>
+          {endDate ? dateFormat.format(endDate) : t('recommendInput.pickDate')}
+        </button>
       </div>
 
-      <div className="mb-1 grid grid-cols-7 gap-0.5">
-        {weekdays.map((name) => (
-          <div key={name} className="py-1 text-center text-[10px] text-text-soft">
-            {name}
+      {open && (
+        <div className="hg-cal">
+          <div className="hg-cal-head">
+            <button
+              type="button"
+              className="hg-icon-btn"
+              aria-label={t('calendar.prevMonth')}
+              onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
+              disabled={cursor <= new Date(min.getFullYear(), min.getMonth(), 1)}
+            >
+              <ArrowLeftIcon />
+            </button>
+            <span aria-live="polite">
+              {new Intl.DateTimeFormat(i18n.language, { year: 'numeric', month: 'long' }).format(cursor)}
+            </span>
+            <button
+              type="button"
+              className="hg-icon-btn"
+              aria-label={t('calendar.nextMonth')}
+              onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
+            >
+              <ArrowRightIcon />
+            </button>
           </div>
-        ))}
-      </div>
-      <div className="grid grid-cols-7 gap-0.5" onMouseLeave={() => setHovered(null)}>
-        {monthCells(cursor).map((day, index) =>
-          day === null ? (
-            <div key={`empty-${index}`} />
-          ) : (
-            <DayCell
-              key={day.getTime()}
-              day={day}
-              disabled={day < min}
-              selected={
-                (startDate !== null && isSameDay(day, startDate)) || (endDate !== null && isSameDay(day, endDate))
-              }
-              inRange={startDate !== null && previewEnd !== null && day > startDate && day < previewEnd}
-              onSelect={() => select(day)}
-              onHover={() => setHovered(day)}
-            />
-          ),
-        )}
-      </div>
+
+          <div className="hg-cal-grid" onMouseLeave={() => setHovered(null)}>
+            {weekdays.map((name) => (
+              <span key={name}>{name}</span>
+            ))}
+            {monthCells(cursor).map((day, index) =>
+              day === null ? (
+                <span key={`empty-${index}`} />
+              ) : (
+                <button
+                  key={day.getTime()}
+                  type="button"
+                  disabled={day < min}
+                  onClick={() => select(day)}
+                  onMouseEnter={() => setHovered(day)}
+                  onFocus={() => setHovered(day)}
+                  aria-pressed={
+                    (startDate !== null && isSameDay(day, startDate)) || (endDate !== null && isSameDay(day, endDate))
+                  }
+                  className={
+                    startDate !== null && previewEnd !== null && day > startDate && day < previewEnd
+                      ? 'hg-in-range'
+                      : undefined
+                  }
+                >
+                  {day.getDate()}
+                </button>
+              ),
+            )}
+          </div>
+        </div>
+      )}
     </div>
-  )
-}
-
-function NavButton({
-  label,
-  onClick,
-  disabled,
-  children,
-}: {
-  label: string
-  onClick: () => void
-  disabled?: boolean
-  children: string
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={label}
-      className="h-7 w-7 text-[15px] text-text-soft transition-colors hover:text-accent-text disabled:cursor-not-allowed disabled:opacity-30"
-    >
-      {children}
-    </button>
-  )
-}
-
-function DayCell({
-  day,
-  disabled,
-  selected,
-  inRange,
-  onSelect,
-  onHover,
-}: {
-  day: Date
-  disabled: boolean
-  selected: boolean
-  inRange: boolean
-  onSelect: () => void
-  onHover: () => void
-}) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onSelect}
-      onMouseEnter={onHover}
-      onFocus={onHover}
-      aria-pressed={selected}
-      className={[
-        'h-[34px] text-xs tabular-nums transition-colors',
-        disabled ? 'cursor-not-allowed text-text-soft/35' : 'hover:bg-accent/15',
-        selected ? 'bg-accent font-semibold text-on-accent' : '',
-        inRange && !selected ? 'bg-accent/15' : '',
-      ]
-        .filter(Boolean)
-        .join(' ')}
-    >
-      {day.getDate()}
-    </button>
   )
 }
 

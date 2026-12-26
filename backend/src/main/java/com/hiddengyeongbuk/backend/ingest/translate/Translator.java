@@ -4,6 +4,7 @@ import com.hiddengyeongbuk.backend.domain.place.Place;
 import com.hiddengyeongbuk.backend.domain.place.PlaceRepository;
 import com.hiddengyeongbuk.backend.domain.place.PlaceTranslation;
 import com.hiddengyeongbuk.backend.domain.place.PlaceTranslationRepository;
+import com.hiddengyeongbuk.backend.domain.place.PlaceType;
 import com.hiddengyeongbuk.backend.domain.place.TranslationSource;
 import com.hiddengyeongbuk.backend.domain.sync.SyncPhase;
 import com.hiddengyeongbuk.backend.ingest.SyncLogger;
@@ -11,6 +12,7 @@ import com.hiddengyeongbuk.backend.support.LanguageRegistry;
 import com.hiddengyeongbuk.backend.support.PlaceDataChangedEvent;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -96,7 +98,31 @@ public class Translator {
     }
 
     /**
-     * 대상 언어의 빠진 조합을 최대 {@code limit}건 채운다.
+     * 활성 언어 전체에서 빠진 조합을 <b>합쳐서</b> 최대 {@code limit}건 채운다. 매일 자동 수집이
+     * 병합 뒤에 부른다.
+     *
+     * <p>번역 키가 없으면 아무것도 하지 않는다. 한 언어가 상한이나 할당량 때문에 멈췄으면 다음
+     * 언어로 넘어가지 않는다 — 예산은 언어끼리 함께 쓰므로 넘어가도 결과가 같다.
+     */
+    public void fillMissing(int limit) {
+        if (!translateClient.isConfigured()) {
+            log.info("번역 키가 없어 번역 단계를 건너뜁니다");
+            return;
+        }
+        int left = limit;
+        for (String lang : languages.activeCodes()) {
+            BackfillResult result = backfill(lang, left);
+            log.info("번역 완료: {}", result);
+            if (result.stoppedBy() != null) {
+                return;
+            }
+            left -= result.translated() + result.failed();
+        }
+    }
+
+    /**
+     * 대상 언어의 빠진 조합을 최대 {@code limit}건 채운다. 축제를 먼저 번역한다 — 날짜가 지나면
+     * 쓸모가 없어져서 다음 날로 미룰 수 없다.
      *
      * <p>{@code limit}은 "성공 개수"가 아니라 <b>"시도 횟수"</b>에 건다 — 설정 오류로 전부
      * 실패하는 상황에서 limit이 안 걸려 후보 전체를 연달아 두드리는 걸 막기 위함이다.
@@ -117,6 +143,7 @@ public class Translator {
 
         List<Place> candidates = placeRepository.findAll().stream()
                 .filter(p -> !alreadyHave.contains(p.getId()))
+                .sorted(Comparator.comparing(p -> p.getPlaceType() != PlaceType.EV))
                 .toList();
 
         int translated = 0;

@@ -4,17 +4,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 
 import com.hiddengyeongbuk.backend.domain.place.Place;
 import com.hiddengyeongbuk.backend.domain.place.PlaceRepository;
 import com.hiddengyeongbuk.backend.domain.place.PlaceTranslation;
 import com.hiddengyeongbuk.backend.domain.place.PlaceTranslationRepository;
+import com.hiddengyeongbuk.backend.domain.place.PlaceType;
 import com.hiddengyeongbuk.backend.domain.place.TranslationSource;
 import com.hiddengyeongbuk.backend.ingest.SyncLogger;
 import com.hiddengyeongbuk.backend.support.LanguageRegistry;
+import com.hiddengyeongbuk.backend.support.PlaceDataChangedEvent;
 import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.BDDMockito;
 import org.mockito.Mockito;
 import org.springframework.context.ApplicationEventPublisher;
@@ -166,6 +170,82 @@ class TranslatorTest {
         assertThat(r.translated()).isEqualTo(3);
         assertThat(r.remaining()).isEqualTo(7);
         assertThat(r.stoppedBy()).contains("limit");
+    }
+
+    // ── 매일 자동 번역 ────────────────────────────────────────────────────────
+
+    @Test
+    void 번역_키가_없으면_번역도_기록도_하지_않는다() {
+        given(3);
+        BDDMockito.given(languages.activeCodes()).willReturn(List.of("ko", "en"));
+        BDDMockito.given(client.isConfigured()).willReturn(false);
+
+        translator.fillMissing(50);
+
+        BDDMockito.then(client).should(Mockito.never()).translate(anyList(), anyString(), anyString());
+        BDDMockito.then(syncLogger).shouldHaveNoInteractions();
+        BDDMockito.then(events).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void 하루_상한은_모든_언어를_합쳐서_센다() {
+        // 국문이 없는 곳은 1번뿐이고, 영문은 다섯 곳 모두 없다. 1번의 원문은 일문이다.
+        given(5);
+        BDDMockito.given(client.isConfigured()).willReturn(true);
+        BDDMockito.given(languages.activeCodes()).willReturn(List.of("ko", "en"));
+        BDDMockito.given(languages.resolve("ko")).willReturn("ko");
+        BDDMockito.given(languages.isSupported("ko")).willReturn(true);
+        BDDMockito.given(translations.findByLang("ko"))
+                .willReturn(IntStream.rangeClosed(2, 5).mapToObj(i -> row(i, "ko")).toList());
+        BDDMockito.given(translations.findByPlaceId(1L)).willReturn(List.of(row(1, "ja")));
+        BDDMockito.given(client.translate(anyList(), anyString(), anyString()))
+                .willReturn(List.of("Andong", "Andong-si"));
+
+        translator.fillMissing(3);
+
+        BDDMockito.then(client).should(Mockito.times(1)).translate(anyList(), anyString(), eq("ko"));
+        BDDMockito.then(client).should(Mockito.times(2)).translate(anyList(), anyString(), eq("en"));
+        // 번역이 끝나면 조회 캐시가 비워져야 한다.
+        BDDMockito.then(events).should(Mockito.times(2)).publishEvent(any(PlaceDataChangedEvent.class));
+    }
+
+    @Test
+    void 할당량이_떨어지면_다음_언어로_넘어가지_않는다() {
+        given(2);
+        BDDMockito.given(client.isConfigured()).willReturn(true);
+        BDDMockito.given(languages.activeCodes()).willReturn(List.of("en", "ja"));
+        BDDMockito.given(client.translate(anyList(), anyString(), anyString()))
+                .willThrow(new TranslateExhaustedException("재시도 4회를 모두 소진했다", null));
+
+        translator.fillMissing(50);
+
+        BDDMockito.then(client).should(Mockito.never()).translate(anyList(), anyString(), eq("ja"));
+    }
+
+    @Test
+    void 축제를_먼저_번역한다() {
+        given(3);
+        Place festival = place(9);
+        festival.setPlaceType(PlaceType.EV);
+        BDDMockito.given(places.findAll()).willReturn(List.of(place(1), place(2), festival));
+        BDDMockito.given(client.translate(anyList(), anyString(), anyString()))
+                .willReturn(List.of("Andong", "Andong-si"));
+
+        translator.backfill("en", 1);
+
+        ArgumentCaptor<PlaceTranslation> saved = ArgumentCaptor.forClass(PlaceTranslation.class);
+        BDDMockito.then(translations).should().save(saved.capture());
+        assertThat(saved.getValue().getPlaceId()).isEqualTo(9L);
+    }
+
+    private static PlaceTranslation row(long placeId, String lang) {
+        return PlaceTranslation.builder()
+                .placeId(placeId)
+                .lang(lang)
+                .title("t")
+                .addr("a")
+                .source(TranslationSource.OFFICIAL)
+                .build();
     }
 
     @Test

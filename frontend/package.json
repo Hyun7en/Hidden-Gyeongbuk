@@ -11,22 +11,22 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@tailwindcss/vite": "^4.3.3",
-    "i18next": "^26.3.6",
-    "react": "^19.2.7",
-    "react-dom": "^19.2.7",
-    "react-i18next": "^17.0.10",
-    "react-router-dom": "^7.18.5",
+    "@tailwindcss/vite": "^4.3.5",
+    "i18next": "^26.7.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-i18next": "^17.1.13",
+    "react-router-dom": "^7.18.8",
     "tailwindcss": "^4.3.3"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
-    "@types/node": "^24.13.2",
-    "@types/react": "^19.2.17",
-    "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react": "^6.0.3",
-    "oxlint": "^1.71.0",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "oxlint": "^1.99.0",
     "typescript": "~6.0.2",
-    "vite": "^8.3.8"
+    "vite": "^8.4.5"
   }
 }

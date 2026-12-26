@@ -65,6 +65,7 @@
 .hg-band { background: var(--band); color: var(--on-band); }
 .hg-band .hg-cta.hg-btn-outline, .hg-band .hg-icon-btn { color: var(--on-band); }
 .hg-band .hg-cta.hg-btn-outline { border-color: var(--on-band); }
+.hg-band .hg-tag { border-color: var(--on-band); }
 .hg-band .hg-cta.hg-btn-outline:hover:not(:disabled) { color: var(--on-accent); border-color: var(--accent); }
 .hg-band .hg-icon-btn:hover:not(:disabled) { background: transparent; box-shadow: inset 0 0 0 1.5px var(--on-band); }
 /* 큰 사진이나 지도의 아래 모서리 하나를 깎는다. 한 화면에 한 번, 곡선이 글을 향하게 쓴다. */
@@ -224,6 +225,13 @@
 .hg-status-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 32px; }
 .hg-skeleton { background: var(--bg-elevated); animation: hg-pulse 1.4s ease-in-out infinite alternate; }
 @keyframes hg-pulse { from { opacity: 1; } to { opacity: .5; } }
+
+/* ── 인쇄 ───────────────────────────────────────────────── */
+/* 종이에는 글만 남긴다. 브라우저가 배경을 그리지 않아도 읽히게 색면을 걷어 낸다. */
+@media print {
+  .hg-header, .hg-footer { display: none; }
+  .hg-band { background: none; color: var(--text); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .hg-skeleton { animation: none; }

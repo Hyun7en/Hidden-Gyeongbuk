@@ -8,6 +8,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpServerErrorException;
@@ -31,18 +32,28 @@ import org.springframework.web.client.RestClientException;
 @Component
 public class GeminiClient {
 
-    private static final int MAX_ATTEMPTS = 3;
-    private static final long INITIAL_BACKOFF_MS = 1_000;
+    /** 과부하(503)는 몇 초 만에 풀리지 않을 때가 많다. 3초, 6초, 12초를 쉬며 네 번까지 부른다. */
+    private static final int MAX_ATTEMPTS = 4;
+    private static final long INITIAL_BACKOFF_MS = 3_000;
 
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
     private final GeminiProperties properties;
+    private final long initialBackoffMs;
 
+    @Autowired
     public GeminiClient(RestClient.Builder builder, ObjectMapper objectMapper, GeminiProperties properties) {
+        this(builder, objectMapper, properties, INITIAL_BACKOFF_MS);
+    }
+
+    /** 테스트가 재시도를 기다리지 않도록 대기 시간을 받는다. */
+    GeminiClient(
+            RestClient.Builder builder, ObjectMapper objectMapper, GeminiProperties properties, long initialBackoffMs) {
         // Gemini flash-latest는 thinking 모델이라 응답에 시간이 좀 걸릴 수 있어 여유를 둔다.
         this.restClient = ExternalApiHttp.restClient(builder, 30_000);
         this.objectMapper = objectMapper;
         this.properties = properties;
+        this.initialBackoffMs = initialBackoffMs;
     }
 
     public String generate(String prompt) {
@@ -51,7 +62,7 @@ public class GeminiClient {
         Map<String, Object> body =
                 Map.of("contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))));
 
-        String responseBody = Retry.withBackoff(MAX_ATTEMPTS, INITIAL_BACKOFF_MS, GeminiClient::isTransient, () -> {
+        String responseBody = Retry.withBackoff(MAX_ATTEMPTS, initialBackoffMs, GeminiClient::isTransient, () -> {
             try {
                 return restClient
                         .post()
@@ -67,8 +78,8 @@ public class GeminiClient {
         return extractText(responseBody);
     }
 
-    // 네트워크 타임아웃·5xx(예: 오늘 실측한 503 "high demand")만 재시도한다. 401/404 같은
-    // 설정 오류나 429(쿼터 초과, 수십 초 단위 대기가 필요)는 짧은 재시도로 풀리지 않는다.
+    // 네트워크 타임아웃·5xx(예: 503 "high demand")만 재시도한다. 401/404 같은 설정 오류는 다시
+    // 불러도 같고, 429(한도 초과)는 하루 20회뿐인 한도를 재시도가 더 먹는다.
     private static boolean isTransient(RuntimeException e) {
         Throwable cause = e.getCause();
         return cause instanceof ResourceAccessException || cause instanceof HttpServerErrorException;

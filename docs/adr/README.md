@@ -46,12 +46,13 @@
 | [024](ADR-024-lcls-systm-place-type.md) | 장소 분류 = 관광공사 대분류 채택 (place_tag 폐기) | Accepted |
 | [025](ADR-025-drop-restaurants.md) | 음식점(FD) 수집·노출 제외 (숙박은 유지) | Accepted |
 | [026](ADR-026-llm-title-translation.md) | 제목 번역만 LLM으로 분리 (설명글·주소는 Google 유지) | Accepted |
-| [027](ADR-027-swagger-api-docs.md) | API 문서 = springdoc(Swagger UI), 운영 공개 · /api만 (정본은 Notion 유지) | Accepted |
+| [027](ADR-027-swagger-api-docs.md) | API 문서 = springdoc(Swagger UI), 운영 공개 · /api만 (정본은 Notion 유지) | Accepted (정본 위치는 033으로 변경) |
 | [028](ADR-028-green-pink-design.md) | 디자인 = 짙은 초록과 연분홍의 짝, 고딕 글꼴 (금색·한지·명조 폐기) | Accepted |
 | [029](ADR-029-split-ingest-catalog.md) | 수집과 조회 분리, 이벤트로만 연결. 외부 API는 수집 쪽에서만 호출 | Accepted |
 | [030](ADR-030-per-item-transaction-and-retry.md) | 수집은 항목 단위로 커밋, 실패한 항목은 완료 표시 없이 재시도 | Accepted |
 | [031](ADR-031-internal-endpoints-local-only.md) | 운영자용 주소(`/internal`)는 로컬 프로필에서만 생성 | Accepted |
 | [032](ADR-032-normalize-image-url-https.md) | 이미지 주소는 수집 단계에서 https로 변환 | Accepted |
+| [033](ADR-033-design-docs-outside-repo.md) | 설계 문서의 정본 = 저장소 밖 로컬 폴더 (Notion에서 이전) | Accepted |
 
 ## 대체 관계
 
@@ -65,6 +66,7 @@
 002 ──(PWA 근거)────→ 022
 014 ──(예고한 후속)──→ 024
 001 ──(모든 외부 API로 확대)──→ 029
+027 ──(정본 위치)────→ 033
 ```
 
 ## 다른 설계 문서와의 관계

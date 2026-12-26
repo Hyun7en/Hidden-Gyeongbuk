@@ -45,6 +45,18 @@ class IdentityGrouperTest {
     }
 
     @Test
+    void 쉼표와_가운뎃점만_다르면_같은_장소로_묶는다() {
+        // 2026-12-26 실측: 소스가 국문 제목의 쉼표를 가운뎃점으로 바꿔 봉래폭포 등의 짝이 끊겼다.
+        StagingPlace ko = row(LanguageRegistry.BASE, "봉래폭포 (울릉도·독도 국가지질공원)", 0);
+        StagingPlace en = row("en", "Bongnaepokpo Falls (봉래폭포 (울릉도, 독도 국가지질공원))", 0);
+
+        IdentityGrouper.Grouping g = grouper.group(List.of(ko, en));
+
+        assertThat(g.quarantined()).isEmpty();
+        assertThat(g.groups()).containsExactly(List.of(ko, en));
+    }
+
+    @Test
     void 가드를_넘게_멀면_그_언어에만_있는_장소로_남긴다() {
         // 이름이 같아도 너무 멀면 붙이지 않는다 — 동명의 다른 장소일 수 있다.
         // 버리지는 않는다: 단독 그룹이 되어 place는 만들어진다(ADR-016).

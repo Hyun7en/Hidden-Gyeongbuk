@@ -183,6 +183,8 @@ export interface CourseListResponse {
   courses: CourseResponse[]
   constraints: CourseConstraints | null
   resolvedLang: string | null
+  /** 추천 범위 안에 여행 날짜와 겹치는 축제가 있는지. 날짜가 확인된 축제만 센다. */
+  festivalDuringTrip: boolean
 }
 
 export interface CourseRecommendRequest {

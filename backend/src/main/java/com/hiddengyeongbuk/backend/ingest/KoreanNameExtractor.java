@@ -49,12 +49,16 @@ public final class KoreanNameExtractor {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
-    /** 매칭 비교용 정규화: 모든 공백 제거(국문명과 titleKo의 띄어쓰기 차이를 흡수). */
+    /**
+     * 매칭 비교용 정규화: 공백, 쉼표, 가운뎃점(U+00B7, U+318D, U+30FB)을 지운다. 같은 이름인데 언어
+     * 서비스마다 띄어쓰기와 나열 부호가 다르게 온다("울릉도, 독도" / "울릉도·독도"). 다른 문자는
+     * 이름을 구분하는 근거일 수 있어 지우지 않는다.
+     */
     public static String normalize(String name) {
         if (name == null) {
             return null;
         }
-        String stripped = name.replaceAll("\\s+", "");
+        String stripped = name.replaceAll("[\\s,\\u00B7\\u318D\\u30FB]+", "");
         return stripped.isEmpty() ? null : stripped;
     }
 

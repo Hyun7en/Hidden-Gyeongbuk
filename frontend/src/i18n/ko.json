@@ -81,6 +81,7 @@
     "empty": "아직 매칭된 코스가 없습니다 — {{hub}}에 이 조합에 맞는 장소 데이터가 충분하지 않을 수 있습니다.",
     "missingParams": "이 링크에 여행 조건이 없습니다. 추천 입력 화면에서 다시 시작해 주세요.",
     "pastTrip": "이미 지난 날짜입니다 — 오래된 공유 링크로 보입니다. 코스는 계획 당시 기준 그대로 보여 줍니다.",
+    "noFestival": "여행 기간에 열리는 축제가 이 지역에는 없습니다. 날짜가 확인된 축제만 안내합니다.",
     "courseFacts": "{{places}} · {{regions}} · {{distance}}km",
     "coursePlaces": "장소 {{count}}곳",
     "courseCounties": "지역 {{count}}곳",

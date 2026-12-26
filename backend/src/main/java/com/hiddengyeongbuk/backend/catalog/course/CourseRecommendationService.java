@@ -147,7 +147,8 @@ public class CourseRecommendationService {
         for (ScoredCandidate scored : ranked) {
             courses.add(toResponse(rank++, scored, hub, texts));
         }
-        return new CourseListResponse(courses, constraintsOf(dates, difficulty), lang);
+        boolean festivalDuringTrip = festivals.values().stream().anyMatch(period -> period.overlaps(dates));
+        return new CourseListResponse(courses, constraintsOf(dates, difficulty), lang, festivalDuringTrip);
     }
 
     /**

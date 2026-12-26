@@ -45,6 +45,7 @@ function RecommendResults() {
 
   const [courses, setCourses] = useState<CourseResponse[] | null>(null)
   const [constraints, setConstraints] = useState<CourseConstraints | null>(null)
+  const [noFestival, setNoFestival] = useState(false)
   const [error, setError] = useState<{ code: string; message: string } | null>(null)
   const [openRank, setOpenRank] = useState<number | null>(rankParam ? Number(rankParam) : null)
 
@@ -53,12 +54,14 @@ function RecommendResults() {
     let cancelled = false
     setCourses(null)
     setConstraints(null)
+    setNoFestival(false)
     setError(null)
     recommendCourses({ hubId, regionIds, startDate, endDate, difficulty, interests }, lang)
       .then((res) => {
         if (cancelled) return
         setCourses(res.courses)
         setConstraints(res.constraints)
+        setNoFestival(!res.festivalDuringTrip)
         // 아무것도 안 펼쳐진 상태로 두면 데스크톱 우측이 빈 채로 남는다 — 1위를 기본으로 연다.
         setOpenRank((prev) => prev ?? res.courses[0]?.rank ?? null)
       })
@@ -118,6 +121,12 @@ function RecommendResults() {
       {isPastTrip(startDate) ? (
         <p className="mt-3 border border-accent/40 bg-accent/10 px-3 py-2 text-[13px] text-text-soft">
           {t('recommendResults.pastTrip')}
+        </p>
+      ) : null}
+
+      {noFestival ? (
+        <p className="mt-3 border border-accent/40 bg-accent/10 px-3 py-2 text-[13px] text-text-soft">
+          {t('recommendResults.noFestival')}
         </p>
       ) : null}
 

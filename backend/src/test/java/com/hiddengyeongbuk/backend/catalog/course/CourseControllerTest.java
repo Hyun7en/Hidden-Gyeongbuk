@@ -54,7 +54,7 @@ class CourseControllerTest {
         BDDMockito.given(courseRecommendationService.recommend(
                         eq(1L), any(), eq(START), eq(END), any(), eq(Difficulty.EASY), anyString()))
                 .willReturn(new CourseListResponse(
-                        List.of(course), new CourseListResponse.Constraints(7, 120.0, 1), "en"));
+                        List.of(course), new CourseListResponse.Constraints(7, 120.0, 1), "en", true));
 
         CourseRecommendRequest request = new CourseRecommendRequest(
                 1L, List.of(), START, END, List.of(PlaceType.HS, PlaceType.NA), Difficulty.EASY);
@@ -71,7 +71,8 @@ class CourseControllerTest {
                 .andExpect(jsonPath("$.constraints.placeCount").value(7))
                 .andExpect(jsonPath("$.constraints.maxDistanceKm").value(120.0))
                 .andExpect(jsonPath("$.constraints.lodgingCount").value(1))
-                .andExpect(jsonPath("$.resolvedLang").value("en"));
+                .andExpect(jsonPath("$.resolvedLang").value("en"))
+                .andExpect(jsonPath("$.festivalDuringTrip").value(true));
     }
 
     @Test
@@ -87,7 +88,7 @@ class CourseControllerTest {
         BDDMockito.given(courseRecommendationService.recommend(
                         any(), any(), any(), any(), any(), any(), anyString()))
                 .willReturn(new CourseListResponse(
-                        List.of(course), new CourseListResponse.Constraints(4, 60.0, 0), "en"));
+                        List.of(course), new CourseListResponse.Constraints(4, 60.0, 0), "en", false));
 
         CourseRecommendRequest request =
                 new CourseRecommendRequest(1L, null, START, START, List.of(), Difficulty.EASY);
@@ -104,7 +105,7 @@ class CourseControllerTest {
         // 순서만 다른 같은 요청이 다른 캐시 키가 되면 캐시가 조용히 무력화된다.
         BDDMockito.given(courseRecommendationService.recommend(
                         eq(1L), eq(List.of(2L, 5L, 9L)), any(), any(), any(), any(), anyString()))
-                .willReturn(new CourseListResponse(List.of(), new CourseListResponse.Constraints(4, 60.0, 0), "en"));
+                .willReturn(new CourseListResponse(List.of(), new CourseListResponse.Constraints(4, 60.0, 0), "en", false));
 
         CourseRecommendRequest request = new CourseRecommendRequest(
                 1L, List.of(9L, 2L, 5L, 2L), START, START, List.of(), Difficulty.EASY);
@@ -137,7 +138,7 @@ class CourseControllerTest {
                         eq(Set.of(PlaceType.HS, PlaceType.NA)),
                         eq(Difficulty.EASY),
                         anyString()))
-                .willReturn(new CourseListResponse(List.of(), new CourseListResponse.Constraints(7, 120.0, 1), "en"));
+                .willReturn(new CourseListResponse(List.of(), new CourseListResponse.Constraints(7, 120.0, 1), "en", false));
 
         mockMvc.perform(get("/api/courses")
                         .param("hubId", "1")

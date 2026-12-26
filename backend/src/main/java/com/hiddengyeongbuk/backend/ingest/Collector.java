@@ -10,8 +10,11 @@ import com.hiddengyeongbuk.backend.ingest.client.dto.DetailCommonItem;
 import com.hiddengyeongbuk.backend.ingest.client.dto.DetailImageItem;
 import com.hiddengyeongbuk.backend.ingest.client.dto.DetailIntroItem;
 import com.hiddengyeongbuk.backend.support.LanguageRegistry;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -99,19 +102,31 @@ public class Collector {
         return languages.activeCodes().stream().map(this::collectLanguage).toList();
     }
 
+    /**
+     * 한 언어의 활성 지역 전체 수집. 모든 지역의 목록을 먼저 받고 <b>축제부터</b> 처리한다.
+     *
+     * <p>지역 순서대로 처리하면 하루 호출 한도에 걸린 날 뒤쪽 지역의 축제가 상세를 못 받는다.
+     * 축제는 날짜가 지나면 쓸모가 없어져 다음 날로 미룰 수 없다.
+     */
     public Result collectLanguage(String lang) {
         List<Region> regions = regionRepository.findByActiveTrue();
+        List<ListedItem> listed = new ArrayList<>();
         Counters counters = new Counters();
         String failMessage = null;
 
         try {
             for (Region region : regions) {
-                collectRegion(lang, region, counters, Integer.MAX_VALUE);
+                listRegion(lang, region, Integer.MAX_VALUE, item -> listed.add(new ListedItem(region, item)));
             }
         } catch (RuntimeException e) {
+            // 그때까지 받은 항목은 아래에서 처리한다.
             failMessage = e.getMessage();
-            log.error("[{}] 수집 중 오류", lang, e);
+            log.error("[{}] 목록 수집 중 오류", lang, e);
         }
+
+        // 안정 정렬이라 축제끼리, 나머지끼리의 순서는 목록 그대로다.
+        listed.sort(Comparator.comparing(l -> !contentTypes.isFestival(lang, l.item().contenttypeid())));
+        listed.forEach(l -> collectIsolated(lang, l.region(), l.item(), counters));
 
         Result result = counters.toResult(lang);
         syncLogger.record(SyncPhase.COLLECT, lang, "전체 지역", result.total(), result.breakdown(), failMessage);
@@ -126,7 +141,7 @@ public class Collector {
         Counters counters = new Counters();
         String failMessage = null;
         try {
-            collectRegion(lang, region, counters, maxItems);
+            listRegion(lang, region, maxItems, item -> collectIsolated(lang, region, item, counters));
         } catch (RuntimeException e) {
             failMessage = e.getMessage();
             log.error("[{}] region {} 수집 중 오류", lang, regionId, e);
@@ -137,7 +152,10 @@ public class Collector {
         return result;
     }
 
-    private void collectRegion(String lang, Region region, Counters counters, int maxItems) {
+    private record ListedItem(Region region, AreaBasedSyncItem item) {}
+
+    /** 한 지역의 목록을 한 쪽씩 받아 항목마다 {@code onItem}을 부른다. 다음 쪽은 그 뒤에 받는다. */
+    private void listRegion(String lang, Region region, int maxItems, Consumer<AreaBasedSyncItem> onItem) {
         String serviceName = languages.serviceNameOf(lang);
         if (serviceName == null) {
             throw new IllegalStateException("언어 레지스트리에 서비스명이 없다: " + lang);
@@ -150,19 +168,20 @@ public class Collector {
             int rows = Math.min(PAGE_SIZE, maxItems - seen);
             page = tourApiClient.fetchAreaBasedSyncList(
                     serviceName, region.getLdongRegnCd(), region.getLdongSignguCd(), pageNo, rows);
-            for (AreaBasedSyncItem item : page) {
-                // 항목 실패는 여기서 격리한다 — 워터마크가 저장되지 않으므로 다음 수집에서
-                // 자동 재시도된다.
-                try {
-                    collectItem(lang, serviceName, region, item, counters);
-                } catch (RuntimeException e) {
-                    counters.failed++;
-                    log.warn("[{}] 항목 수집 실패 contentId={}", lang, item.contentid(), e);
-                }
-            }
+            page.forEach(onItem);
             seen += page.size();
             pageNo++;
         } while (page.size() == PAGE_SIZE && seen < maxItems);
+    }
+
+    /** 항목 실패를 격리한다 — 워터마크가 저장되지 않으므로 다음 수집에서 자동 재시도된다. */
+    private void collectIsolated(String lang, Region region, AreaBasedSyncItem item, Counters counters) {
+        try {
+            collectItem(lang, languages.serviceNameOf(lang), region, item, counters);
+        } catch (RuntimeException e) {
+            counters.failed++;
+            log.warn("[{}] 항목 수집 실패 contentId={}", lang, item.contentid(), e);
+        }
     }
 
     private void collectItem(
@@ -183,7 +202,11 @@ public class Collector {
 
         if (upserted.changed()) {
             counters.upserted++;
-            fetchOverview(lang, serviceName, item, upserted, counters);
+            // 소스가 내린 장소는 place가 되지 않으므로 상세를 받아도 쓸 데가 없다. 다시 표출되면
+            // StagingWriter가 "바뀐 항목"으로 돌려주므로 그때 받는다.
+            if (!upserted.hiddenAtSource()) {
+                fetchOverview(lang, serviceName, item, upserted, counters);
+            }
         } else {
             counters.unchanged++;
         }

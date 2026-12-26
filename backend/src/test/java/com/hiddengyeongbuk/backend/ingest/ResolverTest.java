@@ -58,6 +58,29 @@ class ResolverTest {
     }
 
     @Test
+    void 이미_MATCHED인_행은_비교만_하고_바꾸거나_세지_않는다() {
+        StagingPlace matchedKo = staging("ko", "1", 1, 36.5, 128.6);
+        matchedKo.setResolutionStatus(ResolutionStatus.MATCHED);
+        // 근처에 있지만 이름이 달라, 다시 판정하면 보류가 될 영문 행이다.
+        StagingPlace matchedEn = staging("en", "8", 1, 36.5, 128.6);
+        matchedEn.setTitle("Byeongsanseowon (병산서원)");
+        matchedEn.setResolutionStatus(ResolutionStatus.MATCHED);
+        BDDMockito.given(repository.findByResolutionStatus(ResolutionStatus.MATCHED))
+                .willReturn(List.of(matchedKo, matchedEn));
+        StagingPlace changedEn = staging("en", "9", 1, 36.5, 128.6);
+        changedEn.setTitle("Andong Hahoe Village (안동 하회마을)");
+        List<StagingPlace> pending = givenPending(changedEn);
+
+        Resolver.Result result = resolver.resolve();
+
+        assertThat(changedEn.getResolutionStatus()).isEqualTo(ResolutionStatus.MATCHED);
+        assertThat(matchedEn.getResolutionStatus()).isEqualTo(ResolutionStatus.MATCHED);
+        assertThat(matchedEn.getQuarantineReason()).isNull();
+        assertThat(result).isEqualTo(new Resolver.Result(1, 0, 0, 1));
+        BDDMockito.then(repository).should().saveAll(pending);
+    }
+
+    @Test
     void 미표출_행은_EXCLUDED가_되고_판정에서_빠진다() {
         StagingPlace hidden = staging("ko", "1", 0, 36.5, 128.6);
         givenPending(hidden);

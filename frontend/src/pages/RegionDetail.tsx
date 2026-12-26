@@ -8,9 +8,11 @@ import { ButtonLink } from '../components/Button'
 import { ArrowRightIcon } from '../components/Icons'
 import Status from '../components/Status'
 import { fetchRegion, searchPlaces } from '../api/client'
+import { placeNames } from '../lib/placeNames'
 import type { PlaceSummaryResponse, RegionDetailResponse } from '../api/types'
 import { useLanguage } from '../context/LanguageContext'
 import { useHubs } from '../hooks/useHubs'
+import { useMetaOptions } from '../hooks/useMetaOptions'
 
 const PREVIEW_SIZE = 6
 
@@ -25,6 +27,7 @@ function RegionDetail() {
   const { lang } = useLanguage()
   const { regionId } = useParams()
   const { hubs } = useHubs()
+  const { labels } = useMetaOptions()
   const [region, setRegion] = useState<RegionDetailResponse | null>(null)
   const [places, setPlaces] = useState<PlaceSummaryResponse[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -57,6 +60,7 @@ function RegionDetail() {
   }
 
   const hubName = hubs.find((h) => h.hubId === region?.hubId)?.name
+  const { name, local } = placeNames(region?.name ?? null, region?.nameLocal ?? null)
   const photo = photoFailed ? undefined : region?.images[0]
 
   return (
@@ -74,8 +78,13 @@ function RegionDetail() {
         <Container className="flex flex-col gap-8 pt-11 pb-16 md:flex-row md:items-end md:gap-18 md:pb-18">
           <div className="min-w-0 md:flex-1">
             {hubName && <p className="font-medium">{t('region.hubBadge', { hub: hubName })}</p>}
-            <h1 className="hg-page-title mt-2.5">
-              {region ? region.name : <span className="hg-skeleton inline-block w-48">&nbsp;</span>}
+            {local && (
+              <p lang="ko" className="hg-local-region">
+                {local}
+              </p>
+            )}
+            <h1 className={`hg-page-title ${local ? 'mt-3.5' : 'mt-2.5'}`}>
+              {region ? name : <span className="hg-skeleton inline-block w-48">&nbsp;</span>}
             </h1>
           </div>
           <div className="min-w-0 md:flex-1">
@@ -108,8 +117,9 @@ function RegionDetail() {
                   <Card
                     key={p.placeId}
                     to={`/places/${p.placeId}`}
-                    title={p.title ?? ''}
-                    subtitle={p.addr}
+                    title={p.title}
+                    titleLocal={p.titleLocal}
+                    subtitle={[labels.placeType(p.placeType), region?.name].filter(Boolean).join(', ')}
                     imageUrl={p.firstImage}
                   />
                 ))}

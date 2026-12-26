@@ -10,7 +10,10 @@ import java.math.BigDecimal;
 public record PlaceSummaryResponse(
         Long placeId,
         String placeType,
+        Long regionId,
         String title,
+        /** 국문 이름. 국문 요청이거나 국문이 없으면 null이다. */
+        String titleLocal,
         String addr,
         BigDecimal lat,
         BigDecimal lng,

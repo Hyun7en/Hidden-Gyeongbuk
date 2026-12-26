@@ -13,6 +13,8 @@ public record PlaceDetailResponse(
         String placeType,
         Long regionId,
         String title,
+        /** 국문 이름. 국문 요청이거나 국문이 없으면 null이다. */
+        String titleLocal,
         String addr,
         /**
          * 현지 표기 주소(한국어). 요청 언어와 무관하게 항상 내려간다 — 택시 기사·현지인에게

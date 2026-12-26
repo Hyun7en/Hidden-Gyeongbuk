@@ -162,7 +162,9 @@ public class PlaceQueryService {
         return new PlaceSummaryResponse(
                 place.getId(),
                 place.getPlaceType().name(),
+                place.getRegion().getId(),
                 t.title(),
+                t.titleLocal(),
                 t.addr(),
                 place.getLat(),
                 place.getLng(),
@@ -185,6 +187,7 @@ public class PlaceQueryService {
                 place.getPlaceType().name(),
                 place.getRegion().getId(),
                 t.title(),
+                t.titleLocal(),
                 t.addr(),
                 t.addrLocal(),
                 place.getTel(),

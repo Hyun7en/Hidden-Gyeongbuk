@@ -17,6 +17,9 @@
 .hg-page-title { font-size: clamp(40px, 5vw, 72px); line-height: 1; letter-spacing: -0.045em; }
 .hg-section-title { font-size: clamp(32px, 3.4vw, 48px); line-height: 1; letter-spacing: -0.035em; }
 
+/* 지역 소개의 한글 이름. 두세 글자라 크게 둔다. */
+.hg-local-region { margin: 10px 0 0 -0.04em; font-size: clamp(96px, 14vw, 200px); font-weight: 700; line-height: 1; letter-spacing: -0.09em; color: var(--accent-text); }
+
 /* 화면 끝까지 이어지는 구역의 바깥 여백. 글자의 시작선과 끝선을 `Container`의 본문과 맞춘다.
    두 칸으로 나뉜 화면에서도 맞도록 칸이 아니라 바깥 틀(`@container`)의 폭으로 잰다. */
 .hg-gutter-left { padding-left: max(24px, calc((100cqw - var(--container)) / 2)); }
@@ -106,9 +109,10 @@
 .hg-card .hg-body { padding-top: 14px; }
 .hg-card .hg-title { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
 .hg-card:hover .hg-title { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
-.hg-card .hg-meta { display: flex; justify-content: space-between; gap: 12px; margin: 4px 0 0; font-size: 15px; line-height: 1.45; color: var(--text-soft); }
+.hg-card .hg-meta { display: flex; justify-content: space-between; gap: 12px; margin: 4px 0 0; font-size: 15px; line-height: 1.45; color: var(--text-soft); word-break: keep-all; overflow-wrap: anywhere; }
 .hg-card.hg-card-region .hg-img { height: 340px; }
-.hg-card.hg-card-region .hg-title { font-size: 22px; letter-spacing: -0.02em; }
+.hg-card.hg-card-region .hg-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 22px; letter-spacing: -0.02em; }
+.hg-card.hg-card-region .hg-title span { flex: none; font-weight: 700; color: var(--accent-text); }
 
 /* ── SearchInput ────────────────────────────────────────── */
 .hg-field {
@@ -197,12 +201,14 @@
 .hg-day li { border-top: 1px solid var(--line); }
 .hg-stop { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: baseline; column-gap: 10px; padding: 14px 0; color: var(--text); }
 .hg-stop b { font-size: 16px; font-weight: 700; color: var(--day); }
-.hg-stop strong { font-size: 16px; font-weight: 500; line-height: 1.35; }
+.hg-names strong { display: block; font-size: 16px; font-weight: 500; line-height: 1.35; }
+.hg-names { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.hg-names span { display: block; margin-top: 2px; font-size: 15px; line-height: 1.45; color: var(--text-soft); }
 .hg-stop:hover { color: var(--text); }
 .hg-stop:hover strong { text-decoration: underline; text-underline-offset: 4px; }
 .hg-lodging { margin: 0; padding: 14px 0 0 42px; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.45; color: var(--text-soft); }
-.hg-lodging a { display: flex; align-items: center; min-height: 44px; font-size: 16px; font-weight: 500; color: var(--text); }
-.hg-lodging a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.hg-lodging a { display: flex; align-items: center; min-height: 44px; color: var(--text); }
+.hg-lodging a:hover strong { text-decoration: underline; text-underline-offset: 4px; }
 
 /* ── 사진 넘김 ──────────────────────────────────────────── */
 .hg-photo-nav {

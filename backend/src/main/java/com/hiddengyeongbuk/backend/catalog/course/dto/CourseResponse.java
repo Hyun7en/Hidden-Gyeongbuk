@@ -19,8 +19,15 @@ public record CourseResponse(
 
     public record DayResponse(int day, List<CoursePlaceResponse> places, LodgingResponse lodging) {}
 
+    /** titleLocal은 국문 이름이다. 국문 요청이거나 국문이 없으면 null이다. */
     public record CoursePlaceResponse(
-            int order, Long placeId, String placeType, String title, BigDecimal lat, BigDecimal lng) {}
+            int order,
+            Long placeId,
+            String placeType,
+            String title,
+            String titleLocal,
+            BigDecimal lat,
+            BigDecimal lng) {}
 
-    public record LodgingResponse(Long placeId, String title) {}
+    public record LodgingResponse(Long placeId, String title, String titleLocal) {}
 }

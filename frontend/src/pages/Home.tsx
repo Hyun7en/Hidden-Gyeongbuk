@@ -87,7 +87,13 @@ function Home() {
                 ))
               : regions?.map((r) => (
                   <div key={r.regionId} className="w-[272px] flex-none">
-                    <Card variant="region" to={`/regions/${r.regionId}`} title={r.name} imageUrl={r.firstImage} />
+                    <Card
+                      variant="region"
+                      to={`/regions/${r.regionId}`}
+                      title={r.name}
+                      titleLocal={r.nameLocal}
+                      imageUrl={r.firstImage}
+                    />
                   </div>
                 ))}
           </div>

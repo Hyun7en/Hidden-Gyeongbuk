@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class RegionQueryService {
 
-    /** 지역 대표 이미지로 빌려올 장소 이미지 개수. */
+    /** 지역 상세에 싣는 이미지 개수. */
     private static final int REGION_IMAGE_LIMIT = 3;
 
     private final RegionRepository regionRepository;
@@ -68,44 +69,32 @@ public class RegionQueryService {
     }
 
     /**
-     * 지역별 대표 이미지 — 그 지역 장소의 이미지를 하나 빌려온다(API 명세서 §2.2가 "정적 에셋
-     * 또는 대표 장소 이미지"를 모두 허용한다). 상세 조회(§2.5)가 이미 같은 방식을 쓰고 있었는데
-     * 목록만 {@code null}로 남아 있어, <b>홈의 지역 카드 15장이 전부 빈 이미지</b>였다.
+     * 지역별 대표 이미지 — 직접 고른 사진({@link Region#getImageUrl()})을 쓰고, 없는 지역만 그 지역
+     * 장소의 이미지를 하나 빌려온다(API 명세서 §2.2).
      *
-     * <p><b>지역마다 따로 조회하지 않는다</b> — 15번 쿼리가 나가는 N+1이다. 한 번에 읽어
-     * 지역별로 접는다.
-     *
-     * <p>고르는 기준은 <b>PK가 가장 작은 장소</b>다. 임의로 보이지만 요점은 결정적이라는 것이다 —
-     * 이 응답이 캐시되므로 호출마다 다른 사진이 나오면 화면이 이유 없이 깜빡인다. "대표성"을
-     * 판정할 근거 데이터가 없는 상태에서 안정성을 택했다.
-     *
-     * <p><b>결과는 좋지 않다(2026-08-20 실측).</b> 상주가 "이마트 상주점", 영양이 "영양도서관",
-     * 안동이 하회마을·도산서원을 두고 "가람초연재"(한옥 민박)로 나온다. 홈 첫 화면에 걸리는
-     * 사진이라 체감이 큰데도 <b>고치지 않고 그대로 배포하기로 했다</b>(사용자 결정 2026-08-20) —
-     * 빈 이미지보다는 낫고, 제대로 된 해법은 임시방편을 쌓는 게 아니라 <b>지역 전용 사진을
-     * 따로 마련하는 것</b>이기 때문이다. 화면 설계서·API 명세서 §2.2가 원래 전제한 것도 그것이다.
-     *
-     * <p>그러니 이 코드를 보고 "정렬 기준을 분류 우선으로 바꾸면 낫겠다" 같은 손질을 하지 말 것.
-     * 그건 임시방편을 한 겹 더하는 일이고, 전용 사진이 들어오면 이 메서드는 통째로 사라진다.
+     * <p>빌려올 때는 <b>PK가 가장 작은 장소</b>를 고른다 — 이 응답이 캐시되므로 호출마다 다른
+     * 사진이 나오지 않게 결정적이어야 한다. 지역마다 따로 조회하면 N+1이라 한 번에 읽어 접는다.
      */
     private Map<Long, String> representativeImages(List<Region> regions) {
-        List<Long> regionIds = regions.stream().map(Region::getId).toList();
-        if (regionIds.isEmpty()) {
-            return Map.of();
+        Map<Long, String> images = regions.stream()
+                .filter(r -> r.getImageUrl() != null)
+                .collect(Collectors.toMap(Region::getId, Region::getImageUrl));
+        List<Long> missing =
+                regions.stream().map(Region::getId).filter(id -> !images.containsKey(id)).toList();
+        if (!missing.isEmpty()) {
+            placeRepository.findByRegionIdIn(missing).stream()
+                    .filter(p -> p.getFirstImage() != null && !p.getFirstImage().isBlank())
+                    .sorted(Comparator.comparing(Place::getId))
+                    .forEach(p -> images.putIfAbsent(p.getRegion().getId(), p.getFirstImage()));
         }
-        return placeRepository.findByRegionIdIn(regionIds).stream()
-                .filter(p -> p.getFirstImage() != null && !p.getFirstImage().isBlank())
-                .sorted(Comparator.comparing(Place::getId))
-                .collect(Collectors.toMap(
-                        p -> p.getRegion().getId(), Place::getFirstImage, (first, later) -> first));
+        return images;
     }
 
     /**
      * 지역 상세(API 명세서 §2.5). 소개 글은 요청 언어 → 기준 언어 순으로 폴백한다.
      *
-     * <p>{@code images}는 아직 지역 전용 에셋이 없어 <b>그 지역 장소의 대표 이미지를 빌려온다</b>
-     * — 명세가 "정적 에셋 또는 대표 장소 이미지"를 모두 허용한다. 전용 에셋이 생기면 이 부분만
-     * 바뀐다.
+     * <p>{@code images}의 첫 장은 목록과 같은 대표 사진이고, 나머지는 그 지역 장소의 이미지다.
+     * 대표 사진도 어느 장소의 이미지라 겹칠 수 있어 중복을 뺀다.
      */
     @Cacheable("regionDetail")
     public RegionDetailResponse getDetail(Long regionId, String lang) {
@@ -123,9 +112,12 @@ public class RegionQueryService {
                         .orElse(null);
         RegionTranslation chosen = requested != null ? requested : base;
 
-        List<String> images = placeRepository.findByRegionIdIn(List.of(regionId)).stream()
-                .map(Place::getFirstImage)
+        Stream<String> placeImages = placeRepository.findByRegionIdIn(List.of(regionId)).stream()
+                .sorted(Comparator.comparing(Place::getId))
+                .map(Place::getFirstImage);
+        List<String> images = Stream.concat(Stream.ofNullable(region.getImageUrl()), placeImages)
                 .filter(url -> url != null && !url.isBlank())
+                .distinct()
                 .limit(REGION_IMAGE_LIMIT)
                 .toList();
 

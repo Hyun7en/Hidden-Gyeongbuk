@@ -2,6 +2,7 @@ package com.hiddengyeongbuk.backend;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 
 /**
  * 전체 스프링 컨텍스트 로딩 확인. Flyway가 기동 시 실제 MySQL에 접속하므로
@@ -11,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  *   ./gradlew integrationTest --tests "*BackendApplicationIT"
  */
 @SpringBootTest
+@ActiveProfiles("local") // 운영자용 컨트롤러까지 모두 올려 본다
 class BackendApplicationIT {
 
 	@Test

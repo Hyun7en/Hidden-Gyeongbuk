@@ -45,14 +45,14 @@ services:
       mysql:
         condition: service_healthy
     environment:
-      # prod가 아니면 /internal/* 운영 엔드포인트가 인증 없이 열린다.
-      # spring.profiles.default가 local이라 "미지정 = 공개"다 — 반드시 넘긴다(API 명세서 §8).
+      # application.yml의 기본값도 prod다. 여기서는 어떤 설정으로 뜨는지 보이게 적어 둔다(API 명세서 §8).
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
       DB_HOST: mysql
       DB_PORT: 3306
       DB_NAME: ${DB_NAME:-hidden_gyeongbuk}
       DB_USERNAME: ${DB_USERNAME:-app}
-      DB_PASSWORD: ${DB_PASSWORD:-app}
+      # 기본값을 두지 않는다 — 비어 있으면 앱이 기동하지 않는다(DatabasePasswordCheck).
+      DB_PASSWORD: ${DB_PASSWORD:-}
       SERVER_PORT: ${SERVER_PORT:-8080}
       # 프론트를 같은 인스턴스가 서빙하므로 기본값은 same-origin이라 CORS가 필요 없다.
       # 프론트를 별도 도메인에 올릴 때만 채운다.

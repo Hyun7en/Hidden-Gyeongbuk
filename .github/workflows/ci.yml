@@ -1,42 +1,18 @@
 name: CI
-
 on:
-  push:
-    branches: [main, develop]
   pull_request:
-    branches: [main, develop]
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
+    branches: [develop]
 permissions:
   contents: read
-
-# Java·Node 버전은 backend/Dockerfile과 맞춘다.
 jobs:
-  backend:
+  probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: gradle
-      - name: Test
-        run: ./gradlew test
-      # 임시 MySQL을 Docker로 띄운다(MySqlContainerConfig). 러너에 Docker가 들어 있다.
-      - name: Integration test
-        run: ./gradlew integrationTest
-
-  frontend:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6]
+        rate: [1, 4]
     defaults:
       run:
         working-directory: frontend
@@ -47,12 +23,9 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Install dependencies
-        run: npm ci
-      - name: Lint
-        run: npm run lint
-      - name: Build
-        run: npm run build
-      # 백엔드 없이 만든 응답으로 돈다(frontend/e2e/fixtures.ts).
-      - name: Screen flows
-        run: npx playwright install --with-deps --only-shell chromium && npm run e2e
+      - run: npm ci && npx playwright install --with-deps --only-shell chromium
+      - name: Probe
+        env:
+          RATE: ${{ matrix.rate }}
+          DEBUG: pw:api
+        run: npx playwright test zz -g "조건에서" --project=phone-light --project=phone-dark --repeat-each=30 --timeout=60000

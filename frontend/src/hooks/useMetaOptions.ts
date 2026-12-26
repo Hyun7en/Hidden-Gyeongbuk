@@ -22,10 +22,12 @@ export function useMetaOptions(): {
   labels: OptionLabels
   loading: boolean
   error: string | null
+  retry: () => void
 } {
   const { lang } = useLanguage()
   const [meta, setMeta] = useState<MetaOptionsResponse | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -40,8 +42,14 @@ export function useMetaOptions(): {
     return () => {
       cancelled = true
     }
-  }, [lang])
+  }, [lang, attempt])
 
   const labels = useOptionLabels(meta)
-  return { meta, labels, loading: meta === undefined && error === null, error }
+  return {
+    meta,
+    labels,
+    loading: meta === undefined && error === null,
+    error,
+    retry: () => setAttempt((n) => n + 1),
+  }
 }

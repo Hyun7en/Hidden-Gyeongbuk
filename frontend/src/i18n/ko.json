@@ -39,6 +39,7 @@
     "clearRegion": "전체 지역 보기",
     "placeType": "장소 타입",
     "loadMore": "더 보기",
+    "loadMoreError": "장소를 더 불러오지 못했어요. 다시 시도해 주세요.",
     "shownCount": "{{count}}곳 중 {{shown}}곳"
   },
   "placeDetail": {

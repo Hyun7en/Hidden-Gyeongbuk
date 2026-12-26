@@ -19,8 +19,12 @@ i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 })
 
+// 화면 읽기 프로그램의 발음과 `:lang(ko)` 스타일이 이 값을 따른다.
+document.documentElement.lang = i18n.language
+
 i18n.on('languageChanged', (lng) => {
   localStorage.setItem(STORAGE_KEY, lng)
+  document.documentElement.lang = lng
 })
 
 export default i18n

@@ -36,8 +36,6 @@ public class TitleReviewer {
 
     private static final Logger log = LoggerFactory.getLogger(TitleReviewer.class);
 
-    private static final int MAX_CONSECUTIVE_BATCH_FAILURES = 3;
-
     private final TitleCandidateLoader candidateLoader;
     private final TitleProperties properties;
     private final GeminiClient geminiClient;
@@ -92,7 +90,7 @@ public class TitleReviewer {
 
         int reviewed = 0;
         int failed = 0;
-        int consecutiveFailures = 0;
+        BatchFailures failures = new BatchFailures();
         String stoppedBy = null;
 
         for (int from = 0; from < todo.size(); from += properties.batchSize()) {
@@ -100,13 +98,13 @@ public class TitleReviewer {
             Map<String, Verdict> verdicts;
             try {
                 verdicts = ask(batch, lang);
-                consecutiveFailures = 0;
+                failures.reset();
             } catch (RuntimeException e) {
                 // 기록하지 않으므로 다음 실행에서 다시 시도된다.
                 log.warn("검수 배치 {}건 실패: {}", batch.size(), e.getMessage());
                 failed += batch.size();
-                if (++consecutiveFailures >= MAX_CONSECUTIVE_BATCH_FAILURES) {
-                    stoppedBy = "연속 %d배치 실패 — 쿼터 소진 추정".formatted(consecutiveFailures);
+                stoppedBy = failures.add(e);
+                if (stoppedBy != null) {
                     break;
                 }
                 pace();

@@ -34,9 +34,6 @@ public class TitleLocalizer {
 
     private static final Logger log = LoggerFactory.getLogger(TitleLocalizer.class);
 
-    /** 연속으로 이만큼 실패하면 멈춘다. 대개 쿼터 소진이라 계속 두드려도 시간만 버린다. */
-    private static final int MAX_CONSECUTIVE_BATCH_FAILURES = 3;
-
     private final TitleCandidateLoader candidateLoader;
     private final TitleProperties properties;
     private final GeminiClient geminiClient;
@@ -88,7 +85,7 @@ public class TitleLocalizer {
         int localized = 0;
         int unchanged = 0;
         int keptExisting = 0;
-        int consecutiveFailures = 0;
+        BatchFailures failures = new BatchFailures();
         String stoppedBy = null;
 
         for (int from = 0; from < todo.size(); from += properties.batchSize()) {
@@ -96,13 +93,13 @@ public class TitleLocalizer {
             Map<String, String> answers;
             try {
                 answers = ask(batch, lang);
-                consecutiveFailures = 0;
+                failures.reset();
             } catch (RuntimeException e) {
                 // 배치 전체가 날아가도 표시를 안 찍으므로 다음 실행이 그대로 다시 시도한다.
                 log.warn("배치 {}건 실패, 기존 제목 유지: {}", batch.size(), e.getMessage());
                 keptExisting += batch.size();
-                if (++consecutiveFailures >= MAX_CONSECUTIVE_BATCH_FAILURES) {
-                    stoppedBy = "연속 %d배치 실패 — 쿼터 소진 추정".formatted(consecutiveFailures);
+                stoppedBy = failures.add(e);
+                if (stoppedBy != null) {
                     break;
                 }
                 pace();

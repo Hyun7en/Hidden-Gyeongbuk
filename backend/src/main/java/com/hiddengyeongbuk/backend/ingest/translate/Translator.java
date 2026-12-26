@@ -98,20 +98,21 @@ public class Translator {
     }
 
     /**
-     * 활성 언어 전체에서 빠진 조합을 <b>합쳐서</b> 최대 {@code limit}건 채운다. 매일 자동 수집이
-     * 병합 뒤에 부른다.
+     * 활성 언어 전체에서 빠진 조합을 <b>합쳐서</b> 최대 {@code limit}건, {@code characterLimit}자까지
+     * 채운다. 매일 자동 수집이 병합 뒤에 부른다.
      *
      * <p>번역 키가 없으면 아무것도 하지 않는다. 한 언어가 상한이나 할당량 때문에 멈췄으면 다음
      * 언어로 넘어가지 않는다 — 예산은 언어끼리 함께 쓰므로 넘어가도 결과가 같다.
      */
-    public void fillMissing(int limit) {
+    public void fillMissing(int limit, int characterLimit) {
         if (!translateClient.isConfigured()) {
             log.info("번역 키가 없어 번역 단계를 건너뜁니다");
             return;
         }
         int left = limit;
+        CharacterBudget budget = new CharacterBudget(characterLimit);
         for (String lang : languages.activeCodes()) {
-            BackfillResult result = backfill(lang, left);
+            BackfillResult result = backfill(lang, left, budget);
             log.info("번역 완료: {}", result);
             if (result.stoppedBy() != null) {
                 return;
@@ -131,6 +132,10 @@ public class Translator {
      * 한 건의 실패가 그전 성공분까지 롤백시키고, 번역 HTTP 호출이 DB 커넥션을 붙든 채 돈다.
      */
     public BackfillResult backfill(String lang, int limit) {
+        return backfill(lang, limit, new CharacterBudget(Integer.MAX_VALUE));
+    }
+
+    private BackfillResult backfill(String lang, int limit, CharacterBudget budget) {
         String targetLang = languages.resolve(lang);
         if (!languages.isSupported(lang)) {
             log.warn("레지스트리에 없는 언어 요청: {} → {}로 처리", lang, targetLang);
@@ -161,16 +166,25 @@ public class Translator {
                 stoppedBy = "limit " + limit + " 도달";
                 break;
             }
-            handled++;
             PlaceTranslation source = pickSource(place.getId(), targetLang);
             if (source == null) {
                 // 번역할 원문 자체가 없다 — 아직 Merge되지 않았거나 제목이 없는 장소.
+                handled++;
                 skipped++;
                 continue;
             }
+            List<String> texts = textsOf(source);
+            int length = texts.stream().mapToInt(String::length).sum();
+            if (!budget.allows(length)) {
+                stoppedBy = budget.stopReason();
+                break;
+            }
+            handled++;
             attempts++;
             try {
-                characters += translateInto(place, source, targetLang);
+                budget.spend(length);
+                translateInto(place, source, texts, targetLang);
+                characters += length;
                 translated++;
                 pace();
             } catch (TranslateExhaustedException e) {
@@ -184,6 +198,12 @@ public class Translator {
                     log.warn("장소 {} {} 번역 실패, 배치를 중단한다: {}", place.getId(), targetLang, e.getMessage());
                     break;
                 }
+                if (!budget.allows(length)) {
+                    failed++;
+                    stoppedBy = budget.stopReason();
+                    log.warn("장소 {} {} 번역 실패, 글자 수 상한이라 재확인하지 않는다: {}", place.getId(), targetLang, e.getMessage());
+                    break;
+                }
                 quotaRechecked = true;
                 log.warn(
                         "재시도를 모두 소진했다. 분당 제한일 수 있어 {}초 쉬고 한 번 재확인한다: {}",
@@ -195,7 +215,9 @@ public class Translator {
                     break;
                 }
                 try {
-                    characters += translateInto(place, source, targetLang);
+                    budget.spend(length);
+                    translateInto(place, source, texts, targetLang);
+                    characters += length;
                     translated++;
                     pace();
                     log.info("대기 후 성공했다 — 분당 제한이었던 것으로 보인다. 배치를 계속한다");
@@ -249,25 +271,27 @@ public class Translator {
                 .orElse(null);
     }
 
-    /** 제목·설명·주소를 한 번의 호출로 함께 번역한다 — 호출 수를 줄이는 것이 무료 한도 관리의 핵심. */
-    private int translateInto(Place place, PlaceTranslation source, String targetLang) {
+    /** 번역으로 보낼 글. 제목 다음에 설명, 주소 순이고 없는 것은 뺀다. */
+    private static List<String> textsOf(PlaceTranslation source) {
         List<String> texts = new ArrayList<>();
         texts.add(source.getTitle());
-        boolean hasOverview = isPresent(source.getOverview());
-        boolean hasAddr = isPresent(source.getAddr());
-        if (hasOverview) {
+        if (isPresent(source.getOverview())) {
             texts.add(truncate(source.getOverview()));
         }
-        if (hasAddr) {
+        if (isPresent(source.getAddr())) {
             texts.add(source.getAddr());
         }
+        return texts;
+    }
 
+    /** 제목·설명·주소를 한 번의 호출로 함께 번역한다 — 호출 수를 줄이는 것이 무료 한도 관리의 핵심. */
+    private void translateInto(Place place, PlaceTranslation source, List<String> texts, String targetLang) {
         // 원문 언어를 추측하지 않고 실제로 고른 행의 언어를 넘긴다. pickSource가 국문이 없으면
         // 다른 언어 행을 고르므로(ADR-016), "항상 국문"으로 단정하면 영어를 한국어라고 보내게 된다.
         List<String> out = translateClient.translate(texts, source.getLang(), targetLang);
         int cursor = 1;
-        String overview = hasOverview ? out.get(cursor++) : null;
-        String addr = hasAddr ? out.get(cursor) : null;
+        String overview = isPresent(source.getOverview()) ? out.get(cursor++) : null;
+        String addr = isPresent(source.getAddr()) ? out.get(cursor) : null;
 
         placeTranslationRepository.save(PlaceTranslation.builder()
                 .placeId(place.getId())
@@ -278,8 +302,34 @@ public class Translator {
                 .source(TranslationSource.TRANSLATE)
                 .generatedAt(LocalDateTime.now())
                 .build());
+    }
 
-        return texts.stream().mapToInt(String::length).sum();
+    /**
+     * 한 번의 실행에서 보낼 수 있는 글자 수. 언어끼리 함께 쓴다.
+     *
+     * <p>성공한 것만이 아니라 <b>보낸 것</b>을 뺀다 — 실패한 요청도 구글이 셌을 수 있다.
+     */
+    private static final class CharacterBudget {
+
+        private final int limit;
+        private int left;
+
+        CharacterBudget(int limit) {
+            this.limit = limit;
+            this.left = limit;
+        }
+
+        boolean allows(int length) {
+            return length <= left;
+        }
+
+        void spend(int length) {
+            left -= length;
+        }
+
+        String stopReason() {
+            return "글자 수 상한 " + limit + "자(실패한 시도 포함)";
+        }
     }
 
     private static boolean isPresent(String value) {

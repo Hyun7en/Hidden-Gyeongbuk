@@ -193,11 +193,11 @@ class IngestPipelineTest {
 
     @Test
     void 번역이_실패해도_수집과_병합_결과는_그대로_남는다() {
-        BDDMockito.willThrow(new IllegalStateException("번역 실패")).given(translator).fillMissing(anyInt());
+        BDDMockito.willThrow(new IllegalStateException("번역 실패")).given(translator).fillMissing(anyInt(), anyInt());
 
         givenTwoPlacesOneWithEnglish();
 
-        BDDMockito.then(translator).should().fillMissing(50);
+        BDDMockito.then(translator).should().fillMissing(50, 15_000);
         assertThat(row("ko", "k2").getResolutionStatus()).isEqualTo(ResolutionStatus.MATCHED);
     }
 

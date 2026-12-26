@@ -48,16 +48,15 @@
 
   --radius: 0;
   --radius-pill: 9999px;
-  --border-width: 1px;
-  --shadow: none;
-  --opacity-disabled: 0.5;
 
-  --h-control-sm: 30px;
-  --h-control-md: 36px;
-  --h-control-lg: 48px;
-  --h-control-xl: 56px;
-  --h-media-sm: 140px;
-  --h-media-lg: 180px;
+  /* 한복 소매선에서 가져온 모서리 곡선. 큰 사진과 지도의 아래 모서리 하나에만 쓴다. */
+  --sleeve-photo: 46% 78%;
+  --sleeve-map: 30% 50%;
+
+  /* 누르는 것은 44px보다 작게 만들지 않는다. */
+  --h-control-md: 44px;
+  --h-control-lg: 52px;
+  --h-header: 84px;
 
   --z-content: 1;
   --z-sticky: 10;
@@ -65,18 +64,6 @@
   --z-overlay: 30;
   --z-modal: 40;
   --z-toast: 50;
-
-  --fs-3xs: 9.5px;
-  --fs-2xs: 11px;
-  --fs-sm-alt: 15px;
-  --fs-hero-mobile: 34px;
-
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
 
   --container: 1248px;
   --container-form: 640px;
@@ -187,6 +174,7 @@
 body {
   margin: 0;
   font-family: var(--font-sans);
+  line-height: 1.6;
   background-color: var(--bg);
   color: var(--text);
 }
@@ -226,23 +214,8 @@ body {
   }
 }
 
-@keyframes pulse-soft {
-  0%,
-  100% {
-    opacity: 0.5;
-  }
-  50% {
-    opacity: 0.9;
-  }
-}
-
 .screen-in {
   animation: screen-in var(--motion-fast) ease-out;
-}
-
-.skeleton {
-  background: var(--line);
-  animation: pulse-soft 1.4s ease-in-out infinite;
 }
 
 /* 가로 스크롤 목록 — 스와이프는 되지만 스크롤바는 보이지 않아야 한다(Wireframe S1). */

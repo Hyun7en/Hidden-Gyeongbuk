@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { Button } from '../components/Button'
 import Container from '../components/Container'
 
 interface Section {
@@ -42,13 +43,9 @@ function LegalPage({ kind }: { kind: 'terms' | 'privacy' }) {
     <Container className="screen-in py-9 pb-15">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h1 className="font-[family-name:var(--font-serif-heading)] text-[26px] font-semibold">{title}</h1>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="border border-line px-3 py-1.5 text-xs text-text-soft hover:border-accent-hover hover:text-accent-text"
-        >
+        <Button size="mobile" outline onClick={() => window.print()}>
           {t('legal.print')}
-        </button>
+        </Button>
       </div>
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-soft">
         <span>
@@ -64,7 +61,7 @@ function LegalPage({ kind }: { kind: 'terms' | 'privacy' }) {
           <button
             type="button"
             onClick={() => setHistoryOpen((v) => !v)}
-            className="text-accent-text underline hover:text-accent-hover"
+            className="min-h-11 text-accent-text underline hover:text-accent-hover"
           >
             {historyOpen ? t('legal.close') : t('legal.prevVersion')}
           </button>
@@ -99,10 +96,10 @@ function LegalPage({ kind }: { kind: 'terms' | 'privacy' }) {
       <div className="mt-9 md:grid md:grid-cols-[200px_1fr] md:gap-10">
         <nav className="mb-8 md:sticky md:top-6 md:mb-0 md:self-start">
           <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-accent-text">{t('legal.toc')}</p>
-          <ul className="flex flex-col gap-2 text-sm text-text-soft">
+          <ul className="flex flex-col text-sm text-text-soft">
             {sections.map((s, i) => (
               <li key={s.t}>
-                <a href={`#sec-${i}`} className="hover:text-accent-text">
+                <a href={`#sec-${i}`} className="flex min-h-11 items-center hover:text-accent-text">
                   {s.t}
                 </a>
               </li>
@@ -128,7 +125,7 @@ function LegalPage({ kind }: { kind: 'terms' | 'privacy' }) {
 
       {kind === 'terms' && (
         <div className="mt-12">
-          <Link to="/privacy" className="text-sm text-accent-text hover:text-accent-hover">
+          <Link to="/privacy" className="inline-flex min-h-11 items-center text-sm text-accent-text hover:text-accent-hover">
             {t('legal.privacyLink')}
           </Link>
         </div>

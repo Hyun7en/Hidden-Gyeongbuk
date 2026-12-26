@@ -6,9 +6,12 @@ import { googleDirectionsUrl, kakaoDirectionsUrl } from '../lib/directions'
 import { useLanguage } from '../context/LanguageContext'
 import type { PlaceDetailResponse, PlaceNearbyResponse } from '../api/types'
 import Container from '../components/Container'
+import { Button, ButtonLink } from '../components/Button'
 import Card from '../components/Card'
+import { ArrowLeftIcon, ArrowRightIcon } from '../components/Icons'
 import KakaoMap from '../components/KakaoMap'
 import ShareButton from '../components/ShareButton'
+import Status from '../components/Status'
 import { useMetaOptions } from '../hooks/useMetaOptions'
 
 /**
@@ -58,8 +61,8 @@ function PlaceDetail() {
 
   if (error) {
     return (
-      <Container className="py-16 text-center">
-        <p className="text-sm text-text-soft">{t('placeDetail.error', { error })}</p>
+      <Container className="py-16">
+        <Status error title={t('placeDetail.error', { error })} />
       </Container>
     )
   }
@@ -69,14 +72,14 @@ function PlaceDetail() {
       <Container className="screen-in py-9 pb-14">
         <div className="flex flex-col items-start gap-9 md:flex-row">
           <div className="flex min-w-0 flex-1 flex-col gap-3.5">
-            <div className="skeleton h-[220px] md:h-[320px]" />
-            <div className="skeleton h-6 w-2/5" />
-            <div className="skeleton h-3 w-11/12" />
-            <div className="skeleton h-3 w-4/5" />
+            <div className="hg-skeleton h-[220px] md:h-[320px]" />
+            <div className="hg-skeleton h-6 w-2/5" />
+            <div className="hg-skeleton h-3 w-11/12" />
+            <div className="hg-skeleton h-3 w-4/5" />
           </div>
           <div className="flex w-full flex-none flex-col gap-4 md:w-[360px]">
-            <div className="skeleton h-[120px]" />
-            <div className="skeleton h-[260px]" />
+            <div className="hg-skeleton h-[120px]" />
+            <div className="hg-skeleton h-[260px]" />
           </div>
         </div>
       </Container>
@@ -146,27 +149,27 @@ function PlaceDetail() {
             )}
 
             {showArrows && (
-              <>
+              <div className="hg-photo-nav absolute bottom-4 left-4">
                 <button
                   type="button"
+                  className="hg-icon-btn"
                   aria-label={t('common.a11yPrevPhoto')}
                   onClick={() => setPhoto((i) => (i - 1 + photos.length) % photos.length)}
-                  className="absolute left-4 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--glass-bg-strong)] text-base text-text md:flex"
                 >
-                  &lsaquo;
+                  <ArrowLeftIcon />
                 </button>
-                <button
-                  type="button"
-                  aria-label={t('common.a11yNextPhoto')}
-                  onClick={() => setPhoto((i) => (i + 1) % photos.length)}
-                  className="absolute right-4 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--glass-bg-strong)] text-base text-text md:flex"
-                >
-                  &rsaquo;
-                </button>
-                <span className="absolute bottom-3.5 right-3.5 bg-[var(--glass-bg-strong)] px-2.5 py-1 text-[11px] text-text">
+                <span>
                   {photo + 1} / {photos.length}
                 </span>
-              </>
+                <button
+                  type="button"
+                  className="hg-icon-btn"
+                  aria-label={t('common.a11yNextPhoto')}
+                  onClick={() => setPhoto((i) => (i + 1) % photos.length)}
+                >
+                  <ArrowRightIcon />
+                </button>
+              </div>
             )}
           </div>
 
@@ -176,7 +179,7 @@ function PlaceDetail() {
 
           {/* 분류 배지는 하나다 — 장소당 place_type이 정확히 하나이고 별도 태그 축은 없다(ADR-024) */}
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            <span className="hg-tag hg-tag-desktop hg-tag-unselected">{labels.placeType(place.placeType)}</span>
+            <span className="text-text-soft">{labels.placeType(place.placeType)}</span>
             {place.festival && (
               <span className="text-xs text-text-soft">
                 {t('placeDetail.festival')} · {place.festival.startDate} ~ {place.festival.endDate}
@@ -246,13 +249,9 @@ function PlaceDetail() {
             */}
             {(place.addrLocal || place.addr) && (
               <div className="mt-3 flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={copyLocalAddress}
-                  className="border border-line bg-bg-elevated px-3.5 py-1.5 text-[11px] text-text-soft transition-colors hover:border-accent hover:text-accent-text"
-                >
+                <Button size="mobile" outline onClick={copyLocalAddress}>
                   {t('placeDetail.copy')}
-                </button>
+                </Button>
                 {copied && <span className="text-[11px] text-accent-text">{t('placeDetail.copied')}</span>}
               </div>
             )}
@@ -269,22 +268,12 @@ function PlaceDetail() {
             {place.lat != null && place.lng != null && (
               // 지도 앱은 둘 다 둔다 — 국내는 카카오가 정확하고, 해외 이용자는 구글만 쓰는 경우가 많다.
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <a
-                  href={kakaoDirectionsUrl(place.title ?? '', place.lat, place.lng)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hg-cta hg-btn-mobile inline-flex items-center justify-center px-4 text-[13px]"
-                >
+                <ButtonLink to={kakaoDirectionsUrl(place.title ?? '', place.lat, place.lng)} size="mobile" external>
                   Kakao Map
-                </a>
-                <a
-                  href={googleDirectionsUrl(place.lat, place.lng)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hg-cta hg-btn-mobile inline-flex items-center justify-center px-4 text-[13px]"
-                >
+                </ButtonLink>
+                <ButtonLink to={googleDirectionsUrl(place.lat, place.lng)} size="mobile" external>
                   Google Maps
-                </a>
+                </ButtonLink>
               </div>
             )}
           </div>

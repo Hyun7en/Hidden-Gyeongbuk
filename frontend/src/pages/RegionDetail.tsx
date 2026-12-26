@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Container from '../components/Container'
 import Card from '../components/Card'
 import CardSkeleton from '../components/CardSkeleton'
 import { ButtonLink } from '../components/Button'
+import { ArrowRightIcon } from '../components/Icons'
+import Status from '../components/Status'
 import { fetchRegion, searchPlaces } from '../api/client'
 import type { PlaceSummaryResponse, RegionDetailResponse } from '../api/types'
 import { useLanguage } from '../context/LanguageContext'
@@ -47,7 +49,7 @@ function RegionDetail() {
   if (error) {
     return (
       <Container className="py-16">
-        <p className="text-sm text-text-soft">{t('region.error')}</p>
+        <Status error title={t('region.error')} />
       </Container>
     )
   }
@@ -59,13 +61,13 @@ function RegionDetail() {
       {/* 사진과 소개를 좌우로 나눈다 — 사진을 전체폭으로 깔면 소개 글이 접힌 화면 아래로 밀린다 */}
       <div className="flex flex-col items-start gap-9 md:flex-row">
         <div
-          className="h-[200px] w-full flex-none border border-line bg-bg-elevated bg-cover bg-center md:h-[300px] md:w-[420px]"
+          className="hg-sleeve hg-sleeve-right h-[200px] w-full flex-none bg-cover bg-center md:h-[300px] md:w-[420px]"
           style={region?.images?.[0] ? { backgroundImage: `url(${region.images[0]})` } : undefined}
         />
         <div className="min-w-0 flex-1 md:pt-2">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="font-[family-name:var(--font-serif-heading)] text-2xl font-semibold md:text-[30px]">
-              {region ? region.name : <span className="skeleton inline-block h-7 w-32 align-middle" />}
+              {region ? region.name : <span className="hg-skeleton inline-block h-7 w-32 align-middle" />}
             </h1>
             {hubName && (
               <span className="rounded-[var(--radius-pill)] border border-line bg-[var(--glass-bg)] px-3 py-1 text-[11px] tracking-[0.08em] text-accent-text">
@@ -107,9 +109,10 @@ function RegionDetail() {
                 ))}
           </div>
           <div className="mt-5 text-center">
-            <Link to={`/places?regionId=${regionId}`} className="text-[13px] font-semibold text-accent-text hover:text-accent-hover">
-              {t('region.more')} →
-            </Link>
+            <ButtonLink to={`/places?regionId=${regionId}`} outline>
+              {t('region.more')}
+              <ArrowRightIcon />
+            </ButtonLink>
           </div>
         </section>
       ) : null}

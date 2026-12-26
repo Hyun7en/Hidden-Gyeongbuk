@@ -25,7 +25,6 @@
     "heroCopy": "Gyeongbuk, Where Time Takes Its Time",
     "heroCta": "Get a course",
     "allRegions": "All regions",
-    "regionSub": "See highlights",
     "regionsError": "Could not load regions"
   },
   "placeExplore": {
@@ -64,7 +63,7 @@
     "gettingThereFallback": "Getting there: check the nearest KTX/SRT station or intercity bus terminal for this hub.",
     "pace": "Travel intensity",
     "interests": "Interests",
-    "submit": "Get recommendations →",
+    "submit": "Get recommendations",
     "tripDates": "Travel dates",
     "regions": "Regions to visit",
     "regionsError": "Couldn't load counties — is the backend running? ({{error}})",

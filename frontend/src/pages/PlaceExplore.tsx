@@ -6,10 +6,13 @@ import { useLanguage } from '../context/LanguageContext'
 import { useRegions } from '../hooks/useRegions'
 import type { PlaceSummaryResponse } from '../api/types'
 import Container from '../components/Container'
+import { Button } from '../components/Button'
 import Card from '../components/Card'
 import CardSkeleton from '../components/CardSkeleton'
 import Tag from '../components/Tag'
 import SearchInput from '../components/SearchInput'
+import { CloseIcon } from '../components/Icons'
+import Status from '../components/Status'
 import { type Interest } from '../types/course'
 import { useMetaOptions } from '../hooks/useMetaOptions'
 
@@ -120,7 +123,6 @@ function PlaceExplore() {
           value={keyword}
           onChange={setKeyword}
           placeholder={t('placeExplore.searchPlaceholder') ?? undefined}
-          size="md"
           className="w-full md:w-[280px]"
         />
       </div>
@@ -130,9 +132,10 @@ function PlaceExplore() {
         <button
           type="button"
           onClick={clearRegion}
-          className="mt-3 border border-line px-2.5 py-1 text-xs text-text-soft transition-colors hover:border-accent-hover hover:text-accent-text"
+          className="hg-tag mt-3"
         >
-          {t('placeExplore.clearRegion')} ×
+          {t('placeExplore.clearRegion')}
+          <CloseIcon />
         </button>
       )}
 
@@ -160,9 +163,9 @@ function PlaceExplore() {
           </div>
         </aside>
 
-        <div className="min-w-0 flex-1">
+        <div className="w-full min-w-0 flex-1">
           {error ? (
-            <p className="text-sm text-text-soft">{t('placeExplore.error', { error })}</p>
+            <Status error title={t('placeExplore.error', { error })} />
           ) : places === null ? (
             <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-5">
               {Array.from({ length: 8 }).map((_, i) => (
@@ -170,7 +173,7 @@ function PlaceExplore() {
               ))}
             </div>
           ) : places.length === 0 ? (
-            <p className="py-16 text-center text-sm text-text-soft">{t('placeExplore.empty')}</p>
+            <Status title={t('placeExplore.empty')} />
           ) : (
             <>
               <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-5">
@@ -199,14 +202,9 @@ function PlaceExplore() {
                       {t('placeExplore.loadMoreError')}
                     </p>
                   ) : null}
-                  <button
-                    type="button"
-                    onClick={loadMore}
-                    disabled={loadingMore}
-                    className="border border-line px-5 py-2 text-sm text-text transition-colors hover:border-accent-hover hover:text-accent-text disabled:opacity-50"
-                  >
+                  <Button outline onClick={loadMore} disabled={loadingMore}>
                     {loadingMore ? t('common.loading') : t('placeExplore.loadMore')}
-                  </button>
+                  </Button>
                   {/* 남은 규모를 숫자로 보여준다 — 페이지네이션을 안 쓰면서 잃는 유일한 정보다 */}
                   <p className="text-xs text-text-soft">
                     {t('placeExplore.shownCount', { shown: places.length, count: total })}

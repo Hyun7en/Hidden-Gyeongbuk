@@ -357,6 +357,7 @@ class CollectorTest {
             new TourApiBlockedException("22", "LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR", "");
 
     private void thenLogged(SyncStatus status, Collector.Result r, String failMessage) {
+        assertThat(r.status()).isEqualTo(status);
         BDDMockito.then(syncLogger)
                 .should()
                 .record(

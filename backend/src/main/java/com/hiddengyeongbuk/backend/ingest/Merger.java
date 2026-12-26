@@ -63,6 +63,7 @@ public class Merger {
      *     지워졌는데 로그에는 stalePlacesRemoved=0만 찍혔다)
      * @param stalePlacesRemoved 근거를 잃어 지운 place 수. 재판정으로 그룹 구성이 바뀌면
      *     승자 아닌 place가 남는데, 그게 목록에 중복으로 뜨므로 정리한다(StalePlaceSweeper)
+     * @param status data_sync_log에 남긴 것과 같은 판정
      */
     public record Result(
             int places,
@@ -70,7 +71,8 @@ public class Merger {
             int failed,
             int quarantined,
             int stalePlacesRemoved,
-            int staleTranslationsRemoved) {
+            int staleTranslationsRemoved,
+            SyncStatus status) {
 
         String breakdown() {
             return "places=%d, translations=%d, quarantined=%d, failed=%d, "
@@ -93,7 +95,7 @@ public class Merger {
     private Result mergeMatched(LocalDateTime startedAt) {
         List<StagingPlace> matched = stagingPlaceRepository.findByResolutionStatus(ResolutionStatus.MATCHED);
         if (matched.isEmpty()) {
-            return new Result(0, 0, 0, 0, 0, 0);
+            return new Result(0, 0, 0, 0, 0, 0, SyncStatus.SUCCESS);
         }
 
         long placesBefore = placeRepository.count();
@@ -124,7 +126,8 @@ public class Merger {
         StalePlaceSweeper.Result swept = stalePlaceSweeper.sweep();
 
         Result result = new Result(
-                places, translations, failed, quarantined, swept.deletedPlaces(), swept.deletedTranslations());
+                places, translations, failed, quarantined, swept.deletedPlaces(), swept.deletedTranslations(),
+                SyncStatus.of(grouping.groups().size() - failed, failed + (swept.heldPlaces() > 0 ? 1 : 0)));
         log.info(
                 "Merge 완료: places={}, translations={}, failed={}, quarantined={}, "
                         + "stalePlacesRemoved={}, staleTranslationsRemoved={}",
@@ -137,7 +140,7 @@ public class Merger {
                 null,
                 TARGET,
                 startedAt,
-                SyncStatus.of(grouping.groups().size() - failed, failed + (swept.heldPlaces() > 0 ? 1 : 0)),
+                result.status(),
                 grouping.groups().size(),
                 result.breakdown()
                         + ", placesBefore=%d, placesAfter=%d".formatted(placesBefore, placeRepository.count()),

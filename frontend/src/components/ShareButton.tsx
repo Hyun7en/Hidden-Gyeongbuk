@@ -200,13 +200,13 @@ function ShareButton({ title, description, imageUrl, className }: ShareContext &
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="border border-line bg-bg px-2.5 py-1 text-[11px] font-semibold text-accent shadow-sm md:text-xs"
+        className="border border-line bg-bg px-2.5 py-1 text-[11px] font-semibold text-accent md:text-xs"
       >
         {t('common.share')}
       </button>
 
       {open ? (
-        <div className="absolute right-0 top-full z-20 mt-2 grid w-[212px] grid-cols-3 gap-x-4 gap-y-3 border border-line bg-bg p-3 shadow-md">
+        <div className="absolute right-0 top-full z-20 mt-2 grid w-[212px] grid-cols-3 gap-x-4 gap-y-3 border border-line bg-bg p-3">
           {channels.map((ch) => (
             <button key={ch.key} type="button" onClick={ch.onClick} className="flex flex-col items-center gap-1">
               {ch.icon}
@@ -217,7 +217,7 @@ function ShareButton({ title, description, imageUrl, className }: ShareContext &
       ) : null}
 
       {notice ? (
-        <div className="absolute right-0 top-full z-20 mt-2 w-max max-w-[220px] border border-line bg-bg px-2.5 py-1.5 text-[11px] text-text-soft shadow-sm md:text-xs">
+        <div className="absolute right-0 top-full z-20 mt-2 w-max max-w-[220px] border border-line bg-bg px-2.5 py-1.5 text-[11px] text-text-soft md:text-xs">
           {notice}
         </div>
       ) : null}

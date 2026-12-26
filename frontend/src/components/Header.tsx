@@ -28,7 +28,7 @@ function Header() {
     <header className="hg-header">
       <div className="hg-bar mx-auto max-w-[var(--container-lg)]">
         <Link to="/" className="hg-brand" aria-label="Hidden Gyeongbuk">
-          <Logo height={40} />
+          <Logo />
         </Link>
         <div className="hg-actions">
           <select

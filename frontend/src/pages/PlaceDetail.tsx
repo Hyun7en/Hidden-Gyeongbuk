@@ -151,7 +151,7 @@ function PlaceDetail() {
                   type="button"
                   aria-label={t('common.a11yPrevPhoto')}
                   onClick={() => setPhoto((i) => (i - 1 + photos.length) % photos.length)}
-                  className="absolute left-4 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--glass-bg-strong)] text-base text-text backdrop-blur-[6px] md:flex"
+                  className="absolute left-4 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--glass-bg-strong)] text-base text-text md:flex"
                 >
                   &lsaquo;
                 </button>
@@ -159,11 +159,11 @@ function PlaceDetail() {
                   type="button"
                   aria-label={t('common.a11yNextPhoto')}
                   onClick={() => setPhoto((i) => (i + 1) % photos.length)}
-                  className="absolute right-4 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--glass-bg-strong)] text-base text-text backdrop-blur-[6px] md:flex"
+                  className="absolute right-4 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--glass-bg-strong)] text-base text-text md:flex"
                 >
                   &rsaquo;
                 </button>
-                <span className="absolute bottom-3.5 right-3.5 bg-[var(--glass-bg-strong)] px-2.5 py-1 text-[11px] text-text backdrop-blur-[6px]">
+                <span className="absolute bottom-3.5 right-3.5 bg-[var(--glass-bg-strong)] px-2.5 py-1 text-[11px] text-text">
                   {photo + 1} / {photos.length}
                 </span>
               </>

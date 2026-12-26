@@ -23,6 +23,7 @@ import com.hiddengyeongbuk.backend.ingest.client.TourApiClient;
 import com.hiddengyeongbuk.backend.ingest.client.dto.AreaBasedSyncItem;
 import com.hiddengyeongbuk.backend.ingest.client.dto.DetailCommonItem;
 import com.hiddengyeongbuk.backend.ingest.client.dto.DetailIntroItem;
+import com.hiddengyeongbuk.backend.ingest.translate.Translator;
 import com.hiddengyeongbuk.backend.support.LanguageRegistry;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -76,6 +77,9 @@ class IngestPipelineTest {
 
     @MockitoBean
     private TourApiClient tourApiClient;
+
+    @MockitoBean
+    private Translator translator;
 
     @Autowired
     private Collector collector;
@@ -140,7 +144,7 @@ class IngestPipelineTest {
     }
 
     private void runDailySync() {
-        new IncrementalSyncScheduler(collector, resolver, merger).runDailySync();
+        new IncrementalSyncScheduler(collector, resolver, merger, translator).runDailySync();
     }
 
     private StagingPlace row(String lang, String contentId) {
@@ -185,6 +189,16 @@ class IngestPipelineTest {
 
         assertThat(places.count()).isEqualTo(2);
         assertThat(translations.count()).isEqualTo(3);
+    }
+
+    @Test
+    void 번역이_실패해도_수집과_병합_결과는_그대로_남는다() {
+        BDDMockito.willThrow(new IllegalStateException("번역 실패")).given(translator).fillMissing(anyInt(), anyInt());
+
+        givenTwoPlacesOneWithEnglish();
+
+        BDDMockito.then(translator).should().fillMissing(50, 15_000);
+        assertThat(row("ko", "k2").getResolutionStatus()).isEqualTo(ResolutionStatus.MATCHED);
     }
 
     @Test

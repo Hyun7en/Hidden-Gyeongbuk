@@ -43,7 +43,6 @@
   --day-2: #c23f5e;
   --on-day-2: #ffffff;
 
-  --success: #1c6b45;
   --error: #b3261e;
 
   --radius: 0;
@@ -95,7 +94,6 @@
     --day-2: #e8839b;
     --on-day-2: #2b0a13;
 
-    --success: #8fd0a8;
     --error: #ff9a8f;
   }
 }
@@ -124,7 +122,6 @@
     --day-2: #e8839b;
     --on-day-2: #2b0a13;
 
-    --success: #8fd0a8;
     --error: #ff9a8f;
   }
 }
@@ -137,20 +134,13 @@
   --color-text: var(--text);
   --color-text-soft: var(--text-soft);
   --color-line: var(--line);
-  --color-line-strong: var(--line-strong);
 
   --color-band: var(--band);
   --color-on-band: var(--on-band);
-  --color-deep: var(--deep);
-  --color-on-deep: var(--on-deep);
 
   --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-accent-pressed: var(--accent-pressed);
   --color-accent-text: var(--accent-text);
-  --color-on-accent: var(--on-accent);
 
-  --color-success: var(--success);
   --color-error: var(--error);
 
   --radius-pill: var(--radius-pill);

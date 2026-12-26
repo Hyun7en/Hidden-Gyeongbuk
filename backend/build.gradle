@@ -31,6 +31,8 @@ dependencies {
 	runtimeOnly 'com.mysql:mysql-connector-j'
 	annotationProcessor 'org.projectlombok:lombok'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+	testImplementation 'org.testcontainers:mysql'
 	testImplementation 'com.h2database:h2'
 	testCompileOnly 'org.projectlombok:lombok'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -39,7 +41,7 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
-	// *IT 클래스는 실제 DB·외부 API가 필요한 통합 테스트라 기본 test에서 제외한다.
+	// *IT 클래스는 임시 MySQL을 Docker로 띄우는 통합 테스트라 기본 test에서 제외한다.
 	// 실행: ./gradlew integrationTest
 	exclude '**/*IT.class'
 }
@@ -104,9 +106,9 @@ tasks.withType(Test).configureEach {
 	}
 }
 
-// 루트 .env를 읽어 bootRun/test/integrationTest 실행 시 환경변수로 자동 주입한다.
+// 루트 .env를 읽어 bootRun 실행 시 환경변수로 자동 주입한다.
 // 셸에서 이미 export된 값이 있으면 그쪽이 우선한다(putIfAbsent). 매번 `set -a; source ../.env; set +a`를
-// 직접 칠 필요 없이 `./gradlew bootRun` / `./gradlew integrationTest ...`만 실행하면 된다.
+// 직접 칠 필요 없이 `./gradlew bootRun`만 실행하면 된다.
 def dotenvFile = file("${rootDir}/../.env")
 def dotenv = [:]
 if (dotenvFile.exists()) {
@@ -128,6 +130,8 @@ tasks.named('bootRun') {
 	environment.putIfAbsent('SPRING_PROFILES_ACTIVE', 'local')
 }
 
+// 테스트에는 .env를 넣지 않고, 로컬 DB에 붙을 길도 막는다. *IT가 MySqlContainerConfig를 빠뜨리면
+// 로컬 DB의 데이터를 건드리는 대신 접속에 실패한다.
 tasks.withType(Test).configureEach {
-	dotenv.each { key, value -> environment.putIfAbsent(key, value) }
+	environment 'DB_HOST', 'use-mysql-container-config.invalid'
 }

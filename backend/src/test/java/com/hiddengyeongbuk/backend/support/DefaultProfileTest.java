@@ -29,7 +29,7 @@ class DefaultProfileTest {
         mockMvc.perform(post("/internal/titles/localize")).andExpect(status().isNotFound());
     }
 
-    /** 실제 application.yml을 읽는다. 값을 직접 넣어 개발자 PC의 환경변수와 .env를 가린다. */
+    /** 실제 application.yml을 읽는다. 값을 직접 넣어 개발자 PC의 환경변수를 가린다. */
     private static ApplicationContextRunner withDbPassword(String password) {
         return new ApplicationContextRunner()
                 .withInitializer(new ConfigDataApplicationContextInitializer())

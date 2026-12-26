@@ -133,6 +133,25 @@ class CollectorTest {
         assertThat(result.upserted()).isZero();
     }
 
+    @Test
+    void 소스가_내린_장소는_바뀌었어도_상세를_부르지_않는다() {
+        // 미표출 항목까지 상세를 부르면 한 번 수집에 하루 한도(1,000건)를 넘는다.
+        Region region = Region.builder().ldongRegnCd("47").ldongSignguCd("170").build();
+        BDDMockito.given(regionRepository.findById(1L)).willReturn(Optional.of(region));
+        BDDMockito.given(languages.serviceNameOf(LANG)).willReturn(SERVICE);
+        BDDMockito.given(contentTypes.isCollectable(eq(LANG), anyString())).willReturn(true);
+        BDDMockito.given(tourApiClient.fetchAreaBasedSyncList(anyString(), anyString(), anyString(), anyInt(), anyInt()))
+                .willReturn(List.of(item()));
+        BDDMockito.given(stagingWriter.upsert(anyString(), anyString(), anyString(), any(AreaBasedSyncItem.class)))
+                .willReturn(new StagingWriter.UpsertResult(STAGING_ID, true, true, false, false, 32));
+
+        Collector.Result result = collector.collectRegion(LANG, 1L, 100);
+
+        BDDMockito.then(tourApiClient).should(Mockito.never()).fetchDetailCommon(anyString(), anyString());
+        assertThat(result.upserted()).isEqualTo(1);
+        assertThat(result.detailFailed()).isZero();
+    }
+
     // ── 사진·축제 기간 추가 조회 ──────────────────────────────────────────────
     // 둘 다 1건당 1회라 목록(100건당 1회)과 비용 차원이 다르다. 아끼는 규칙을 회귀로 묶는다.
 

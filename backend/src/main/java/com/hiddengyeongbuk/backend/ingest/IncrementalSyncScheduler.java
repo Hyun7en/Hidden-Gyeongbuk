@@ -32,7 +32,8 @@ public class IncrementalSyncScheduler {
         this.merger = merger;
     }
 
-    @Scheduled(cron = "${sync.cron:0 0 3 * * *}")
+    // 시간대를 못박는다 — 서버 기본 시간대가 UTC면 새벽 3시로 적은 배치가 낮 12시에 돈다.
+    @Scheduled(cron = "${sync.cron:0 0 3 * * *}", zone = "Asia/Seoul")
     public void runDailySync() {
         log.info("수집 배치 시작");
         // 언어 하나가 실패해도 Collector 안에서 격리되고, 성공한 언어만으로 Resolve·Merge를

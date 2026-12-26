@@ -183,7 +183,11 @@ public class Collector {
 
         if (upserted.changed()) {
             counters.upserted++;
-            fetchOverview(lang, serviceName, item, upserted, counters);
+            // 소스가 내린 장소는 place가 되지 않으므로 상세를 받아도 쓸 데가 없다. 다시 표출되면
+            // StagingWriter가 "바뀐 항목"으로 돌려주므로 그때 받는다.
+            if (!upserted.hiddenAtSource()) {
+                fetchOverview(lang, serviceName, item, upserted, counters);
+            }
         } else {
             counters.unchanged++;
         }

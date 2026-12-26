@@ -1,0 +1,246 @@
+package com.hiddengyeongbuk.backend.ingest;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+
+import com.hiddengyeongbuk.backend.domain.hub.Hub;
+import com.hiddengyeongbuk.backend.domain.hub.HubRepository;
+import com.hiddengyeongbuk.backend.domain.place.FestivalDetail;
+import com.hiddengyeongbuk.backend.domain.place.FestivalDetailRepository;
+import com.hiddengyeongbuk.backend.domain.place.PlaceImageRepository;
+import com.hiddengyeongbuk.backend.domain.place.PlaceRepository;
+import com.hiddengyeongbuk.backend.domain.place.PlaceTranslation;
+import com.hiddengyeongbuk.backend.domain.place.PlaceTranslationRepository;
+import com.hiddengyeongbuk.backend.domain.place.ResolutionStatus;
+import com.hiddengyeongbuk.backend.domain.place.StagingPlace;
+import com.hiddengyeongbuk.backend.domain.place.StagingPlaceRepository;
+import com.hiddengyeongbuk.backend.domain.place.TranslationSource;
+import com.hiddengyeongbuk.backend.domain.region.Region;
+import com.hiddengyeongbuk.backend.domain.region.RegionRepository;
+import com.hiddengyeongbuk.backend.ingest.client.TourApiClient;
+import com.hiddengyeongbuk.backend.ingest.client.dto.AreaBasedSyncItem;
+import com.hiddengyeongbuk.backend.ingest.client.dto.DetailCommonItem;
+import com.hiddengyeongbuk.backend.ingest.client.dto.DetailIntroItem;
+import com.hiddengyeongbuk.backend.support.LanguageRegistry;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.BDDMockito;
+import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 매일 자동 수집이 하는 일(수집 → 판정 → 병합)을 H2에서 처음부터 끝까지 돌린다. 가짜로 두는 것은
+ * TourAPI 응답뿐이다.
+ *
+ * <p>단계별 단위 테스트만으로는 "앞 단계가 남긴 상태 때문에 뒤 단계가 지우는" 사고를 못 잡는다.
+ * 테스트 트랜잭션으로 감싸지 않는 것도 같은 이유다 — 항목·그룹마다 따로 커밋되는 운영과 같게 둔다.
+ */
+@DataJpaTest
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
+@Import({
+    Collector.class,
+    StagingWriter.class,
+    Resolver.class,
+    IdentityGrouper.class,
+    Merger.class,
+    MergeWriter.class,
+    PlaceExtrasWriter.class,
+    StalePlaceSweeper.class,
+    SyncLogger.class
+})
+@EnableConfigurationProperties({ContentTypeMapping.class, LanguageRegistry.class})
+@TestPropertySource(properties = {
+    "spring.flyway.enabled=false",
+    "spring.jpa.hibernate.ddl-auto=create-drop"
+})
+class IngestPipelineTest {
+
+    private static final String KO = "KorService2";
+    private static final String EN = "EngService2";
+    private static final String BEFORE = "20260918000000";
+    private static final String AFTER = "20261226000000";
+
+    @MockitoBean
+    private TourApiClient tourApiClient;
+
+    @Autowired
+    private Collector collector;
+
+    @Autowired
+    private Resolver resolver;
+
+    @Autowired
+    private Merger merger;
+
+    @Autowired
+    private HubRepository hubs;
+
+    @Autowired
+    private RegionRepository regions;
+
+    @Autowired
+    private StagingPlaceRepository staging;
+
+    @Autowired
+    private PlaceRepository places;
+
+    @Autowired
+    private PlaceTranslationRepository translations;
+
+    @Autowired
+    private PlaceImageRepository images;
+
+    @Autowired
+    private FestivalDetailRepository festivals;
+
+    @BeforeEach
+    void seedRegion() {
+        Hub hub = hubs.save(Hub.builder().code("PIPE").lat(BigDecimal.ONE).lng(BigDecimal.ONE).build());
+        regions.save(Region.builder().ldongRegnCd("47").ldongSignguCd("170").hub(hub).build());
+        BDDMockito.given(tourApiClient.fetchDetailImages(anyString(), anyString())).willReturn(List.of());
+        BDDMockito.given(tourApiClient.fetchDetailCommon(anyString(), anyString())).willReturn(Optional.empty());
+    }
+
+    @AfterEach
+    void cleanUp() {
+        staging.deleteAll();
+        translations.deleteAll();
+        images.deleteAll();
+        festivals.deleteAll();
+        places.deleteAll();
+        regions.deleteAll();
+        hubs.deleteAll();
+    }
+
+    private static AreaBasedSyncItem item(String id, String type, String title, String showflag, String modified) {
+        String category = "15".equals(type) ? "EV" : "HS";
+        return new AreaBasedSyncItem(
+                id, type, title, "addr", "128.5180000", "36.5390000", null, null, showflag, modified, category, null,
+                null);
+    }
+
+    private void givenList(String service, AreaBasedSyncItem... items) {
+        BDDMockito.given(tourApiClient.fetchAreaBasedSyncList(
+                        eq(service), anyString(), anyString(), anyInt(), anyInt()))
+                .willReturn(List.of(items));
+    }
+
+    private void runDailySync() {
+        new IncrementalSyncScheduler(collector, resolver, merger).runDailySync();
+    }
+
+    private StagingPlace row(String lang, String contentId) {
+        return staging.findByLangAndSourceContentId(lang, contentId).orElseThrow();
+    }
+
+    /** 국문 두 곳(하회마을·병산서원)이 서로 가깝고, 영문은 하회마을에만 있다. */
+    private void givenTwoPlacesOneWithEnglish() {
+        givenList(KO, item("k1", "12", "하회마을", "1", BEFORE), item("k2", "12", "병산서원", "1", BEFORE));
+        givenList(EN, item("e1", "76", "Hahoe Village (하회마을)", "1", BEFORE));
+        runDailySync();
+        assertThat(places.count()).isEqualTo(2);
+        assertThat(translations.count()).isEqualTo(3);
+    }
+
+    @Test
+    void 영문만_바뀌고_근처_다른_국문이_함께_바뀌어도_공식_영문이_남는다() {
+        givenTwoPlacesOneWithEnglish();
+        Long placeId = row("en", "e1").getResolvedPlaceId();
+
+        // 짝인 k1은 그대로라 MATCHED로 남고, 바뀐 e1과 k2만 다시 판정된다.
+        givenList(KO, item("k1", "12", "하회마을", "1", BEFORE), item("k2", "12", "병산서원", "1", AFTER));
+        givenList(EN, item("e1", "76", "Hahoe Folk Village (하회마을)", "1", AFTER));
+        runDailySync();
+
+        assertThat(row("en", "e1").getResolutionStatus()).isEqualTo(ResolutionStatus.MATCHED);
+        assertThat(row("en", "e1").getResolvedPlaceId()).isEqualTo(placeId);
+        PlaceTranslation english = translations.findByPlaceIdAndLang(placeId, "en").orElseThrow();
+        assertThat(english.getSource()).isEqualTo(TranslationSource.OFFICIAL);
+        assertThat(english.getTitle()).isEqualTo("Hahoe Folk Village (하회마을)");
+        assertThat(places.count()).isEqualTo(2);
+    }
+
+    @Test
+    void 수집이_전부_실패해도_아무것도_지워지지_않는다() {
+        givenTwoPlacesOneWithEnglish();
+
+        BDDMockito.given(tourApiClient.fetchAreaBasedSyncList(
+                        anyString(), anyString(), anyString(), anyInt(), anyInt()))
+                .willThrow(new IllegalStateException("22 요청 제한 초과"));
+        runDailySync();
+
+        assertThat(places.count()).isEqualTo(2);
+        assertThat(translations.count()).isEqualTo(3);
+    }
+
+    @Test
+    void 목록이_비어_와도_아무것도_지워지지_않는다() {
+        givenTwoPlacesOneWithEnglish();
+
+        givenList(KO);
+        givenList(EN);
+        runDailySync();
+
+        assertThat(places.count()).isEqualTo(2);
+        assertThat(translations.count()).isEqualTo(3);
+    }
+
+    @Test
+    void 상세를_못_받은_채_내려간_장소가_다시_표출되면_그때_상세를_받는다() {
+        // 내려가 있는 동안 modifiedtime이 저장되므로, 다시 표출될 때 그 값이 그대로면
+        // "안 바뀐 항목"으로 보여 설명도 못 받고 판정에서도 영영 빠진다.
+        givenList(EN);
+        givenList(KO, item("k1", "12", "하회마을", "0", BEFORE));
+        runDailySync();
+        BDDMockito.then(tourApiClient).should(Mockito.never()).fetchDetailCommon(anyString(), anyString());
+        assertThat(row("ko", "k1").getResolutionStatus()).isEqualTo(ResolutionStatus.EXCLUDED);
+
+        BDDMockito.given(tourApiClient.fetchDetailCommon(KO, "k1"))
+                .willReturn(Optional.of(new DetailCommonItem(
+                        "k1", "12", "하회마을", "addr", "강이 마을을 감싸고 돈다.", null, null, null, null)));
+        givenList(KO, item("k1", "12", "하회마을", "1", BEFORE));
+        runDailySync();
+
+        StagingPlace shown = row("ko", "k1");
+        assertThat(shown.getResolutionStatus()).isEqualTo(ResolutionStatus.MATCHED);
+        assertThat(translations.findByPlaceIdAndLang(shown.getResolvedPlaceId(), "ko").orElseThrow().getOverview())
+                .isEqualTo("강이 마을을 감싸고 돈다.");
+
+        // 한 번 받았으면 그다음 수집에서는 다시 부르지 않는다.
+        runDailySync();
+        BDDMockito.then(tourApiClient).should(Mockito.times(1)).fetchDetailCommon(anyString(), anyString());
+    }
+
+    @Test
+    void 축제_날짜는_소스가_준_값_그대로_저장하고_소스가_바꾸면_따라_바뀐다() {
+        givenList(EN);
+        givenList(KO, item("f1", "15", "곶감축제", "1", BEFORE));
+        BDDMockito.given(tourApiClient.fetchDetailIntro(KO, "f1", 15))
+                .willReturn(Optional.of(new DetailIntroItem("f1", "20260123", "20260125")));
+        runDailySync();
+
+        givenList(KO, item("f1", "15", "곶감축제", "1", AFTER));
+        BDDMockito.given(tourApiClient.fetchDetailIntro(KO, "f1", 15))
+                .willReturn(Optional.of(new DetailIntroItem("f1", "20270122", "20270124")));
+        runDailySync();
+
+        FestivalDetail festival =
+                festivals.findById(row("ko", "f1").getResolvedPlaceId()).orElseThrow();
+        assertThat(festival.getStartDate()).isEqualTo(LocalDate.of(2027, 1, 22));
+        assertThat(festival.getEndDate()).isEqualTo(LocalDate.of(2027, 1, 24));
+    }
+}

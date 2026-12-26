@@ -53,7 +53,11 @@ public class StagingWriter {
                         .sourceContentId(item.contentid())
                         .build());
 
+        // 내려갔던 장소가 다시 표출되면 modifiedtime이 그대로여도 바뀐 것으로 본다. 내려가 있는
+        // 동안에는 상세를 받지 않고 EXCLUDED로 두므로, 그대로 두면 설명도 판정도 영영 빠진다.
+        boolean shownAgain = isHidden(staging.getShowFlag()) && !isHidden(parseInt(item.showflag()));
         boolean unchanged = staging.getId() != null
+                && !shownAgain
                 && modifiedAt != null
                 && modifiedAt.equals(staging.getSourceModifiedAt());
 
@@ -91,7 +95,7 @@ public class StagingWriter {
         return new UpsertResult(
                 saved.getId(),
                 !unchanged,
-                Integer.valueOf(0).equals(saved.getShowFlag()),
+                isHidden(saved.getShowFlag()),
                 saved.getImageFetchedAt() != null,
                 saved.getIntroFetchedAt() != null,
                 saved.getSourceTypeId());
@@ -101,7 +105,8 @@ public class StagingWriter {
      * upsert 결과. <b>여기서 판정하지 않고 사실만 돌려준다</b> — 무엇을 더 부를지는 수집 예산을
      * 아는 Collector가 정한다(설정으로 축제 타입을 아는 쪽도 거기다).
      *
-     * @param changed 원본 modifiedtime이 달라졌는가. 상세(overview) 재조회 여부를 가른다
+     * @param changed 원본 modifiedtime이 달라졌거나, 내려갔던 장소가 다시 표출됐는가. 상세(overview)
+     *     재조회 여부를 가른다
      * @param hiddenAtSource {@code showflag=0} — 소스가 내린 장소. 추가 호출을 아낄 근거다
      * @param imageAlreadyFetched detailImage2를 이미 물어봤는가(받은 개수와 무관)
      * @param introAlreadyFetched detailIntro2를 이미 물어봤는가
@@ -196,6 +201,11 @@ public class StagingWriter {
             staging.setOverview(overview);
             stagingPlaceRepository.save(staging);
         });
+    }
+
+    /** showflag=0. null은 "모름"이라 내려간 것으로 보지 않는다. */
+    private static boolean isHidden(Integer showFlag) {
+        return Integer.valueOf(0).equals(showFlag);
     }
 
     private static LocalDateTime parseModifiedTime(String raw) {

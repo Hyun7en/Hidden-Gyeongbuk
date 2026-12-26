@@ -82,6 +82,7 @@
     "empty": "No courses matched yet — {{hub}} may not have enough collected place data for this combination.",
     "missingParams": "This link is missing the trip conditions. Please start from the recommendation form.",
     "pastTrip": "These dates have already passed — this is probably an old shared link. The course is still shown as it was planned.",
+    "noFestival": "No festivals with confirmed dates in these areas take place during your trip.",
     "courseFacts": "{{places}} · {{regions}} · {{distance}}km",
     "coursePlaces_one": "{{count}} place",
     "coursePlaces_other": "{{count}} places",

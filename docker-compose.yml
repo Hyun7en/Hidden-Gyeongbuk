@@ -57,6 +57,11 @@ services:
       # 프론트를 같은 인스턴스가 서빙하므로 기본값은 same-origin이라 CORS가 필요 없다.
       # 프론트를 별도 도메인에 올릴 때만 채운다.
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080}
+      # 로그와 수집 기록의 시각을 mysql과 같은 시간대로 맞춘다.
+      TZ: Asia/Seoul
+      # 매일 자동 수집. 켜려면 TOURAPI_SERVICE_KEY도 있어야 한다.
+      SYNC_ENABLED: ${SYNC_ENABLED:-false}
+      SYNC_CRON: "${SYNC_CRON:-0 0 3 * * *}"
       TOURAPI_SERVICE_KEY: ${TOURAPI_SERVICE_KEY}
       # 번역 백필이 이 키 없이는 동작하지 않는다.
       TRANSLATE_API_KEY: ${TRANSLATE_API_KEY}

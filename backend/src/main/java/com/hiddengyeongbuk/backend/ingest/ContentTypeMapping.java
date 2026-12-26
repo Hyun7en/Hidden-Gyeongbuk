@@ -108,6 +108,11 @@ public class ContentTypeMapping {
         return entry(lang, sourceTypeId).flatMap(o -> o);
     }
 
+    /** 이 contentTypeId가 축제인가. 언어마다 번호가 달라 폴백 대분류로 판정한다(ADR-018). */
+    public boolean isFestival(String lang, String sourceTypeId) {
+        return entry(lang, sourceTypeId).flatMap(o -> o).filter(type -> type == PlaceType.EV).isPresent();
+    }
+
     private Optional<Optional<PlaceType>> entry(String lang, Integer sourceTypeId) {
         if (lang == null || sourceTypeId == null) {
             return Optional.empty();

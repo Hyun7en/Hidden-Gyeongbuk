@@ -35,11 +35,17 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p><b>안전장치.</b> MATCHED 행이 하나도 없으면 아무것도 지우지 않는다. 그 상태는 "정리할 게
  * 전부"라는 뜻이 아니라 판정이 아직 안 돌았거나 깨졌다는 뜻이고, 그때 쓸어내면 데이터를 잃는다.
+ * 지울 place가 전체의 {@value #MAX_DELETE_PERCENT}%를 넘을 때도 아무것도 지우지 않는다 — 매일
+ * 자동으로 도는 배치라, 한 번에 그만큼 사라지면 소스가 정말 내린 것보다 판정이 잘못됐을 가능성이
+ * 크다. 사람이 원인을 볼 때까지 그대로 둔다.
  */
 @Component
 public class StalePlaceSweeper {
 
     private static final Logger log = LoggerFactory.getLogger(StalePlaceSweeper.class);
+
+    /** 한 번에 지울 수 있는 place의 비율 상한(%). */
+    static final int MAX_DELETE_PERCENT = 5;
 
     private final StagingPlaceRepository stagingPlaceRepository;
     private final PlaceRepository placeRepository;
@@ -64,8 +70,10 @@ public class StalePlaceSweeper {
      * @param unlinked place 링크를 끊은 보류 행 수
      * @param deletedPlaces 지운 place 수
      * @param deletedTranslations 살아남은 place에서 지운 근거 없는 공식 번역 행 수
+     * @param heldPlaces 지울 대상이었지만 상한을 넘어 지우지 않은 place 수. 0이 아니면 이번 정리는
+     *     통째로 건너뛴 것이라 나머지 값은 모두 0이다
      */
-    public record Result(int unlinked, int deletedPlaces, int deletedTranslations) {
+    public record Result(int unlinked, int deletedPlaces, int deletedTranslations, int heldPlaces) {
         boolean isEmpty() {
             return unlinked == 0 && deletedPlaces == 0 && deletedTranslations == 0;
         }
@@ -92,9 +100,23 @@ public class StalePlaceSweeper {
         // 그때 쓸어내면 전량을 잃는다. PENDING만 잔뜩 있는 상태가 정확히 그 경우다.
         if (stagingPlaceRepository.findPlaceIdsReferencedBy(Set.of(ResolutionStatus.MATCHED)).isEmpty()) {
             log.warn("MATCHED staging이 없어 place 정리를 건너뜁니다 — 판정이 돌지 않은 상태로 보입니다");
-            return new Result(0, 0, 0);
+            return new Result(0, 0, 0, 0);
         }
         List<Long> referenced = stagingPlaceRepository.findPlaceIdsReferencedBy(KEEPS_PLACE_ALIVE);
+
+        // MATCHED도 PENDING도 가리키지 않는 place가 지울 대상이다.
+        Set<Long> keep = new HashSet<>(referenced);
+        List<Place> all = placeRepository.findAll();
+        List<Place> doomed = all.stream().filter(p -> !keep.contains(p.getId())).toList();
+
+        // 링크를 끊기 전에 멈춘다. 링크만 끊고 place를 남기면, 나중에 그 행이 다시 MATCHED가 될 때
+        // 원래 place를 못 찾아 같은 장소가 하나 더 생긴다.
+        if (doomed.size() * 100L > all.size() * (long) MAX_DELETE_PERCENT) {
+            log.warn(
+                    "지울 place가 {}건으로 전체 {}건의 {}%를 넘어 정리를 건너뜁니다",
+                    doomed.size(), all.size(), MAX_DELETE_PERCENT);
+            return new Result(0, 0, 0, doomed.size());
+        }
 
         // 1) 보류 행이 붙들고 있는 링크를 끊는다. FK가 RESTRICT라 이걸 먼저 해야 place를 지울 수 있다.
         //    PENDING 행의 링크는 끊지 않는다 — 유지해야 재판정 후 Merge가 같은 place를 재사용해
@@ -106,12 +128,7 @@ public class StalePlaceSweeper {
             stagingPlaceRepository.saveAll(linkedButNotMatched);
         }
 
-        // 2) MATCHED가 가리키지 않는 place를 자식부터 지운다.
-        Set<Long> keep = new HashSet<>(referenced);
-        List<Place> doomed = placeRepository.findAll().stream()
-                .filter(p -> !keep.contains(p.getId()))
-                .toList();
-
+        // 2) place를 자식부터 지운다.
         if (!doomed.isEmpty()) {
             List<Long> ids = doomed.stream().map(Place::getId).toList();
             // 자식 → 부모 순. festival_detail은 @MapsId라 엔티티로 지운다(ID 직접 조작 금지).
@@ -126,7 +143,7 @@ public class StalePlaceSweeper {
         // 3) 살아남은 place에서 근거를 잃은 언어 행을 지운다.
         int deletedTranslations = sweepStaleTranslations(keep);
 
-        Result result = new Result(linkedButNotMatched.size(), doomed.size(), deletedTranslations);
+        Result result = new Result(linkedButNotMatched.size(), doomed.size(), deletedTranslations, 0);
         if (!result.isEmpty()) {
             log.info(
                     "근거 없는 place 정리: 링크 해제 {}건, place 삭제 {}건, 공식 번역 삭제 {}건",

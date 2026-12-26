@@ -16,6 +16,7 @@ import com.hiddengyeongbuk.backend.domain.place.StagingPlaceRepository;
 import com.hiddengyeongbuk.backend.domain.place.TranslationSource;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.LongStream;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.BDDMockito;
@@ -40,6 +41,16 @@ class StalePlaceSweeperTest {
         Place p = Place.builder().build();
         ReflectionTestUtils.setField(p, "id", id);
         return p;
+    }
+
+    /** 살아 있는 place 1~20번. 정리 상한(5%)에 걸리지 않고 1건을 지울 수 있는 크기다. */
+    private static final List<Long> ALIVE = LongStream.rangeClosed(1, 20).boxed().toList();
+
+    /** 1~20번에 {@code extra}를 더한 전체 place 목록. */
+    private static List<Place> aliveAnd(long... extra) {
+        return LongStream.concat(ALIVE.stream().mapToLong(Long::longValue), LongStream.of(extra))
+                .mapToObj(StalePlaceSweeperTest::place)
+                .toList();
     }
 
     private static StagingPlace quarantined(long placeId) {
@@ -85,7 +96,7 @@ class StalePlaceSweeperTest {
     @Test
     void MATCHED가_가리키지_않는_place를_지운다() {
         // 재판정으로 그룹이 합쳐지며 승자 아닌 place가 남은 상황.
-        stub(List.of(1L, 2L), List.of(), List.of(place(1), place(2), place(99)));
+        stub(ALIVE, List.of(), aliveAnd(99));
 
         StalePlaceSweeper.Result r = sweeper.sweep();
 
@@ -99,7 +110,7 @@ class StalePlaceSweeperTest {
     void 보류_행의_place_링크를_끊는다() {
         // ADR-016은 보류 건에 place를 두지 않는다. FK가 RESTRICT라 링크를 끊지 않으면 삭제도 막힌다.
         StagingPlace q = quarantined(99L);
-        stub(List.of(1L), List.of(q), List.of(place(1), place(99)));
+        stub(ALIVE, List.of(q), aliveAnd(99));
 
         StalePlaceSweeper.Result r = sweeper.sweep();
 
@@ -129,6 +140,36 @@ class StalePlaceSweeperTest {
 
         assertThat(r.deletedPlaces()).isZero();
         BDDMockito.then(places).should(Mockito.never()).deleteAll(any());
+    }
+
+    // ── 정리 상한 ────────────────────────────────────────────────────────────
+    // 매일 사람 없이 도는 배치라, 판정이 잘못되면 다음 날 아침까지 아무도 모른다.
+
+    @Test
+    void 지울_place가_전체의_5퍼센트를_넘으면_아무것도_지우지_않는다() {
+        // 전체 22건 중 2건(9%). 링크도 끊지 않아야 그 행이 다시 MATCHED가 될 때 같은 place로 돌아온다.
+        StagingPlace q = quarantined(99L);
+        stub(ALIVE, List.of(q), aliveAnd(98, 99));
+
+        StalePlaceSweeper.Result r = sweeper.sweep();
+
+        assertThat(r).isEqualTo(new StalePlaceSweeper.Result(0, 0, 0, 2));
+        assertThat(q.getResolvedPlaceId()).isEqualTo(99L);
+        BDDMockito.then(places).should(Mockito.never()).deleteAll(any());
+        BDDMockito.then(translations).should(Mockito.never()).deleteAll(any());
+        BDDMockito.then(staging).should(Mockito.never()).saveAll(any());
+    }
+
+    @Test
+    void 정확히_5퍼센트면_지운다() {
+        // 전체 20건 중 1건. "넘으면" 멈추는 것이지 "이상이면"이 아니다.
+        List<Long> nineteen = ALIVE.subList(0, 19);
+        stub(nineteen, List.of(), aliveAnd());
+
+        StalePlaceSweeper.Result r = sweeper.sweep();
+
+        assertThat(r.deletedPlaces()).isEqualTo(1);
+        assertThat(r.heldPlaces()).isZero();
     }
 
     // ── 언어 단위 정리 ────────────────────────────────────────────────────────
@@ -197,19 +238,19 @@ class StalePlaceSweeperTest {
 
     @Test
     void 재판정_대기중인_place는_지우지_않는다() {
-        // MATCHED가 가리키는 것은 1번뿐이지만, 2번은 PENDING이 가리키고 있어 살아야 한다.
+        // MATCHED는 2번을 가리키지 않지만, 2번은 PENDING이 가리키고 있어 살아야 한다.
         BDDMockito.given(staging.findPlaceIdsReferencedBy(Set.of(ResolutionStatus.MATCHED)))
-                .willReturn(List.of(1L));
+                .willReturn(ALIVE.stream().filter(id -> id != 2L).toList());
         BDDMockito.given(staging.findPlaceIdsReferencedBy(
                         Set.of(ResolutionStatus.MATCHED, ResolutionStatus.PENDING)))
-                .willReturn(List.of(1L, 2L));
+                .willReturn(ALIVE);
         BDDMockito.given(staging.findLinkedButNotIn(
                         Set.of(ResolutionStatus.MATCHED, ResolutionStatus.PENDING)))
                 .willReturn(List.of());
         BDDMockito.given(staging.findPlaceLangPairsReferencedBy(
                         Set.of(ResolutionStatus.MATCHED, ResolutionStatus.PENDING)))
                 .willReturn(List.<Object[]>of());
-        BDDMockito.given(places.findAll()).willReturn(List.of(place(1), place(2), place(99)));
+        BDDMockito.given(places.findAll()).willReturn(aliveAnd(99));
         BDDMockito.given(translations.findByPlaceIdIn(anyCollection())).willReturn(List.of());
         BDDMockito.given(images.findByPlaceIdIn(anyCollection())).willReturn(List.of());
         BDDMockito.given(festivals.findByPlaceIdIn(anyCollection())).willReturn(List.of());

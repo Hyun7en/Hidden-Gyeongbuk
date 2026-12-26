@@ -45,6 +45,11 @@ class TranslateClient {
         this.properties = properties;
     }
 
+    /** 번역 키가 있는가. 없으면 부를 때마다 실패하므로 호출부가 먼저 확인한다. */
+    boolean isConfigured() {
+        return properties.apiKey() != null && !properties.apiKey().isBlank();
+    }
+
     /**
      * texts와 같은 순서·같은 개수의 번역 결과를 돌려준다. 한 번의 호출로 여러 필드를 같이 번역한다.
      *

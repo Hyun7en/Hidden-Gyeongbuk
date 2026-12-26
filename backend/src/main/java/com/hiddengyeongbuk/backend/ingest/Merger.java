@@ -5,7 +5,9 @@ import com.hiddengyeongbuk.backend.domain.place.ResolutionStatus;
 import com.hiddengyeongbuk.backend.domain.place.StagingPlace;
 import com.hiddengyeongbuk.backend.domain.place.StagingPlaceRepository;
 import com.hiddengyeongbuk.backend.domain.sync.SyncPhase;
+import com.hiddengyeongbuk.backend.domain.sync.SyncStatus;
 import com.hiddengyeongbuk.backend.support.PlaceDataChangedEvent;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
@@ -26,6 +28,7 @@ import org.springframework.stereotype.Service;
 public class Merger {
 
     private static final Logger log = LoggerFactory.getLogger(Merger.class);
+    private static final String TARGET = "MATCHED 전체";
 
     private final StagingPlaceRepository stagingPlaceRepository;
     private final PlaceRepository placeRepository;
@@ -78,6 +81,16 @@ public class Merger {
     }
 
     public Result merge() {
+        LocalDateTime startedAt = LocalDateTime.now();
+        try {
+            return mergeMatched(startedAt);
+        } catch (RuntimeException e) {
+            syncLogger.record(SyncPhase.MERGE, null, TARGET, startedAt, SyncStatus.FAIL, 0, null, e.getMessage());
+            throw e;
+        }
+    }
+
+    private Result mergeMatched(LocalDateTime startedAt) {
         List<StagingPlace> matched = stagingPlaceRepository.findByResolutionStatus(ResolutionStatus.MATCHED);
         if (matched.isEmpty()) {
             return new Result(0, 0, 0, 0, 0, 0);
@@ -118,11 +131,13 @@ public class Merger {
                 places, translations, failed, quarantined,
                 swept.deletedPlaces(), swept.deletedTranslations());
         // quarantined는 실패가 아니라 정상 판정 결과다(lclsSystm1 결측 보류, ADR-024 결과 ⑦).
-        // 그래서 내역에만 넣고 failMessage로는 올리지 않는다 — 올리면 정상 실행이 PARTIAL로 기록된다.
+        // 그래서 내역에만 넣고 실패로 세지 않는다 — 세면 정상 실행이 PARTIAL로 기록된다.
         syncLogger.record(
                 SyncPhase.MERGE,
                 null,
-                "MATCHED 전체",
+                TARGET,
+                startedAt,
+                SyncStatus.of(grouping.groups().size() - failed, failed + (swept.heldPlaces() > 0 ? 1 : 0)),
                 grouping.groups().size(),
                 result.breakdown()
                         + ", placesBefore=%d, placesAfter=%d".formatted(placesBefore, placeRepository.count()),

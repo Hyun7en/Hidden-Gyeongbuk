@@ -9,6 +9,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import com.hiddengyeongbuk.backend.domain.region.Region;
 import com.hiddengyeongbuk.backend.domain.region.RegionRepository;
 import com.hiddengyeongbuk.backend.domain.sync.SyncPhase;
+import com.hiddengyeongbuk.backend.domain.sync.SyncStatus;
+import com.hiddengyeongbuk.backend.ingest.client.TourApiBlockedException;
 import com.hiddengyeongbuk.backend.ingest.client.TourApiClient;
 import com.hiddengyeongbuk.backend.ingest.client.dto.AreaBasedSyncItem;
 import com.hiddengyeongbuk.backend.domain.place.PlaceType;
@@ -283,7 +285,7 @@ class CollectorTest {
     }
 
     private static Region region(String signguCd) {
-        return Region.builder().ldongRegnCd("47").ldongSignguCd(signguCd).build();
+        return Region.builder().id(Long.valueOf(signguCd)).ldongRegnCd("47").ldongSignguCd(signguCd).build();
     }
 
     private BDDMockito.BDDMyOngoingStubbing<List<AreaBasedSyncItem>> givenPage(String signguCd, int pageNo) {
@@ -319,20 +321,19 @@ class CollectorTest {
     }
 
     @Test
-    void 목록을_받다가_실패해도_그때까지_받은_항목은_처리하고_실패를_기록한다() {
+    void 한_지역의_목록이_실패해도_받은_항목과_뒤쪽_지역을_처리하고_실패한_지역을_기록한다() {
         givenTwoRegions();
         List<AreaBasedSyncItem> fullPage =
                 IntStream.range(0, 100).mapToObj(i -> item("a" + i, i == 99 ? FESTIVAL : PLACE)).toList();
         givenPage("170", 1).willReturn(fullPage);
-        givenPage("170", 2).willThrow(new IllegalStateException("22 요청 제한 초과"));
+        givenPage("170", 2).willThrow(new IllegalStateException("연결 실패"));
+        givenPage("770", 1).willReturn(List.of(item("b1", PLACE)));
 
         Collector.Result r = collector.collectLanguage(LANG);
 
-        assertThat(r.upserted()).isEqualTo(100);
-        assertThat(detailOrder()).hasSize(100).startsWith("a99", "a0");
-        BDDMockito.then(syncLogger)
-                .should()
-                .record(SyncPhase.COLLECT, LANG, "전체 지역", 100, r.breakdown(), "22 요청 제한 초과");
+        assertThat(r.upserted()).isEqualTo(101);
+        assertThat(detailOrder()).hasSize(101).startsWith("a99", "a0").endsWith("b1");
+        thenLogged(SyncStatus.PARTIAL, r, "목록을 못 받은 지역 [170]: 연결 실패");
     }
 
     @Test
@@ -347,6 +348,105 @@ class CollectorTest {
 
         assertThat(r.failed()).isEqualTo(1);
         assertThat(detailOrder()).containsExactly("a2", "b1");
+        thenLogged(SyncStatus.PARTIAL, r, null);
+    }
+
+    // ── 실패의 기록과 중단 ────────────────────────────────────────────────────
+
+    private static final TourApiBlockedException LIMIT =
+            new TourApiBlockedException("22", "LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR", "");
+
+    private void thenLogged(SyncStatus status, Collector.Result r, String failMessage) {
+        BDDMockito.then(syncLogger)
+                .should()
+                .record(
+                        eq(SyncPhase.COLLECT), eq(LANG), eq("전체 지역"), any(), eq(status), eq(r.total()),
+                        eq(r.breakdown()), eq(failMessage));
+    }
+
+    private String blocked() {
+        return "호출 한도 소진 또는 인증 오류로 중단: " + LIMIT.getMessage();
+    }
+
+    @Test
+    void 전부_성공하면_SUCCESS로_기록한다() {
+        givenTwoRegions();
+        givenPage("170", 1).willReturn(List.of(item("a1", PLACE)));
+
+        thenLogged(SyncStatus.SUCCESS, collector.collectLanguage(LANG), null);
+    }
+
+    @Test
+    void 모든_지역의_목록이_실패하면_FAIL로_기록한다() {
+        givenTwoRegions();
+        givenPage("170", 1).willThrow(new IllegalStateException("연결 실패"));
+        givenPage("770", 1).willThrow(new IllegalStateException("연결 실패"));
+
+        thenLogged(SyncStatus.FAIL, collector.collectLanguage(LANG), "목록을 못 받은 지역 [170, 770]: 연결 실패");
+    }
+
+    @Test
+    void 목록에서_한도가_소진되면_다음_지역을_부르지_않는다() {
+        givenTwoRegions();
+        givenPage("170", 1).willThrow(LIMIT);
+
+        Collector.Result r = collector.collectLanguage(LANG);
+
+        BDDMockito.then(tourApiClient)
+                .should(Mockito.times(1))
+                .fetchAreaBasedSyncList(anyString(), anyString(), anyString(), anyInt(), anyInt());
+        thenLogged(SyncStatus.FAIL, r, blocked());
+    }
+
+    @Test
+    void 상세에서_한도가_소진되면_남은_항목을_건드리지_않고_그_항목은_다시_받게_한다() {
+        givenTwoRegions();
+        givenPage("170", 1).willReturn(List.of(item("a1", PLACE), item("a2", PLACE), item("a3", PLACE)));
+        BDDMockito.given(tourApiClient.fetchDetailCommon(SERVICE, "a2")).willThrow(LIMIT);
+
+        Collector.Result r = collector.collectLanguage(LANG);
+
+        assertThat(detailOrder()).containsExactly("a1", "a2");
+        BDDMockito.then(stagingWriter).should().clearWatermark(STAGING_ID);
+        // 저장하지 않은 항목은 다음 수집에서 새로 바뀐 것으로 보인다.
+        BDDMockito.then(stagingWriter).should(Mockito.never()).upsert(LANG, "47", "170", item("a3", PLACE));
+        thenLogged(SyncStatus.PARTIAL, r, blocked());
+    }
+
+    @Test
+    void 사진이나_축제_기간에서_한도가_소진돼도_멈춘다() {
+        givenTwoRegions();
+        BDDMockito.given(contentTypes.fallbackPlaceType(eq(LANG), any())).willReturn(Optional.of(PlaceType.EV));
+        givenPage("170", 1).willReturn(List.of(item("a1", FESTIVAL), item("a2", FESTIVAL)));
+
+        BDDMockito.given(stagingWriter.upsert(anyString(), anyString(), anyString(), any(AreaBasedSyncItem.class)))
+                .willReturn(new StagingWriter.UpsertResult(STAGING_ID, false, false, false, true, 15));
+        BDDMockito.given(tourApiClient.fetchDetailImages(anyString(), anyString())).willThrow(LIMIT);
+        assertThat(collector.collectLanguage(LANG).imageFailed()).isEqualTo(1);
+
+        BDDMockito.given(stagingWriter.upsert(anyString(), anyString(), anyString(), any(AreaBasedSyncItem.class)))
+                .willReturn(new StagingWriter.UpsertResult(STAGING_ID, false, false, true, false, 15));
+        BDDMockito.given(tourApiClient.fetchDetailIntro(anyString(), anyString(), anyInt())).willThrow(LIMIT);
+        assertThat(collector.collectLanguage(LANG).eventFailed()).isEqualTo(1);
+
+        BDDMockito.then(stagingWriter).should(Mockito.never()).applyImages(any(), any());
+        BDDMockito.then(stagingWriter).should(Mockito.never()).applyEventPeriod(any(), any(), any());
+    }
+
+    @Test
+    void 한_언어가_한도에_걸려도_다음_언어는_수집한다() {
+        // 한도는 언어 서비스마다 따로다.
+        givenTwoRegions();
+        BDDMockito.given(languages.activeCodes()).willReturn(List.of(LANG, "en"));
+        BDDMockito.given(languages.serviceNameOf("en")).willReturn("EngService2");
+        BDDMockito.given(contentTypes.isCollectable(eq("en"), anyString())).willReturn(true);
+        givenPage("170", 1).willThrow(LIMIT);
+        BDDMockito.given(tourApiClient.fetchAreaBasedSyncList("EngService2", "47", "170", 1, 100))
+                .willReturn(List.of(item("e1", PLACE)));
+
+        List<Collector.Result> results = collector.collectAll();
+
+        assertThat(results).extracting(Collector.Result::upserted).containsExactly(0, 1);
     }
 
     @Test

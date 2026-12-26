@@ -32,20 +32,27 @@ public class SyncLogger {
      * @param breakdown {@code recordCount}의 내역(예: {@code upserted=523, skipped=7}). <b>정상
      *     실행에도 반드시 남긴다.</b> recordCount는 합계 하나뿐이라, 이것 없이는 "530을 훑었는데
      *     staging은 523"이 왜 생겼는지 사후에 되짚을 방법이 없다 — 실제로 겪었다.
-     * @param failMessage 진짜 실패만. 정상 판정 결과(quarantine 등)를 여기 넣으면 안 된다 —
-     *     상태가 PARTIAL로 바뀌어 "정상인데 계속 PARTIAL"이 되고, 연속 실패 감지가 무뎌진다.
+     * @param status 진짜 실패만 반영한다. 정상 판정 결과(quarantine 등)를 실패로 세면 "정상인데 계속
+     *     PARTIAL"이 되고, 연속 실패 감지가 무뎌진다.
+     * @param failMessage 실패한 까닭. 건수는 내역에 이미 있으므로 덧붙일 것이 없으면 null이다.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void record(
-            SyncPhase phase, String lang, String target, int recordCount, String breakdown, String failMessage) {
-        LocalDateTime now = LocalDateTime.now();
+            SyncPhase phase,
+            String lang,
+            String target,
+            LocalDateTime startedAt,
+            SyncStatus status,
+            int recordCount,
+            String breakdown,
+            String failMessage) {
         dataSyncLogRepository.save(DataSyncLog.builder()
                 .phase(phase)
                 .lang(lang)
                 .target(target)
-                .startedAt(now)
-                .finishedAt(now)
-                .status(failMessage == null ? SyncStatus.SUCCESS : SyncStatus.PARTIAL)
+                .startedAt(startedAt)
+                .finishedAt(LocalDateTime.now())
+                .status(status)
                 .recordCount(recordCount)
                 .message(buildMessage(breakdown, failMessage))
                 .build());

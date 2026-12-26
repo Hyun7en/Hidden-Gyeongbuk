@@ -19,6 +19,11 @@ import com.hiddengyeongbuk.backend.domain.place.StagingPlaceRepository;
 import com.hiddengyeongbuk.backend.domain.place.TranslationSource;
 import com.hiddengyeongbuk.backend.domain.region.Region;
 import com.hiddengyeongbuk.backend.domain.region.RegionRepository;
+import com.hiddengyeongbuk.backend.domain.sync.DataSyncLogRepository;
+import com.hiddengyeongbuk.backend.domain.sync.SyncPhase;
+import com.hiddengyeongbuk.backend.domain.sync.SyncStatus;
+import com.hiddengyeongbuk.backend.ingest.admin.SyncStatusResponse;
+import com.hiddengyeongbuk.backend.ingest.admin.SyncStatusService;
 import com.hiddengyeongbuk.backend.ingest.client.TourApiClient;
 import com.hiddengyeongbuk.backend.ingest.client.dto.AreaBasedSyncItem;
 import com.hiddengyeongbuk.backend.ingest.client.dto.DetailCommonItem;
@@ -61,7 +66,8 @@ import org.springframework.transaction.annotation.Transactional;
     MergeWriter.class,
     PlaceExtrasWriter.class,
     StalePlaceSweeper.class,
-    SyncLogger.class
+    SyncLogger.class,
+    SyncStatusService.class
 })
 @EnableConfigurationProperties({ContentTypeMapping.class, LanguageRegistry.class})
 @TestPropertySource(properties = {
@@ -111,6 +117,12 @@ class IngestPipelineTest {
     @Autowired
     private FestivalDetailRepository festivals;
 
+    @Autowired
+    private DataSyncLogRepository syncLogs;
+
+    @Autowired
+    private SyncStatusService syncStatus;
+
     @BeforeEach
     void seedRegion() {
         Hub hub = hubs.save(Hub.builder().code("PIPE").lat(BigDecimal.ONE).lng(BigDecimal.ONE).build());
@@ -128,6 +140,7 @@ class IngestPipelineTest {
         places.deleteAll();
         regions.deleteAll();
         hubs.deleteAll();
+        syncLogs.deleteAll();
     }
 
     private static AreaBasedSyncItem item(String id, String type, String title, String showflag, String modified) {
@@ -158,6 +171,33 @@ class IngestPipelineTest {
         runDailySync();
         assertThat(places.count()).isEqualTo(2);
         assertThat(translations.count()).isEqualTo(3);
+    }
+
+    @Test
+    void 외부_API가_전부_실패하면_FAIL이_쌓이고_다시_되면_0으로_돌아온다() {
+        BDDMockito.given(tourApiClient.fetchAreaBasedSyncList(
+                        anyString(), anyString(), anyString(), anyInt(), anyInt()))
+                .willThrow(new IllegalStateException("연결 실패"));
+        runDailySync();
+        runDailySync();
+
+        assertThat(collectStatus("ko").lastStatus()).isEqualTo(SyncStatus.FAIL);
+        assertThat(collectStatus("ko").consecutiveFailures()).isEqualTo(2);
+        assertThat(collectStatus("en").consecutiveFailures()).isEqualTo(2);
+
+        BDDMockito.reset(tourApiClient);
+        givenList(KO, item("k1", "12", "하회마을", "1", BEFORE));
+        runDailySync();
+
+        assertThat(collectStatus("ko").lastStatus()).isEqualTo(SyncStatus.SUCCESS);
+        assertThat(collectStatus("ko").consecutiveFailures()).isZero();
+    }
+
+    private SyncStatusResponse.PhaseStatus collectStatus(String lang) {
+        return syncStatus.status().phases().stream()
+                .filter(p -> p.phase() == SyncPhase.COLLECT && lang.equals(p.lang()))
+                .findFirst()
+                .orElseThrow();
     }
 
     @Test

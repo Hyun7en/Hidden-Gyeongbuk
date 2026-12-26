@@ -372,7 +372,7 @@ class TranslatorTest {
 
     private String loggedBreakdown(String lang) {
         ArgumentCaptor<String> breakdown = ArgumentCaptor.forClass(String.class);
-        BDDMockito.then(syncLogger).should().record(any(), eq(lang), any(), anyInt(), breakdown.capture(), any());
+        BDDMockito.then(syncLogger).should().record(any(), eq(lang), any(), any(), any(), anyInt(), breakdown.capture(), any());
         return breakdown.getValue();
     }
 

@@ -31,7 +31,7 @@ const HUB_ACCESS: Record<string, { en: string; ko: string }> = {
     en: 'Direct KTX from Seoul to Pohang Station, about 2h15m.',
     ko: '서울에서 포항역까지 KTX 직통으로 약 2시간 15분.',
   },
-  'Bukbu Naeryuk': {
+  NORTH_INLAND: {
     en: 'Train or intercity bus to Yeongju Station, the inland region’s rail gateway, about 3h from Seoul.',
     ko: '내륙 지역의 철도 관문인 영주역까지 기차 또는 시외버스로, 서울에서 약 3시간.',
   },

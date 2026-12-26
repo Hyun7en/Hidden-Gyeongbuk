@@ -6,7 +6,13 @@
 
 **ADR은 추가만 하고 수정하지 않는다.** 결정이 바뀌면 기존 ADR을 고치는 대신 상태를 `Superseded`로 바꾸고 새 ADR을 쓴다. "왜 그렇게 정했다가 왜 바꿨는지"가 남아야 같은 논의를 반복하지 않는다.
 
-그래서 **번호가 큰 쪽이 이긴다.** ADR-015의 결론을 인용하기 전에 ADR-017이 그 일부를 뒤집지 않았는지 확인할 것. 낡은 내용도 지우지 않고, 후속 결정을 가리키는 `## 후속 주석`만 덧붙인다.
+그래서 인용하기 전에 **지금도 유효한 결정인지 확인한다.** 번호가 크다는 이유만으로 최신이라고 판단하지 않는다.
+
+1. 아래 결정 요약에서 관련 ADR을 찾는다.
+2. ADR 본문을 읽고 상태가 `Superseded`인지 본다.
+3. 대체한 ADR이 있으면 대체 관계를 끝까지 따라가 최신 결정을 확인한다. 일부만 바뀐 경우도 있다(예: ADR-015의 `has_en` 부분은 ADR-017이 바꿨다).
+
+낡은 내용도 지우지 않고, 후속 결정을 가리키는 `## 후속 주석`만 덧붙인다.
 
 새 ADR은 [`ADR-template.md`](ADR-template.md)를 복사해 쓴다. 상태는 `Proposed` · `Accepted` · `Deprecated` · `Superseded` 넷.
 
@@ -42,6 +48,10 @@
 | [026](ADR-026-llm-title-translation.md) | 제목 번역만 LLM으로 분리 (설명글·주소는 Google 유지) | Accepted |
 | [027](ADR-027-swagger-api-docs.md) | API 문서 = springdoc(Swagger UI), 운영 공개 · /api만 (정본은 Notion 유지) | Accepted |
 | [028](ADR-028-green-pink-design.md) | 디자인 = 짙은 초록과 연분홍의 짝, 고딕 글꼴 (금색·한지·명조 폐기) | Accepted |
+| [029](ADR-029-split-ingest-catalog.md) | 수집과 조회 분리, 이벤트로만 연결. 외부 API는 수집 쪽에서만 호출 | Accepted |
+| [030](ADR-030-per-item-transaction-and-retry.md) | 수집은 항목 단위로 커밋, 실패한 항목은 완료 표시 없이 재시도 | Accepted |
+| [031](ADR-031-internal-endpoints-local-only.md) | 운영자용 주소(`/internal`)는 로컬 프로필에서만 생성 | Accepted |
+| [032](ADR-032-normalize-image-url-https.md) | 이미지 주소는 수집 단계에서 https로 변환 | Accepted |
 
 ## 대체 관계
 
@@ -54,10 +64,11 @@
 012 ──(1회 예외)────→ 023
 002 ──(PWA 근거)────→ 022
 014 ──(예고한 후속)──→ 024
+001 ──(모든 외부 API로 확대)──→ 029
 ```
 
 ## 다른 설계 문서와의 관계
 
 ADR은 **결정과 그 근거**만 담는다. 결정의 결과로 만들어진 구체적 명세(테이블 컬럼, 응답 스키마, 화면 블록 구조)는 설계 문서에 있다(저장소 밖 `~/project/hidden-gyeongbuk-docs`, 공개하지 않는다) — ERD/DB 설계서, API 명세서, 시스템 아키텍처 설계서, 외부 API 연동 설계서, 추천 알고리즘 명세서, 화면 설계서.
 
-두 곳이 어긋나면 **번호가 큰 ADR이 이긴다.** 설계 문서는 ADR을 반영하는 쪽이다.
+두 곳이 어긋나면 **지금 유효한 ADR이 이긴다**(위 확인 순서). 설계 문서는 ADR을 반영하는 쪽이다.

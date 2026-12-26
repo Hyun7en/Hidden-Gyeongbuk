@@ -102,6 +102,7 @@ function RecommendResults() {
   }
 
   const openCourse = courses?.find((c) => c.rank === openRank) ?? null
+  const hasNotice = isPastTrip(startDate) || noFestival
 
   return (
     <Shell
@@ -121,16 +122,11 @@ function RecommendResults() {
       }
     >
       {/* 과거 날짜 링크는 막지 않고 알리기만 한다(ADR-020 결과 ④) — 오래된 공유 링크로 들어온 경우다. */}
-      {isPastTrip(startDate) ? (
-        <p className="hg-notice mb-10">
-          {t('recommendResults.pastTrip')}
-        </p>
-      ) : null}
-
-      {noFestival ? (
-        <p className="mt-3 border border-accent/40 bg-accent/10 px-3 py-2 text-[13px] text-text-soft">
-          {t('recommendResults.noFestival')}
-        </p>
+      {hasNotice ? (
+        <div className="mb-10 flex flex-col gap-3">
+          {isPastTrip(startDate) ? <p className="hg-notice">{t('recommendResults.pastTrip')}</p> : null}
+          {noFestival ? <p className="hg-notice">{t('recommendResults.noFestival')}</p> : null}
+        </div>
       ) : null}
 
       {error ? (
@@ -166,7 +162,7 @@ function RecommendResults() {
           </div>
 
           {/* 모바일: 아코디언. 항목과 지도는 화면 양끝까지 닿고, 위에 안내가 없으면 띠에도 붙는다. */}
-          <div className={`-mx-6 md:hidden ${isPastTrip(startDate) ? '' : '-mt-10'}`}>
+          <div className={`-mx-6 md:hidden ${hasNotice ? '' : '-mt-10'}`}>
             {courses.map((course) => {
               const open = course.rank === openRank
               return (

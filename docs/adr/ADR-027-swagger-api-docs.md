@@ -1,6 +1,6 @@
 # ADR-027 · API 문서 = springdoc(Swagger UI), 운영에서도 공개 · /api만
 
-**상태** Accepted
+**상태** Accepted (정본 위치는 ADR-033으로 변경)
 **작성일자** 2026-12-06
 
 ## 컨텍스트

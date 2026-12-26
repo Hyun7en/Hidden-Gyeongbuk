@@ -135,13 +135,8 @@
   --color-text-soft: var(--text-soft);
   --color-line: var(--line);
 
-  --color-band: var(--band);
-  --color-on-band: var(--on-band);
-
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
-
-  --color-error: var(--error);
 
   --radius-pill: var(--radius-pill);
 }

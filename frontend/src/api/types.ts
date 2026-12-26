@@ -207,11 +207,3 @@ export interface CourseRecommendRequest {
   interests: Interest[]
   difficulty: Difficulty
 }
-
-export interface ApiErrorResponse {
-  error: {
-    code: 'INVALID_PARAM' | 'NOT_FOUND' | 'NO_COURSE_FOUND' | 'UPSTREAM_UNAVAILABLE' | 'INTERNAL_ERROR'
-    message: string
-    hint?: { relaxable?: string[] }
-  }
-}

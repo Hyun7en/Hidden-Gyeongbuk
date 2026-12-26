@@ -26,7 +26,7 @@ const PAGE_SIZE = 20
  * 차지하고, 그만큼 결과가 접힌다. 세로로 세우면 목록을 보면서 필터를 바꿀 수 있다.
  *
  * <p>필터축은 하나다 — 구 tag 축이 placeType과 같은 어휘로 합쳐졌다(ADR-024).
- * 페이징은 버튼이 아니라 <b>무한 스크롤</b>이다(Wireframe S5).
+ * 다음 페이지는 자동이 아니라 <b>"더 보기" 버튼</b>으로 이어 붙인다. 이유는 버튼 자리의 주석에 있다.
  */
 function PlaceExplore() {
   const { t } = useTranslation()

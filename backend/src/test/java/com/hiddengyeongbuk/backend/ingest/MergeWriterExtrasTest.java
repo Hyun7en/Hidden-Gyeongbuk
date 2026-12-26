@@ -10,6 +10,7 @@ import com.hiddengyeongbuk.backend.domain.place.Place;
 import com.hiddengyeongbuk.backend.domain.place.PlaceImage;
 import com.hiddengyeongbuk.backend.domain.place.PlaceImageRepository;
 import com.hiddengyeongbuk.backend.domain.place.PlaceRepository;
+import com.hiddengyeongbuk.backend.domain.place.PlaceTranslation;
 import com.hiddengyeongbuk.backend.domain.place.PlaceTranslationRepository;
 import com.hiddengyeongbuk.backend.domain.place.StagingPlace;
 import com.hiddengyeongbuk.backend.domain.place.StagingPlaceRepository;
@@ -48,7 +49,7 @@ class MergeWriterExtrasTest {
     private final FestivalDetailRepository festivals = Mockito.mock(FestivalDetailRepository.class);
 
     private final MergeWriter writer = new MergeWriter(
-            places, translations, staging, regions, contentTypes, images, festivals);
+            places, translations, staging, regions, contentTypes, new PlaceExtrasWriter(images, festivals));
 
     /** lclsSystm1을 직접 주면 분류 폴백 경로를 타지 않는다 — 여기서 보려는 건 그게 아니다. */
     private static StagingPlace row(String lclsSystm1, String detailImages, LocalDate start, LocalDate end) {
@@ -192,5 +193,19 @@ class MergeWriterExtrasTest {
         ArgumentCaptor<PlaceImage> captor = ArgumentCaptor.forClass(PlaceImage.class);
         BDDMockito.then(images).should().save(captor.capture());
         assertThat(captor.getValue().getImageUrl()).isEqualTo("https://a/only-en.jpg");
+    }
+
+    @Test
+    void 장소_사진_축제기간_번역_staging_순서로_저장한다() {
+        stubCommon();
+        writer.write(List.of(
+                row("EV", "https://a/1.jpg", LocalDate.of(2026, 9, 25), LocalDate.of(2026, 9, 27))));
+
+        InOrder order = Mockito.inOrder(places, images, festivals, translations, staging);
+        order.verify(places).save(any(Place.class));
+        order.verify(images).save(any(PlaceImage.class));
+        order.verify(festivals).save(any(FestivalDetail.class));
+        order.verify(translations).save(any(PlaceTranslation.class));
+        order.verify(staging).saveAll(any());
     }
 }

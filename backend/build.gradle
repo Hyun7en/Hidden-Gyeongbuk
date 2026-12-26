@@ -123,6 +123,11 @@ tasks.withType(JavaExec).configureEach {
 	dotenv.each { key, value -> environment.putIfAbsent(key, value) }
 }
 
+// 프로필을 지정하지 않으면 운영 설정으로 뜬다(application.yml). 로컬 개발인 bootRun만 local로 띄운다.
+tasks.named('bootRun') {
+	environment.putIfAbsent('SPRING_PROFILES_ACTIVE', 'local')
+}
+
 tasks.withType(Test).configureEach {
 	dotenv.each { key, value -> environment.putIfAbsent(key, value) }
 }

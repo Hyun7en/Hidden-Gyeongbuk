@@ -57,7 +57,7 @@ cp frontend/.env.example frontend/.env
 ```bash
 sudo service docker start           # WSL은 도커 데몬을 수동 기동해야 한다
 docker compose up -d mysql          # 저장소 루트에서
-cd backend && ./gradlew bootRun     # :8080
+cd backend && ./gradlew bootRun     # :8080, local 프로필로 뜬다
 cd frontend && npm run dev          # :5173, /api를 8080으로 프록시
 ```
 
@@ -83,16 +83,16 @@ React 번들은 백엔드 jar 안에 들어간다(ADR-002, 아키텍처 §8). �
 docker compose up --build -d        # :8080 하나로 화면과 API가 모두 뜬다
 ```
 
-**`SPRING_PROFILES_ACTIVE=prod`가 반드시 들어가야 한다.** 미지정이면 local로 동작해
-`/internal/*` 운영 엔드포인트가 인증 없이 열린다. compose가 기본값으로 넘기고 있으니
-다른 방식으로 배포할 때만 직접 챙기면 된다.
+프로필을 지정하지 않으면 운영 설정(`prod`)으로 뜬다. 이때 `DB_PASSWORD`가 비어 있으면 기동하지
+않는다. 로컬 전용 기능(`/internal/*`, SQL 로그)은 `local` 프로필에서만 켜지고, `./gradlew bootRun`이
+`local`을 지정한다. IDE에서 직접 띄울 때는 `SPRING_PROFILES_ACTIVE=local`을 넣는다.
 
 Docker 없이 jar만 만들려면:
 
 ```bash
 cd frontend && npm run build
 cd ../backend && ./gradlew bootJar -PskipFrontendBuild
-SPRING_PROFILES_ACTIVE=prod java -jar build/libs/*.jar
+DB_PASSWORD=... java -jar build/libs/*.jar
 ```
 
 배포 전 카카오 디벨로퍼스에 **배포 도메인**을 등록할 것 — 지도는 [플랫폼] > Web,

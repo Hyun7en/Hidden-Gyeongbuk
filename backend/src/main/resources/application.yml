@@ -2,10 +2,9 @@ spring:
   application:
     name: backend
   profiles:
-    # 프로파일 없이 실행하면 local로 동작한다(개발 편의). 운영 배포는 반드시
-    # SPRING_PROFILES_ACTIVE=prod를 지정할 것 — local 전용 빈(/internal 컨트롤러)과
-    # SQL 로그가 운영에 노출되지 않게 하는 안전장치다.
-    default: local
+    # 프로파일 없이 실행하면 운영 설정으로 뜬다. local 전용 빈(/internal 컨트롤러)과 SQL 로그는
+    # local이라고 지정했을 때만 켜지고, 개발용 bootRun이 local을 지정한다(ADR-031).
+    default: prod
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:hidden_gyeongbuk}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&useUnicode=true
     username: ${DB_USERNAME:root}

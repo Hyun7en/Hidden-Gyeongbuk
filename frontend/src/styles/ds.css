@@ -1,8 +1,7 @@
 /*
  * Hidden Gyeongbuk 디자인 시스템의 부품 스타일(ADR-028). 색과 크기는 모두 index.css의 토큰을 쓴다.
  *
- * 값을 손으로 다시 만들지 말고 디자인 시스템 원본에서 옮긴다. 원본의 코스 목록(`hg-course`), 지도 핀
- * (`hg-pin`), 일정(`hg-days`)은 추천 결과 화면을 바꿀 때 옮긴다(#15).
+ * 값을 손으로 다시 만들지 말고 디자인 시스템 원본에서 옮긴다.
  *
  * 원본과 다른 곳은 둘이다. 카드 폭은 카드가 아니라 놓이는 자리가 정하고, 헤더와 푸터의 폭은
  * `Container`가 정한다(폭 규칙을 한 곳에만 두기 위해서다).
@@ -17,8 +16,9 @@
 .hg-page-title { font-size: clamp(40px, 5vw, 72px); line-height: 1; letter-spacing: -0.045em; }
 .hg-section-title { font-size: clamp(32px, 3.4vw, 48px); line-height: 1; letter-spacing: -0.035em; }
 
-/* 화면 끝까지 이어지는 구역의 왼쪽 여백. 글자의 시작선을 `Container`의 본문과 맞춘다. */
-.hg-gutter-left { padding-left: max(24px, calc((100% - var(--container)) / 2)); }
+/* 화면 끝까지 이어지는 구역의 왼쪽 여백. 글자의 시작선을 `Container`의 본문과 맞춘다.
+   두 칸으로 나뉜 화면에서도 맞도록 칸이 아니라 바깥 틀(`@container`)의 폭으로 잰다. */
+.hg-gutter-left { padding-left: max(24px, calc((100cqw - var(--container)) / 2)); }
 
 /* ── Button ─────────────────────────────────────────────── */
 .hg-cta {
@@ -67,6 +67,7 @@
 .hg-sleeve-left { border-bottom-left-radius: var(--sleeve-photo); }
 .hg-sleeve-right { border-bottom-right-radius: var(--sleeve-photo); }
 .hg-sleeve-wide { border-bottom-left-radius: var(--sleeve-wide); }
+.hg-sleeve-tall { border-bottom-right-radius: var(--sleeve-tall); }
 .hg-sleeve-map { border-bottom-right-radius: var(--sleeve-map); }
 
 /* ── Header, Footer ─────────────────────────────────────── */
@@ -141,6 +142,64 @@
 .hg-cal-grid .hg-in-range { background: var(--band); color: var(--on-band); }
 .hg-cal-grid button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
 
+/* ── 이름과 설명이 함께 있는 선택지 ────────────────────── */
+.hg-option {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; width: 100%; min-height: 64px; padding: 18px 24px;
+  border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text);
+  font: 400 16px/1.5 var(--font-sans); text-align: left; cursor: pointer;
+}
+.hg-option b { flex: 0 0 170px; font-size: 18px; font-weight: 600; }
+.hg-option span { color: var(--text-soft); }
+.hg-option:hover:not([aria-pressed="true"]) { background: var(--bg-elevated); }
+.hg-option[aria-pressed="true"] { background: var(--accent); border-bottom-color: var(--accent); color: var(--on-accent); }
+.hg-option[aria-pressed="true"] span { color: inherit; }
+.hg-option:focus-visible { position: relative; z-index: 1; }
+
+/* ── 추천 코스 고르기 ───────────────────────────────────── */
+/* PC는 고르는 버튼(aria-pressed), 휴대폰은 접고 펴는 버튼(aria-expanded)으로 같은 모양을 쓴다. */
+.hg-course {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; width: 100%; min-height: 132px; padding: 24px;
+  border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text);
+  font-family: inherit; text-align: left; cursor: pointer;
+}
+.hg-course b { display: block; font-size: 18px; font-weight: 600; line-height: 1.3; }
+.hg-course small { display: block; margin-top: 8px; font-size: 15px; color: var(--text-soft); }
+.hg-course .hg-km { flex: none; font-size: 40px; font-weight: 600; line-height: .9; letter-spacing: -0.04em; }
+.hg-course .hg-km i { font: 500 16px/1 var(--font-sans); letter-spacing: 0; }
+.hg-course:hover:not([aria-pressed="true"], [aria-expanded="true"]) { background: var(--bg-elevated); }
+.hg-course:is([aria-pressed="true"], [aria-expanded="true"]) { background: var(--accent); border-bottom-color: var(--accent); color: var(--on-accent); }
+.hg-course:is([aria-pressed="true"], [aria-expanded="true"]) small { color: inherit; }
+@media (max-width: 767px) {
+  .hg-course { min-height: 112px; padding: 20px 24px; }
+  .hg-course .hg-km { font-size: 32px; }
+}
+.hg-course:focus-visible { position: relative; z-index: 1; }
+
+/* ── 지도 핀 ────────────────────────────────────────────── */
+/* 카카오 지도는 어두운 화면에서도 밝다. 지도 안에서는 늘 밝은 화면의 색을 쓴다. */
+.hg-map { --bg: #ffffff; --day-1: #0b4636; --on-day-1: #ffffff; --day-2: #c23f5e; --on-day-2: #ffffff; }
+.hg-pin {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 9px; border-radius: 14px;
+  background: var(--day-1); color: var(--on-day-1); font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap;
+}
+.hg-pin.hg-pin-day2 { background: var(--day-2); color: var(--on-day-2); }
+.hg-pin.hg-pin-hub { width: 20px; min-width: 20px; height: 20px; padding: 0; border: 5px solid var(--bg); border-radius: 50%; box-shadow: 0 0 0 1.5px var(--day-1); }
+
+/* ── 일정 ───────────────────────────────────────────────── */
+.hg-days { display: flex; flex-wrap: wrap; gap: 36px 48px; }
+.hg-day { flex: 1 1 300px; min-width: 0; --day: var(--day-1); }
+.hg-day.hg-day-2 { --day: var(--day-2); }
+.hg-day h3 { margin: 0 0 14px; font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; color: var(--day); }
+.hg-day li { border-top: 1px solid var(--line); }
+.hg-stop { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: baseline; column-gap: 10px; padding: 14px 0; color: var(--text); }
+.hg-stop b { font-size: 16px; font-weight: 700; color: var(--day); }
+.hg-stop strong { font-size: 16px; font-weight: 500; line-height: 1.35; }
+.hg-stop:hover { color: var(--text); }
+.hg-stop:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+.hg-lodging { margin: 0; padding: 14px 0 0 42px; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.45; color: var(--text-soft); }
+.hg-lodging a { display: flex; align-items: center; min-height: 44px; font-size: 16px; font-weight: 500; color: var(--text); }
+.hg-lodging a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
 /* ── 사진 넘김 ──────────────────────────────────────────── */
 .hg-photo-nav {
   display: inline-flex; align-items: center; border-radius: var(--radius-pill); background: var(--bg); color: var(--text);
@@ -148,11 +207,12 @@
 }
 
 /* ── Status, Skeleton ───────────────────────────────────── */
-.hg-status { padding: 48px 0; max-width: 480px; }
-.hg-status h2 { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--accent-text); }
+.hg-notice { margin: 0; padding: 18px 24px; background: var(--bg-elevated); line-height: 1.5; }
+.hg-status { padding: 48px 0; max-width: 640px; }
+.hg-status h2 { margin: 0; font-size: 30px; font-weight: 700; line-height: 1.2; letter-spacing: -0.03em; color: var(--accent-text); }
 .hg-status.hg-status-error h2 { color: var(--error); }
-.hg-status p { margin: 8px 0 0; color: var(--text-soft); }
-.hg-status-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.hg-status p { margin: 16px 0 0; font-size: 18px; text-wrap: pretty; }
+.hg-status-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 32px; }
 .hg-skeleton { background: var(--bg-elevated); animation: hg-pulse 1.4s ease-in-out infinite alternate; }
 @keyframes hg-pulse { from { opacity: 1; } to { opacity: .5; } }
 

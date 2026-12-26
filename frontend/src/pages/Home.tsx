@@ -7,12 +7,7 @@ import { ButtonLink } from '../components/Button'
 import { ArrowLeftIcon, ArrowRightIcon } from '../components/Icons'
 import Status from '../components/Status'
 import { useRegions } from '../hooks/useRegions'
-
-/**
- * 첫 화면 사진을 빌려 오는 지역. 안동은 V2 마이그레이션이 가장 먼저 넣어 어느 환경에서나 1번이다.
- * 사용권을 확인한 사진이 정해지면 이 값과 아래 `heroImage`만 바꾸면 된다.
- */
-const HERO_REGION_ID = 1
+import { heroPhotoOf } from '../lib/heroPhoto'
 
 /**
  * S1 홈 — 지역 카탈로그(ADR-019).
@@ -28,7 +23,7 @@ function Home() {
   const { regions, loading, error } = useRegions()
   const trackRef = useRef<HTMLDivElement>(null)
   const [heroFailed, setHeroFailed] = useState(false)
-  const heroImage = regions?.find((r) => r.regionId === HERO_REGION_ID)?.firstImage
+  const heroImage = heroPhotoOf(regions)
 
   function scrollBy(dir: 1 | -1) {
     const el = trackRef.current
@@ -38,7 +33,7 @@ function Home() {
   }
 
   return (
-    <div className="screen-in">
+    <div className="screen-in @container">
       <section className="hg-band flex flex-col md:flex-row">
         <div className="hg-gutter-left flex min-w-0 flex-1 flex-col items-start justify-between gap-14 pt-12 pr-6 pb-16">
           <h1 className="hg-display">{t('home.heroCopy')}</h1>

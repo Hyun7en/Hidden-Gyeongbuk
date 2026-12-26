@@ -58,7 +58,7 @@
     "title": "Plan a course",
     "subtitle": "Tell us where you start and what you're after — we build the route from real collected place data.",
     "startingFrom": "Starting hub",
-    "hubsError": "Couldn't load hubs — is the backend running? ({{error}})",
+    "hubsError": "Couldn't load the starting hubs. Check your connection and refresh the page.",
     "loadingHubs": "Loading hubs…",
     "gettingThereFallback": "Getting there: check the nearest KTX/SRT station or intercity bus terminal for this hub.",
     "pace": "Travel intensity",
@@ -66,7 +66,7 @@
     "submit": "Get recommendations",
     "tripDates": "Travel dates",
     "regions": "Regions to visit",
-    "regionsError": "Couldn't load counties — is the backend running? ({{error}})",
+    "regionsError": "Couldn't load the regions. Check your connection and refresh the page.",
     "singleSelect": "(single select)",
     "multiSelect": "(multiple)",
     "minOne": "(multiple, at least one)",
@@ -77,9 +77,11 @@
   },
   "recommendResults": {
     "title": "Recommended courses",
-    "error": "Couldn't load recommendations — is the backend running? ({{error}})",
+    "error": "We couldn't load your courses",
+    "errorDesc": "Check your connection and try again. Your conditions are still here.",
+    "retry": "Try again",
     "empty": "No courses matched yet — {{hub}} may not have enough collected place data for this combination.",
-    "missingParams": "This link is missing the trip conditions. Please start from the recommendation form.",
+    "missingParams": "This link has no trip conditions",
     "pastTrip": "These dates have already passed — this is probably an old shared link. The course is still shown as it was planned.",
     "courseFacts": "{{places}} · {{regions}} · {{distance}}km",
     "coursePlaces_one": "{{count}} place",
@@ -89,8 +91,9 @@
     "pickOne": "Pick a course on the left to see the day-by-day plan.",
     "searching": "Building your courses",
     "searchingSub": "Matching your conditions against collected places",
+    "missingParamsDesc": "Start from the course form to get recommendations.",
     "emptyTitle": "No course fits these conditions",
-    "emptyDesc": "Try adding regions, widening the dates, or removing an interest. This isn't an error — there just aren't enough collected places inside the range you picked.",
+    "emptyDesc": "Try adding regions, widening the dates, or removing an interest. There aren't enough places inside the range you picked.",
     "resetConditions": "Change conditions",
     "directions": "Open in maps",
     "constraintPlaces_one": "about {{count}} place",
@@ -99,7 +102,7 @@
   },
   "courseDetail": {
     "day": "Day {{day}}",
-    "lodging": "Lodging: {{title}}"
+    "lodging": "Lodging"
   },
   "options": {
     "difficultyDesc": {

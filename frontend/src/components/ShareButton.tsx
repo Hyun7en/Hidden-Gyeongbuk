@@ -205,7 +205,7 @@ function ShareButton({ title, description, imageUrl, className }: ShareContext &
 
   return (
     <div ref={wrapperRef} className={className ?? 'absolute right-3 top-3 z-20 rounded-pill bg-bg'}>
-      <Button ref={buttonRef} size="mobile" outline expanded={open} onClick={() => setOpen((v) => !v)}>
+      <Button ref={buttonRef} outline expanded={open} onClick={() => setOpen((v) => !v)}>
         {t('common.share')}
       </Button>
 

@@ -6,6 +6,7 @@ import com.hiddengyeongbuk.backend.ingest.client.dto.AreaBasedSyncItem;
 import com.hiddengyeongbuk.backend.ingest.client.dto.DetailCommonItem;
 import com.hiddengyeongbuk.backend.ingest.client.dto.DetailImageItem;
 import com.hiddengyeongbuk.backend.ingest.client.dto.DetailIntroItem;
+import com.hiddengyeongbuk.backend.support.ExternalApiHttp;
 import com.hiddengyeongbuk.backend.support.Retry;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -15,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
@@ -37,10 +37,7 @@ public class TourApiClient {
     private final TourApiProperties properties;
 
     public TourApiClient(RestClient.Builder builder, ObjectMapper objectMapper, TourApiProperties properties) {
-        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(5_000);
-        requestFactory.setReadTimeout(15_000);
-        this.restClient = builder.requestFactory(requestFactory).build();
+        this.restClient = ExternalApiHttp.restClient(builder, 15_000);
         this.objectMapper = objectMapper;
         this.properties = properties;
     }
@@ -161,22 +158,15 @@ public class TourApiClient {
             root = objectMapper.readTree(body);
         } catch (Exception e) {
             throw new IllegalStateException(
-                    "TourAPI 응답이 JSON이 아님. 원문(앞 500자): " + abbreviate(body), e);
+                    "TourAPI 응답이 JSON이 아님. 원문(앞 500자): " + ExternalApiHttp.abbreviate(body, 500), e);
         }
 
         String resultCode = TourApiResponseParser.resultCode(root);
         if (!"0000".equals(resultCode)) {
             String resultMsg = root.path("response").path("header").path("resultMsg").asText("");
-            throw new TourApiException(resultCode, resultMsg, abbreviate(body));
+            throw new TourApiException(resultCode, resultMsg, ExternalApiHttp.abbreviate(body, 500));
         }
         return TourApiResponseParser.extractItems(root, itemType, objectMapper);
-    }
-
-    private static String abbreviate(String body) {
-        if (body == null) {
-            return "null";
-        }
-        return body.length() > 500 ? body.substring(0, 500) : body;
     }
 
     private String get(String serviceName, String path, Map<String, String> params) {

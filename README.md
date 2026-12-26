@@ -69,8 +69,11 @@ cd frontend && npm run dev          # :5173, /api를 8080으로 프록시
 ```bash
 cd backend && ./gradlew test
 cd frontend && npx playwright install chromium   # 처음 한 번
-npm run e2e                         # 추천·둘러보기 흐름. 백엔드와 지도 키 없이 돈다
+npm run e2e                         # 핵심 기능 화면 테스트. 백엔드와 지도 키 없이 돈다
 ```
+
+리눅스에서 `libgbm`, `libxkbcommon` 같은 시스템 라이브러리가 없어 브라우저가 뜨지 않으면
+`npx playwright install --with-deps chromium`으로 설치한다(관리자 권한 필요).
 
 ### 4. 배포 실행 (단일 인스턴스가 API + 정적 번들을 함께 서빙)
 

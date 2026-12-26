@@ -22,10 +22,10 @@ titles:
     reason: "proper_name"
 ```
 
-## `title-backup-en-before-localize.tsv`
+## 작업 전 백업
 
-제목 localization을 돌리기 전 영문 제목 스냅샷(`place_id`\t`title`). 되돌리기는 기능이 아니라
-운영 절차다 — 결과가 나쁘면 이 파일로 복구한다. 돌리기 전에 다시 받으려면:
+제목 localization을 돌리기 전에 지금 영문 제목을 받아 둔다(`place_id`\t`title`). 되돌리기는 기능이 아니라
+운영 절차다 — 결과가 나쁘면 이 파일로 복구한다. 받은 파일은 커밋하지 않는다.
 
 ```bash
 set -a && source .env && set +a && docker exec -e MYSQL_PWD="$DB_PASSWORD" \

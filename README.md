@@ -68,6 +68,7 @@ cd frontend && npm run dev          # :5173, /api를 8080으로 프록시
 
 ```bash
 cd backend && ./gradlew test
+./gradlew integrationTest           # backend/에서. 임시 MySQL을 Docker로 띄운다. 로컬 DB는 쓰지 않는다
 cd frontend && npx playwright install chromium   # 처음 한 번
 npm run e2e                         # 핵심 기능 화면 테스트. 백엔드와 지도 키 없이 돈다
 ```

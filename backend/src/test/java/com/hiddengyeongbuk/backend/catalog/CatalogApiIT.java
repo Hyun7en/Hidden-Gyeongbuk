@@ -2,6 +2,7 @@ package com.hiddengyeongbuk.backend.catalog;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.hiddengyeongbuk.backend.MySqlContainerConfig;
 import com.hiddengyeongbuk.backend.catalog.course.dto.CourseListResponse;
 import com.hiddengyeongbuk.backend.catalog.course.dto.CourseRecommendRequest;
 import com.hiddengyeongbuk.backend.catalog.dto.ApiErrorResponse;
@@ -31,13 +32,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.context.ActiveProfiles;
 
 /**
- * 실제 MySQL(docker compose up -d mysql)이 필요한 조회·추천 API 통합 테스트. 슬라이스 테스트가
+ * 임시 MySQL({@link MySqlContainerConfig})을 띄우는 조회·추천 API 통합 테스트. 슬라이스 테스트가
  * 레포지토리를 mock으로 대체하는 것과 달리, 여기서는 HTTP → 컨트롤러 → 서비스 → JPA → DB
  * 전체 경로가 맞물려 도는지 본다(캐싱 AOP·전역 예외 핸들러 등록처럼 슬라이스로는 못 잡는 배선).
  *
@@ -48,6 +51,8 @@ import org.springframework.http.ResponseEntity;
  * <p>실행: {@code ./gradlew integrationTest --tests "*CatalogApiIT"}
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Import(MySqlContainerConfig.class)
+@ActiveProfiles("local")
 class CatalogApiIT {
 
     @LocalServerPort

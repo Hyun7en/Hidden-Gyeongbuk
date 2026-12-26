@@ -11,13 +11,12 @@ type Props = {
   children: ReactNode
   /** 테두리만 있는 버튼. 채운 버튼은 화면에서 가장 중요한 일 하나에 쓴다. */
   outline?: boolean
-  size?: 'mobile' | 'desktop'
   disabled?: boolean
   className?: string
 }
 
-function classOf({ size = 'desktop', outline, className }: Omit<Props, 'children'>) {
-  return `hg-cta hg-btn-${size} ${outline ? 'hg-btn-outline' : ''} ${className ?? ''}`
+function classOf({ outline, className }: Omit<Props, 'children'>) {
+  return `hg-cta hg-btn-desktop ${outline ? 'hg-btn-outline' : ''} ${className ?? ''}`
 }
 
 export function Button({

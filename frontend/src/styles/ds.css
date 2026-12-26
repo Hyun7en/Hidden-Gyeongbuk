@@ -37,7 +37,6 @@
 .hg-cta:active:not(:disabled) { background: var(--accent-pressed); border-color: var(--accent-pressed); }
 .hg-cta:disabled { opacity: .45; cursor: not-allowed; }
 .hg-cta.hg-btn-desktop { min-height: var(--h-control-lg); padding: 0 26px; font-size: 17px; }
-.hg-cta.hg-btn-mobile { min-height: var(--h-control-md); padding: 0 20px; font-size: 16px; }
 .hg-cta.hg-btn-outline { background: transparent; color: var(--accent-text); }
 .hg-cta.hg-btn-outline:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 /* 아주 좁은 화면에서는 긴 버튼 글자를 두 줄로 접는다. */

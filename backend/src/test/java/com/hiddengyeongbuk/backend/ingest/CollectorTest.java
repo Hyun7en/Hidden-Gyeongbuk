@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.eq;
 
 import com.hiddengyeongbuk.backend.domain.region.Region;
 import com.hiddengyeongbuk.backend.domain.region.RegionRepository;
+import com.hiddengyeongbuk.backend.domain.sync.SyncPhase;
 import com.hiddengyeongbuk.backend.ingest.client.TourApiClient;
 import com.hiddengyeongbuk.backend.ingest.client.dto.AreaBasedSyncItem;
 import com.hiddengyeongbuk.backend.domain.place.PlaceType;
@@ -17,8 +18,11 @@ import com.hiddengyeongbuk.backend.ingest.client.dto.DetailIntroItem;
 import com.hiddengyeongbuk.backend.support.LanguageRegistry;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.BDDMockito;
+import org.mockito.InOrder;
 import org.mockito.Mockito;
 
 /**
@@ -254,5 +258,112 @@ class CollectorTest {
         collectWithExtras(false, true, false, PlaceType.EV);
 
         BDDMockito.then(stagingWriter).should().applyEventPeriod(STAGING_ID, null, null);
+    }
+
+    // ── 자동 수집의 처리 순서 ─────────────────────────────────────────────────
+    // 하루 호출 한도에 걸리면 뒤에 있는 항목이 상세를 못 받는다. 날짜가 지나면 쓸모없는 축제가
+    // 먼저 받아야 한다.
+
+    private static final String FESTIVAL = "15";
+    private static final String PLACE = "12";
+
+    private static AreaBasedSyncItem item(String contentId, String typeId) {
+        return new AreaBasedSyncItem(
+                contentId, typeId, contentId, "addr", "128.5", "36.5", null, null, "1", "20260922111143", null, null, null);
+    }
+
+    /** 지역 둘(앞 170, 뒤 770)을 순서대로 도는 상황. 모든 항목이 새로 바뀌었다. */
+    private void givenTwoRegions() {
+        BDDMockito.given(regionRepository.findByActiveTrue()).willReturn(List.of(region("170"), region("770")));
+        BDDMockito.given(languages.serviceNameOf(LANG)).willReturn(SERVICE);
+        BDDMockito.given(contentTypes.isCollectable(eq(LANG), anyString())).willReturn(true);
+        BDDMockito.given(contentTypes.isFestival(LANG, FESTIVAL)).willReturn(true);
+        BDDMockito.given(stagingWriter.upsert(anyString(), anyString(), anyString(), any(AreaBasedSyncItem.class)))
+                .willReturn(new StagingWriter.UpsertResult(STAGING_ID, true, false, true, true, 12));
+    }
+
+    private static Region region(String signguCd) {
+        return Region.builder().ldongRegnCd("47").ldongSignguCd(signguCd).build();
+    }
+
+    private BDDMockito.BDDMyOngoingStubbing<List<AreaBasedSyncItem>> givenPage(String signguCd, int pageNo) {
+        return BDDMockito.given(tourApiClient.fetchAreaBasedSyncList(
+                eq(SERVICE), eq("47"), eq(signguCd), eq(pageNo), anyInt()));
+    }
+
+    /** 상세를 부른 순서. */
+    private List<String> detailOrder() {
+        ArgumentCaptor<String> ids = ArgumentCaptor.forClass(String.class);
+        BDDMockito.then(tourApiClient).should(Mockito.atLeast(0)).fetchDetailCommon(eq(SERVICE), ids.capture());
+        return ids.getAllValues();
+    }
+
+    @Test
+    void 뒤쪽_지역의_축제가_앞쪽_지역의_일반_장소보다_먼저_상세를_받는다() {
+        givenTwoRegions();
+        givenPage("170", 1).willReturn(List.of(item("a1", PLACE), item("a2", FESTIVAL), item("a3", PLACE)));
+        givenPage("770", 1).willReturn(List.of(item("b1", PLACE), item("b2", FESTIVAL), item("b3", FESTIVAL)));
+
+        Collector.Result r = collector.collectLanguage(LANG);
+
+        // 축제끼리, 나머지끼리의 순서는 목록 그대로다.
+        assertThat(detailOrder()).containsExactly("a2", "b2", "b3", "a1", "a3", "b1");
+        assertThat(r.upserted()).isEqualTo(6);
+        // 순서가 섞여도 항목은 자기 지역으로 저장된다.
+        BDDMockito.then(stagingWriter).should().upsert(LANG, "47", "770", item("b2", FESTIVAL));
+        BDDMockito.then(stagingWriter).should().upsert(LANG, "47", "170", item("a1", PLACE));
+        // 목록 호출은 지역마다 한 번 그대로다.
+        BDDMockito.then(tourApiClient)
+                .should(Mockito.times(2))
+                .fetchAreaBasedSyncList(anyString(), anyString(), anyString(), anyInt(), anyInt());
+    }
+
+    @Test
+    void 목록을_받다가_실패해도_그때까지_받은_항목은_처리하고_실패를_기록한다() {
+        givenTwoRegions();
+        List<AreaBasedSyncItem> fullPage =
+                IntStream.range(0, 100).mapToObj(i -> item("a" + i, i == 99 ? FESTIVAL : PLACE)).toList();
+        givenPage("170", 1).willReturn(fullPage);
+        givenPage("170", 2).willThrow(new IllegalStateException("22 요청 제한 초과"));
+
+        Collector.Result r = collector.collectLanguage(LANG);
+
+        assertThat(r.upserted()).isEqualTo(100);
+        assertThat(detailOrder()).hasSize(100).startsWith("a99", "a0");
+        BDDMockito.then(syncLogger)
+                .should()
+                .record(SyncPhase.COLLECT, LANG, "전체 지역", 100, r.breakdown(), "22 요청 제한 초과");
+    }
+
+    @Test
+    void 항목_하나가_실패해도_나머지를_계속_처리한다() {
+        givenTwoRegions();
+        givenPage("170", 1).willReturn(List.of(item("a1", FESTIVAL), item("a2", PLACE)));
+        givenPage("770", 1).willReturn(List.of(item("b1", PLACE)));
+        BDDMockito.given(stagingWriter.upsert(LANG, "47", "170", item("a1", FESTIVAL)))
+                .willThrow(new IllegalStateException("적재 실패"));
+
+        Collector.Result r = collector.collectLanguage(LANG);
+
+        assertThat(r.failed()).isEqualTo(1);
+        assertThat(detailOrder()).containsExactly("a2", "b1");
+    }
+
+    @Test
+    void 단일_지역_수집은_목록_순서대로_한_쪽씩_받아_처리한다() {
+        givenTwoRegions();
+        BDDMockito.given(regionRepository.findById(1L)).willReturn(Optional.of(region("170")));
+        List<AreaBasedSyncItem> fullPage = IntStream.range(0, 100).mapToObj(i -> item("a" + i, PLACE)).toList();
+        givenPage("170", 1).willReturn(fullPage);
+        givenPage("170", 2).willReturn(List.of(item("a100", FESTIVAL)));
+
+        collector.collectRegion(LANG, 1L, Integer.MAX_VALUE);
+
+        assertThat(detailOrder()).hasSize(101).startsWith("a0").endsWith("a99", "a100");
+        InOrder order = Mockito.inOrder(tourApiClient);
+        order.verify(tourApiClient).fetchAreaBasedSyncList(SERVICE, "47", "170", 1, 100);
+        order.verify(tourApiClient).fetchDetailCommon(SERVICE, "a99");
+        order.verify(tourApiClient).fetchAreaBasedSyncList(SERVICE, "47", "170", 2, 100);
+        order.verify(tourApiClient).fetchDetailCommon(SERVICE, "a100");
     }
 }

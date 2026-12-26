@@ -28,9 +28,11 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
-      # 실제 DB·외부 API가 필요한 *IT는 test에서 제외된다(build.gradle).
       - name: Test
         run: ./gradlew test
+      # 임시 MySQL을 Docker로 띄운다(MySqlContainerConfig). 러너에 Docker가 들어 있다.
+      - name: Integration test
+        run: ./gradlew integrationTest
 
   frontend:
     runs-on: ubuntu-latest

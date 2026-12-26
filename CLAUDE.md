@@ -139,8 +139,8 @@ npm run build
 
 ## 배포·보안 invariant
 
-- **운영 배포는 반드시 `SPRING_PROFILES_ACTIVE=prod`.** `/internal/*`은 `@Profile("local")` 빈으로만
-  둔다(ADR-031).
+- **프로필을 지정하지 않으면 운영 설정(`prod`)으로 뜬다. 기본값을 `local`로 되돌리지 않는다.** 로컬은
+  `bootRun`이 `local`을 지정한다. `/internal/*`은 `@Profile("local")` 빈으로만 둔다(ADR-031).
 - 아래 셋은 로컬에서 드러나지 않는다. **되돌리지 말 것**(근거·절차는 설계 문서의 `deployment.md`).
   1. 이미지 URL은 **수집 단계에서 https로 정규화**한다(ADR-032).
   2. 웹폰트는 **`index.html`의 `<link>`**로 받는다(`index.css`의 `@import`는 프로덕션 번들에서 사라진다).

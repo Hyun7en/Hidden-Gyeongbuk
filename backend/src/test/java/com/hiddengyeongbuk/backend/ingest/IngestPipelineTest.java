@@ -297,4 +297,53 @@ class IngestPipelineTest {
         assertThat(festival.getStartDate()).isEqualTo(LocalDate.of(2027, 1, 22));
         assertThat(festival.getEndDate()).isEqualTo(LocalDate.of(2027, 1, 24));
     }
+
+    @Test
+    void 같은_장소에_영문이_하나_더_들어와도_장소와_원래_공식_영문이_남는다() {
+        givenTwoPlacesOneWithEnglish();
+        Long placeId = row("en", "e1").getResolvedPlaceId();
+
+        givenList(
+                EN,
+                item("e1", "76", "Hahoe Village (하회마을)", "1", BEFORE),
+                item("e2", "76", "Hahoe Folk Village (하회마을)", "1", AFTER));
+        runDailySync();
+
+        assertThat(row("en", "e1").getResolutionStatus()).isEqualTo(ResolutionStatus.MATCHED);
+        assertThat(row("en", "e2").getResolutionStatus()).isEqualTo(ResolutionStatus.QUARANTINED);
+        assertThat(row("en", "e2").getResolvedPlaceId()).isNull();
+        PlaceTranslation english = translations.findByPlaceIdAndLang(placeId, "en").orElseThrow();
+        assertThat(english.getSource()).isEqualTo(TranslationSource.OFFICIAL);
+        assertThat(english.getTitle()).isEqualTo("Hahoe Village (하회마을)");
+        assertThat(places.count()).isEqualTo(2);
+        assertThat(translations.count()).isEqualTo(3);
+
+        // 원래 영문이 나중에 바뀌어 다시 판정돼도 그 행이 자리를 지킨다.
+        givenList(
+                EN,
+                item("e1", "76", "Hahoe Village, Andong (하회마을)", "1", AFTER),
+                item("e2", "76", "Hahoe Folk Village (하회마을)", "1", "20261227000000"));
+        runDailySync();
+
+        assertThat(row("en", "e2").getResolutionStatus()).isEqualTo(ResolutionStatus.QUARANTINED);
+        assertThat(translations.findByPlaceIdAndLang(placeId, "en").orElseThrow().getTitle())
+                .isEqualTo("Hahoe Village, Andong (하회마을)");
+    }
+
+    @Test
+    void 처음부터_영문_둘이_겹쳐_들어오면_둘_다_보류하고_국문_장소는_만든다() {
+        givenList(KO, item("k1", "12", "하회마을", "1", BEFORE));
+        givenList(
+                EN,
+                item("e1", "76", "Hahoe Village (하회마을)", "1", BEFORE),
+                item("e2", "76", "Hahoe Folk Village (하회마을)", "1", BEFORE));
+        runDailySync();
+
+        assertThat(row("en", "e1").getResolutionStatus()).isEqualTo(ResolutionStatus.QUARANTINED);
+        assertThat(row("en", "e2").getResolutionStatus()).isEqualTo(ResolutionStatus.QUARANTINED);
+        Long placeId = row("ko", "k1").getResolvedPlaceId();
+        assertThat(places.findById(placeId)).isPresent();
+        assertThat(translations.findByPlaceIdAndLang(placeId, "ko")).isPresent();
+        assertThat(translations.findByPlaceIdAndLang(placeId, "en")).isEmpty();
+    }
 }

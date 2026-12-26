@@ -107,4 +107,54 @@ class IdentityGrouperTest {
 
         assertThat(g.quarantined()).containsEntry(en, "좌표 없음");
     }
+
+    private static StagingPlace linked(StagingPlace row, Long placeId) {
+        row.setResolvedPlaceId(placeId);
+        return row;
+    }
+
+    @Test
+    void 같은_언어가_겹치면_이미_그_장소에_병합된_행만_남기고_새_행을_보류한다() {
+        StagingPlace ko = linked(row(LanguageRegistry.BASE, "하회마을", 0), 1L);
+        StagingPlace merged = linked(row("en", "Hahoe Village (하회마을)", 0), 1L);
+        // 다른 장소에 병합돼 있던 행도 이 장소에는 새로 들어온 행이다.
+        StagingPlace added = linked(row("en", "Hahoe Folk Village (하회마을)", 0), 2L);
+
+        // 넘기는 순서가 달라도(Resolver와 Merger가 다르다) 같은 행이 남아야 한다.
+        for (List<StagingPlace> rows : List.of(List.of(ko, merged, added), List.of(added, merged, ko))) {
+            IdentityGrouper.Grouping g = grouper.group(rows);
+
+            assertThat(g.groups()).containsExactly(List.of(ko, merged));
+            assertThat(g.quarantined()).containsOnlyKeys(added);
+            assertThat(g.quarantined().get(added)).startsWith("같은 언어 중복");
+            assertThat(g.duplicated()).containsExactly(added);
+        }
+    }
+
+    @Test
+    void 국문이_아직_병합되지_않았어도_장소를_가진_행이_하나면_그_행을_남긴다() {
+        StagingPlace ko = row(LanguageRegistry.BASE, "하회마을", 0);
+        StagingPlace merged = linked(row("en", "Hahoe Village (하회마을)", 0), 1L);
+        StagingPlace added = row("en", "Hahoe Folk Village (하회마을)", 0);
+
+        IdentityGrouper.Grouping g = grouper.group(List.of(ko, added, merged));
+
+        assertThat(g.groups()).containsExactly(List.of(ko, merged));
+        assertThat(g.duplicated()).containsExactly(added);
+    }
+
+    @Test
+    void 겹친_행이_모두_새_행이거나_모두_병합돼_있으면_그_언어만_전부_보류한다() {
+        for (Long placeId : new Long[] {null, 1L}) {
+            StagingPlace ko = linked(row(LanguageRegistry.BASE, "하회마을", 0), 1L);
+            StagingPlace ja = row("ja", "河回村(하회마을)", 0);
+            StagingPlace en1 = linked(row("en", "Hahoe Village (하회마을)", 0), placeId);
+            StagingPlace en2 = linked(row("en", "Hahoe Folk Village (하회마을)", 0), placeId);
+
+            IdentityGrouper.Grouping g = grouper.group(List.of(ko, en1, ja, en2));
+
+            assertThat(g.groups()).containsExactly(List.of(ko, ja));
+            assertThat(g.duplicated()).containsExactlyInAnyOrder(en1, en2);
+        }
+    }
 }

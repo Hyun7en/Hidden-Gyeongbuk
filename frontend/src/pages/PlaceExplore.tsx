@@ -133,15 +133,14 @@ function PlaceExplore() {
         />
       </div>
 
-      {/* 지역 경유로 들어왔으면 그 지역을 보여주고 해제할 수 있게 한다 */}
+      {/* 지역 경유로 들어왔으면 해제할 수 있게 한다. 어느 지역인지는 제목에 있다 */}
       {regionId !== undefined && (
         <button
           type="button"
           onClick={clearRegion}
-          aria-label={regionName && `${regionName}, ${t('placeExplore.clearRegion')}`}
           className="hg-tag mt-6 border-accent font-semibold text-accent-text"
         >
-          {regionName ?? t('placeExplore.clearRegion')}
+          {t('placeExplore.clearRegion')}
           <CloseIcon />
         </button>
       )}

@@ -10,7 +10,8 @@
 :where(a, button, input, select, summary):focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 
 /* ── 제목 ───────────────────────────────────────────────── */
-.hg-display, .hg-page-title, .hg-section-title { margin: 0; font-weight: 700; color: var(--accent-text); word-break: keep-all; }
+/* 띄어쓰기 없는 긴 국문 이름이 많다. 한 줄에 안 들어갈 때만 단어 안에서 줄을 바꾼다. */
+.hg-display, .hg-page-title, .hg-section-title { margin: 0; font-weight: 700; color: var(--accent-text); word-break: keep-all; overflow-wrap: anywhere; }
 .hg-display { font-size: clamp(44px, 5.8vw, 84px); line-height: .98; letter-spacing: -0.045em; white-space: pre-line; }
 .hg-display:lang(ko) { line-height: 1.08; letter-spacing: -0.06em; }
 .hg-page-title { font-size: clamp(40px, 5vw, 72px); line-height: 1; letter-spacing: -0.045em; }

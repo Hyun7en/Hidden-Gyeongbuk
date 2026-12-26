@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Button } from '../components/Button'
+import { ChevronDownIcon } from '../components/Icons'
 import Tag from '../components/Tag'
 
 const EMAIL = import.meta.env.VITE_CONTACT_EMAIL ?? 'hidden.gyeongbuk@gmail.com'
@@ -53,18 +55,14 @@ function Contact() {
 
       {/* 메일 앱이 없는 기기에서는 mailto가 아무 반응이 없다 — 주소와 복사 버튼을 한 상자에 둔다 */}
       <div className="flex flex-wrap items-center gap-3">
-        <a href={mailto} className="hg-cta hg-btn-desktop inline-flex items-center justify-center">
+        <a href={mailto} className="hg-cta hg-btn-desktop">
           {t('contact.send')}
         </a>
         <div className="flex flex-wrap items-center gap-2.5 border border-line bg-bg-elevated px-4 py-2.5">
           <span className="text-[13px]">{EMAIL}</span>
-          <button
-            type="button"
-            onClick={copyEmail}
-            className="border border-line bg-bg-elevated px-3 py-1.5 text-[11px] text-text-soft transition-colors hover:border-accent"
-          >
+          <Button size="mobile" outline onClick={copyEmail}>
             {t('contact.copy')}
-          </button>
+          </Button>
           {copied && <span className="text-[11px] text-accent-text">{t('contact.copied')}</span>}
         </div>
       </div>
@@ -77,12 +75,7 @@ function Contact() {
           <details key={i} className="group border-t border-line">
             <summary className="flex cursor-pointer list-none items-center justify-between py-4 text-sm marker:hidden hover:text-accent-text">
               {t(`contact.q${i}`)}
-              <span aria-hidden="true" className="text-xs text-text-soft group-open:hidden">
-                ▸
-              </span>
-              <span aria-hidden="true" className="hidden text-xs text-text-soft group-open:inline">
-                ▾
-              </span>
+              <ChevronDownIcon className="text-text-soft group-open:rotate-180" />
             </summary>
             <p className="pb-4 text-[13px] leading-[1.7] text-text-soft">{t(`contact.a${i}`)}</p>
           </details>

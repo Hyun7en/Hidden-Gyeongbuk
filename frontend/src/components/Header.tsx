@@ -1,5 +1,7 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import Container from './Container'
+import { ThemeIcon } from './Icons'
 import Logo from './Logo'
 import { useLanguage, type Lang } from '../context/LanguageContext'
 import { useTheme } from '../context/ThemeContext'
@@ -12,6 +14,9 @@ const LANGUAGES: { code: Lang; label: string }[] = [
   { code: 'en', label: 'English' },
 ]
 
+// 색면(`band`)으로 시작하는 화면. 헤더도 같은 바탕을 깔아 색면과 이어지게 한다.
+const BAND_SCREENS = ['/']
+
 /**
  * 전 화면 공통 헤더 — 로고 + 언어 선택기 + 다크모드 토글.
  *
@@ -23,12 +28,13 @@ function Header() {
   const { t } = useTranslation()
   const { lang, setLang } = useLanguage()
   const { theme, toggle } = useTheme()
+  const onBand = BAND_SCREENS.includes(useLocation().pathname)
 
   return (
-    <header className="hg-header">
-      <div className="hg-bar mx-auto max-w-[var(--container-lg)]">
+    <header className={`hg-header ${onBand ? 'hg-band' : ''}`}>
+      <Container className="hg-bar">
         <Link to="/" className="hg-brand" aria-label="Hidden Gyeongbuk">
-          <Logo />
+          <Logo on={onBand ? 'band' : 'bg'} />
         </Link>
         <div className="hg-actions">
           <select
@@ -45,15 +51,15 @@ function Header() {
           </select>
           <button
             type="button"
-            className="hg-theme-toggle"
+            className="hg-icon-btn"
             aria-label={theme === 'dark' ? t('common.a11yToLight') : t('common.a11yToDark')}
             aria-pressed={theme === 'dark'}
             onClick={toggle}
           >
-            ◐
+            <ThemeIcon />
           </button>
         </div>
-      </div>
+      </Container>
     </header>
   )
 }

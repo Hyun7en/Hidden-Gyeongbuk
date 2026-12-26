@@ -1,62 +1,45 @@
-import { useState } from 'react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CloseIcon, SearchIcon } from './Icons'
 
 /** 디자인 시스템 `SearchInput`(`hg-field`). 정의는 `styles/ds.css`. */
 function SearchInput({
   value,
   placeholder,
-  size = 'md',
-  shape = 'pill',
-  disabled,
   onChange,
-  onSubmit,
   className,
 }: {
   value: string
   placeholder?: string
-  size?: 'sm' | 'md' | 'lg'
-  shape?: 'pill' | 'box'
-  disabled?: boolean
   onChange: (value: string) => void
-  onSubmit?: (value: string) => void
   className?: string
 }) {
   const { t } = useTranslation()
-  const [focused, setFocused] = useState(false)
-  const cls = [
-    'hg-field',
-    `hg-field-${shape}`,
-    `hg-field-${size}`,
-    focused ? 'hg-field-focused' : '',
-    disabled ? 'hg-field-disabled' : '',
-    className ?? '',
-  ]
-    .filter(Boolean)
-    .join(' ')
+  const inputRef = useRef<HTMLInputElement>(null)
 
   return (
-    <div className={cls}>
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
-        <circle cx="7" cy="7" r="5" />
-        <path d="M11 11l4 4" strokeLinecap="round" />
-      </svg>
+    <div className={`hg-field ${className ?? ''}`}>
+      <SearchIcon />
       <input
+        ref={inputRef}
         type="search"
         value={value}
         placeholder={placeholder}
-        disabled={disabled}
+        aria-label={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && onSubmit) onSubmit(value)
-        }}
       />
-      {value && !disabled && (
-        <button type="button" className="hg-field-clear" aria-label={t('common.a11yClear')} onClick={() => onChange('')}>
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-            <path d="M3 3l8 8M11 3l-8 8" />
-          </svg>
+      {value && (
+        <button
+          type="button"
+          className="hg-icon-btn"
+          aria-label={t('common.a11yClear')}
+          onClick={() => {
+            onChange('')
+            // 지우면 이 버튼이 사라진다. 초점을 입력칸에 돌려놓지 않으면 키보드 사용자가 자리를 잃는다.
+            inputRef.current?.focus()
+          }}
+        >
+          <CloseIcon />
         </button>
       )}
     </div>

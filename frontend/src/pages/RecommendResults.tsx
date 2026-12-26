@@ -6,6 +6,8 @@ import type { CourseConstraints, CourseResponse } from '../api/types'
 import Container from '../components/Container'
 import CourseItinerary from '../components/CourseItinerary'
 import { ButtonLink } from '../components/Button'
+import { ChevronDownIcon } from '../components/Icons'
+import Status from '../components/Status'
 import { useHubs } from '../hooks/useHubs'
 import { useLanguage } from '../context/LanguageContext'
 import { formatDateRange, isPastTrip, tripLengthLabel } from '../lib/tripDates'
@@ -88,7 +90,7 @@ function RecommendResults() {
         <h1 className="font-[family-name:var(--font-serif-heading)] text-[26px] font-semibold">
           {t('recommendResults.title')}
         </h1>
-        <p className="mt-4 text-sm text-text-soft">{t('recommendResults.missingParams')}</p>
+        <Status title={t('recommendResults.missingParams')} />
       </Shell>
     )
   }
@@ -169,9 +171,7 @@ function RecommendResults() {
                       <span className="block text-sm font-semibold">{routeLabel(course)}</span>
                       <span className="mt-0.5 block text-[11px] text-text-soft">{metaOf(t, course)}</span>
                     </span>
-                    <span aria-hidden="true" className="text-xs text-text-soft">
-                      {open ? '▾' : '▸'}
-                    </span>
+                    <ChevronDownIcon className={open ? 'rotate-180' : ''} />
                   </button>
                   {open ? (
                     <div className="border-t border-line px-3.5 pb-4 pt-3">
@@ -231,13 +231,9 @@ function Loading() {
 function EmptyPanel({ search }: { search: string }) {
   const { t } = useTranslation()
   return (
-    <div className="mt-10 flex flex-col items-center gap-3 border border-dashed border-line px-6 py-14 text-center">
-      <p className="text-base font-semibold">{t('recommendResults.emptyTitle')}</p>
-      <p className="max-w-[420px] text-[13px] leading-relaxed text-text-soft">{t('recommendResults.emptyDesc')}</p>
-      <div className="mt-1.5">
-        <ButtonLink to={`/recommend${search}`}>{t('recommendResults.resetConditions')}</ButtonLink>
-      </div>
-    </div>
+    <Status title={t('recommendResults.emptyTitle')} description={t('recommendResults.emptyDesc')}>
+      <ButtonLink to={`/recommend${search}`}>{t('recommendResults.resetConditions')}</ButtonLink>
+    </Status>
   )
 }
 
@@ -246,7 +242,7 @@ function ErrorPanel({ code, message, search }: { code: string; message: string; 
   if (code === 'NO_COURSE_FOUND') {
     return <EmptyPanel search={search} />
   }
-  return <p className="mt-10 text-sm text-text-soft">{t('recommendResults.error', { error: message })}</p>
+  return <Status error title={t('recommendResults.error', { error: message })} />
 }
 
 /** 코스를 알아보게 하는 이름 — 앞쪽 장소 셋을 잇는다. */

@@ -46,9 +46,9 @@ function CourseItinerary({
 
   return (
     <div>
-      <div className={`relative ${compact ? 'h-[180px]' : 'h-[340px]'} border border-line bg-bg-elevated`}>
+      <div className={`relative ${compact ? 'h-[180px]' : 'h-[340px]'}`}>
         <ShareButton title={title ?? t('recommendResults.title')} description={factsOf(course)} />
-        <KakaoMap className="h-full w-full" markers={routeMarkers} drawRoute />
+        <KakaoMap className="hg-sleeve hg-sleeve-map h-full w-full" markers={routeMarkers} drawRoute />
       </div>
 
       <div className={compact ? 'mt-3' : 'mt-5'}>
@@ -61,13 +61,13 @@ function CourseItinerary({
             <p className={`font-semibold ${compact ? 'text-xs' : 'text-[13px]'}`}>
               {t('courseDetail.day', { day: day.day })}
             </p>
-            <p className={`mt-1.5 flex flex-wrap items-center gap-2 ${compact ? 'text-xs' : 'text-[13px]'}`}>
+            <p className={`flex flex-wrap items-center gap-x-2 ${compact ? 'text-xs' : 'text-[13px]'}`}>
               {day.places.map((place, index) => (
                 <Fragment key={place.placeId}>
                   {index > 0 ? <span className="text-text-soft">·</span> : null}
                   <Link
                     to={`/places/${place.placeId}`}
-                    className="border-b border-transparent text-accent-text transition-colors hover:border-accent"
+                    className="inline-flex min-h-11 items-center text-accent-text underline-offset-4 hover:underline"
                   >
                     {place.title}
                   </Link>

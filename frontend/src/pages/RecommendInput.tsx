@@ -4,10 +4,11 @@ import { useTranslation } from 'react-i18next'
 import Tag from '../components/Tag'
 import { Button } from '../components/Button'
 import DateRangeCalendar from '../components/DateRangeCalendar'
+import { ArrowRightIcon } from '../components/Icons'
 import { useHubs } from '../hooks/useHubs'
 import { useRegions } from '../hooks/useRegions'
 import { useLanguage } from '../context/LanguageContext'
-import { parseIsoDate, tripLengthLabel } from '../lib/tripDates'
+import { tripLengthLabel } from '../lib/tripDates'
 import { DIFFICULTY_DESC_KEY, type Difficulty, type Interest } from '../types/course'
 import { useMetaOptions } from '../hooks/useMetaOptions'
 
@@ -63,7 +64,6 @@ function RecommendInput() {
   })
   const [startDate, setStartDate] = useState<string | null>(null)
   const [endDate, setEndDate] = useState<string | null>(null)
-  const [calendarOpen, setCalendarOpen] = useState(false)
   // 지역 상세(S2)의 "이 지역 코스 추천받기"가 지역을 미리 채워 보낸다(ADR-019 결과 ④).
   const [regionIds, setRegionIds] = useState<number[]>(() => {
     const raw = searchParams.get('regions')
@@ -100,11 +100,6 @@ function RecommendInput() {
   }
 
   const selectedHubAccess = HUB_ACCESS[hubs.find((h) => h.hubId === hubId)?.code ?? '']
-  const dateFormat = new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric' })
-  const labelOf = (iso: string | null) => {
-    const parsed = parseIsoDate(iso)
-    return parsed ? dateFormat.format(parsed) : t('recommendInput.pickDate')
-  }
 
   return (
     // 폼은 본문 컨테이너(1180px)가 아니라 프로토타입과 같은 480px 단일 컬럼이다.
@@ -175,30 +170,14 @@ function RecommendInput() {
         </Field>
 
         <Field label={t('recommendInput.tripDates')} hint={t('recommendInput.requiredMark')}>
-          {/*
-            캘린더를 항상 펼쳐 두지 않는다 — 480px 폼에서 화면을 통째로 차지해 나머지 선택이
-            스크롤 아래로 밀린다. 두 칸이 현재 값을 보여주고, 누르면 그때 펼친다(프로토타입 동일).
-          */}
-          <div className="flex items-center gap-2.5">
-            <DateSlot label={t('recommendInput.startDate')} value={labelOf(startDate)} onClick={() => setCalendarOpen((v) => !v)} />
-            <span aria-hidden="true" className="text-[13px] text-text-soft">
-              →
-            </span>
-            <DateSlot label={t('recommendInput.endDate')} value={labelOf(endDate)} onClick={() => setCalendarOpen((v) => !v)} />
-          </div>
-          {calendarOpen ? (
-            <div className="mt-2.5">
-              <DateRangeCalendar
-                start={startDate}
-                end={endDate}
-                onChange={(nextStart, nextEnd) => {
-                  setStartDate(nextStart)
-                  setEndDate(nextEnd)
-                  if (nextEnd) setCalendarOpen(false)
-                }}
-              />
-            </div>
-          ) : null}
+          <DateRangeCalendar
+            start={startDate}
+            end={endDate}
+            onChange={(nextStart, nextEnd) => {
+              setStartDate(nextStart)
+              setEndDate(nextEnd)
+            }}
+          />
           {startDate && endDate ? (
             <p className="mt-2 inline-block border border-dashed border-line px-3 py-1 text-[11px] text-text-soft">
               {tripLengthLabel(t, startDate, endDate)}
@@ -226,6 +205,7 @@ function RecommendInput() {
       <div className="mt-2 text-center">
         <Button disabled={!canSubmit} onClick={handleSubmit}>
           {t('recommendInput.submit')}
+          <ArrowRightIcon />
         </Button>
       </div>
     </div>
@@ -241,19 +221,6 @@ function Field({ label, hint, children }: { label: string; hint: string; childre
       </p>
       {children}
     </div>
-  )
-}
-
-function DateSlot({ label, value, onClick }: { label: string; value: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex flex-1 flex-col gap-0.5 border border-line bg-bg-elevated px-3.5 py-2.5 text-left transition-colors hover:border-accent"
-    >
-      <span className="text-[10px] text-text-soft">{label}</span>
-      <span className="text-[13px]">{value}</span>
-    </button>
   )
 }
 

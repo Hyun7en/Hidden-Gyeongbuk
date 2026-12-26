@@ -4,6 +4,8 @@ import Container from '../components/Container'
 import Card from '../components/Card'
 import CardSkeleton from '../components/CardSkeleton'
 import { ButtonLink } from '../components/Button'
+import { ArrowLeftIcon, ArrowRightIcon } from '../components/Icons'
+import Status from '../components/Status'
 import { useRegions } from '../hooks/useRegions'
 
 /**
@@ -46,39 +48,34 @@ function Home() {
       </section>
 
       <Container className="py-8 pb-14">
-        <h2 className="px-2 pb-4 text-lg font-semibold">
+        <h2 className="pb-4 text-lg font-semibold">
           {t('home.allRegions')}
           {regions && <span className="ml-2 text-sm font-normal text-text-soft">({regions.length})</span>}
         </h2>
 
         {error ? (
-          <p className="px-2 text-sm text-text-soft">{t('home.regionsError')}</p>
+          <Status error title={t('home.regionsError')} />
         ) : (
           <div className="flex items-center gap-3 md:gap-4">
             <button
               type="button"
               aria-label={t('common.a11yPrev')}
               onClick={() => scrollBy(-1)}
-              className="hidden h-10 w-10 flex-none items-center justify-center rounded-full bg-[var(--glass-bg-strong)] text-[17px] text-text transition-colors hover:bg-[var(--glass-bg)] md:flex"
+              className="hg-icon-btn max-md:hidden"
             >
-              &lsaquo;
+              <ArrowLeftIcon />
             </button>
 
-            <div ref={trackRef} className="hg-hscroll flex flex-1 gap-4 overflow-x-auto md:gap-[18px]">
+            <div ref={trackRef} className="hg-hscroll flex flex-1 gap-5 overflow-x-auto">
               {loading
                 ? Array.from({ length: 5 }).map((_, i) => (
-                    <div key={i} className="w-[220px] flex-none">
-                      <CardSkeleton />
+                    <div key={i} className="w-[272px] flex-none">
+                      <CardSkeleton variant="region" />
                     </div>
                   ))
                 : regions?.map((r) => (
-                    <div key={r.regionId} className="flex-none">
-                      <Card
-                        to={`/regions/${r.regionId}`}
-                        title={r.name}
-                        subtitle={t('home.regionSub')}
-                        imageUrl={r.firstImage}
-                      />
+                    <div key={r.regionId} className="w-[272px] flex-none">
+                      <Card variant="region" to={`/regions/${r.regionId}`} title={r.name} imageUrl={r.firstImage} />
                     </div>
                   ))}
             </div>
@@ -87,9 +84,9 @@ function Home() {
               type="button"
               aria-label={t('common.a11yNext')}
               onClick={() => scrollBy(1)}
-              className="hidden h-10 w-10 flex-none items-center justify-center rounded-full bg-[var(--glass-bg-strong)] text-[17px] text-text transition-colors hover:bg-[var(--glass-bg)] md:flex"
+              className="hg-icon-btn max-md:hidden"
             >
-              &rsaquo;
+              <ArrowRightIcon />
             </button>
           </div>
         )}

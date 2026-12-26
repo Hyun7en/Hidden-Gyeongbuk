@@ -57,11 +57,6 @@ public class MergeWriter {
     public record Written(boolean placeCreated, int translations, boolean quarantined) {}
 
     /**
-     * 같은 장소로 판정된 staging 그룹을 place 1건 + 언어별 place_translation 행으로 병합한다.
-     *
-     * @param group 첫 원소가 대표(앵커). 기준 언어가 있으면 그것이 앵커다
-     */
-    /**
      * 화면에 낼 수 있는 형태로 정리한 연락처. <b>소스가 이 칸에 전화번호만 넣지 않는다</b> —
      * 영문 축제는 "• 1330 Travel Hotline: +82-2-1330&lt;br&gt;(Korean, English, Japanese,
      * Chinese)" 같은 안내문을 넣는다(2026-08-19 실측 8건, 111~113자).
@@ -114,6 +109,11 @@ public class MergeWriter {
         return trimmed.regionMatches(true, 0, "http://", 0, 7) ? "https://" + trimmed.substring(7) : trimmed;
     }
 
+    /**
+     * 같은 장소로 판정된 staging 그룹을 place 1건 + 언어별 place_translation 행으로 병합한다.
+     *
+     * @param group 첫 원소가 대표(앵커). 기준 언어가 있으면 그것이 앵커다
+     */
     @Transactional
     public Written write(List<StagingPlace> group) {
         StagingPlace anchor = group.get(0);

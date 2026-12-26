@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link, matchPath, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Container from './Container'
 import { ThemeIcon } from './Icons'
@@ -15,7 +15,7 @@ const LANGUAGES: { code: Lang; label: string }[] = [
 ]
 
 // 색면(`band`)으로 시작하는 화면. 헤더도 같은 바탕을 깔아 색면과 이어지게 한다.
-const BAND_SCREENS = ['/']
+const BAND_SCREENS = ['/', '/regions/:regionId']
 
 /**
  * 전 화면 공통 헤더 — 로고 + 언어 선택기 + 다크모드 토글.
@@ -28,7 +28,8 @@ function Header() {
   const { t } = useTranslation()
   const { lang, setLang } = useLanguage()
   const { theme, toggle } = useTheme()
-  const onBand = BAND_SCREENS.includes(useLocation().pathname)
+  const { pathname } = useLocation()
+  const onBand = BAND_SCREENS.some((path) => matchPath(path, pathname))
 
   return (
     <header className={`hg-header ${onBand ? 'hg-band' : ''}`}>

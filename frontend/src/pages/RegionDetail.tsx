@@ -28,6 +28,7 @@ function RegionDetail() {
   const [region, setRegion] = useState<RegionDetailResponse | null>(null)
   const [places, setPlaces] = useState<PlaceSummaryResponse[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [photoFailed, setPhotoFailed] = useState(false)
 
   useEffect(() => {
     if (!regionId) return
@@ -35,6 +36,7 @@ function RegionDetail() {
     setRegion(null)
     setPlaces(null)
     setError(null)
+    setPhotoFailed(false)
     fetchRegion(Number(regionId), lang)
       .then((r) => !cancelled && setRegion(r))
       .catch((e: Error) => !cancelled && setError(e.message))
@@ -55,47 +57,51 @@ function RegionDetail() {
   }
 
   const hubName = hubs.find((h) => h.hubId === region?.hubId)?.name
+  const photo = photoFailed ? undefined : region?.images[0]
 
   return (
-    <Container className="screen-in py-9 pb-14">
-      {/* 사진과 소개를 좌우로 나눈다 — 사진을 전체폭으로 깔면 소개 글이 접힌 화면 아래로 밀린다 */}
-      <div className="flex flex-col items-start gap-9 md:flex-row">
-        <div
-          className="hg-sleeve hg-sleeve-right h-[200px] w-full flex-none bg-cover bg-center md:h-[300px] md:w-[420px]"
-          style={region?.images?.[0] ? { backgroundImage: `url(${region.images[0]})` } : undefined}
-        />
-        <div className="min-w-0 flex-1 md:pt-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-[family-name:var(--font-serif-heading)] text-2xl font-semibold md:text-[30px]">
-              {region ? region.name : <span className="hg-skeleton inline-block h-7 w-32 align-middle" />}
-            </h1>
-            {hubName && (
-              <span className="rounded-[var(--radius-pill)] border border-line bg-[var(--glass-bg)] px-3 py-1 text-[11px] tracking-[0.08em] text-accent-text">
-                {t('region.hubBadge', { hub: hubName })}
-              </span>
-            )}
+    <div className="screen-in">
+      <section className="hg-band">
+        {/* 사진이 없는 지역은 자리도 두지 않는다 — 빈 칸이 첫 화면을 다 차지한다. */}
+        {region === null ? (
+          <div className="hg-sleeve hg-sleeve-wide hg-skeleton h-[clamp(300px,42vw,600px)]" />
+        ) : photo ? (
+          <div className="hg-sleeve hg-sleeve-wide h-[clamp(300px,42vw,600px)]">
+            <img src={photo} alt="" className="h-full w-full object-cover" onError={() => setPhotoFailed(true)} />
           </div>
+        ) : null}
 
-          {/* 소개 글 — 없으면 섹션째 숨긴다(화면 설계서 S2 엣지 케이스) */}
-          {region?.description && (
-            <p className="mt-4 max-w-[520px] text-sm leading-[1.8] text-text-soft md:text-[15px]">
-              {region.description}
-            </p>
-          )}
-
-          <div className="mt-5">
+        <Container className="flex flex-col gap-8 pt-11 pb-16 md:flex-row md:items-end md:gap-18 md:pb-18">
+          <div className="min-w-0 md:flex-1">
+            {hubName && <p className="font-medium">{t('region.hubBadge', { hub: hubName })}</p>}
+            <h1 className="hg-page-title mt-2.5">
+              {region ? region.name : <span className="hg-skeleton inline-block w-48">&nbsp;</span>}
+            </h1>
+          </div>
+          <div className="min-w-0 md:flex-1">
+            {/* 소개 글 — 없으면 그 자리를 숨긴다(화면 설계서 S2 엣지 케이스) */}
+            {region?.description && <p className="mb-7 text-lg/[1.6] text-pretty text-text">{region.description}</p>}
             {/* 이 지역이 미리 선택된 채로 추천 입력에 들어간다(ADR-019 결과 ④).
                 파라미터 이름은 결과 화면(S4)과 같은 `regions`여야 한다 — 어긋나면 조용히 무시된다. */}
-            <ButtonLink to={`/recommend?regions=${regionId}`}>{t('region.cta')}</ButtonLink>
+            <ButtonLink to={`/recommend?regions=${regionId}`}>
+              {t('region.cta')}
+              <ArrowRightIcon />
+            </ButtonLink>
           </div>
-        </div>
-      </div>
+        </Container>
+      </section>
 
       {/* 대표 관광지 — 0개면 미리보기·더보기를 함께 숨긴다 */}
       {places === null || places.length > 0 ? (
-        <section className="mt-10">
-          <h2 className="mb-4 text-lg font-semibold">{t('region.highlights')}</h2>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-6">
+        <Container className="pt-16 pb-16 md:pt-20 md:pb-26">
+          <div className="flex flex-wrap items-center justify-between gap-5">
+            <h2 className="hg-section-title">{t('region.highlights')}</h2>
+            <ButtonLink to={`/places?regionId=${regionId}`} outline>
+              {t('region.more')}
+            </ButtonLink>
+          </div>
+          {/* 칸이 넓어 카드의 고정 높이로는 사진이 띠처럼 눌린다. 이 목록만 4:3으로 둔다. */}
+          <div className="mt-9 grid grid-cols-2 gap-x-5 gap-y-11 md:grid-cols-3 [&_.hg-img]:aspect-[4/3] [&_.hg-img]:h-auto">
             {places === null
               ? Array.from({ length: PREVIEW_SIZE }).map((_, i) => <CardSkeleton key={i} />)
               : places.map((p) => (
@@ -108,15 +114,9 @@ function RegionDetail() {
                   />
                 ))}
           </div>
-          <div className="mt-5 text-center">
-            <ButtonLink to={`/places?regionId=${regionId}`} outline>
-              {t('region.more')}
-              <ArrowRightIcon />
-            </ButtonLink>
-          </div>
-        </section>
+        </Container>
       ) : null}
-    </Container>
+    </div>
   )
 }
 

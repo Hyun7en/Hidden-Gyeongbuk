@@ -167,4 +167,28 @@ class ResolverTest {
                         eq(SyncPhase.RESOLVE), isNull(), anyString(), any(), eq(SyncStatus.FAIL), anyInt(), isNull(),
                         eq("DB 오류"));
     }
+
+    @Test
+    void 같은_언어가_겹쳐_보류되는_행은_이미_MATCHED여도_보류로_바꾼다() {
+        // 판정까지만 끝나고 병합되지 않은 행이다. MATCHED로 두면 다음 병합이 이 행을 쓴다.
+        StagingPlace matchedKo = staging("ko", "1", 1, 36.5, 128.6);
+        matchedKo.setResolutionStatus(ResolutionStatus.MATCHED);
+        StagingPlace matchedEn = staging("en", "8", 1, 36.5, 128.6);
+        matchedEn.setTitle("Hahoe Village (안동 하회마을)");
+        matchedEn.setResolutionStatus(ResolutionStatus.MATCHED);
+        BDDMockito.given(repository.findByResolutionStatus(ResolutionStatus.MATCHED))
+                .willReturn(List.of(matchedKo, matchedEn));
+        StagingPlace addedEn = staging("en", "9", 1, 36.5, 128.6);
+        addedEn.setTitle("Andong Hahoe Village (안동 하회마을)");
+        givenPending(addedEn);
+
+        Resolver.Result result = resolver.resolve();
+
+        assertThat(matchedKo.getResolutionStatus()).isEqualTo(ResolutionStatus.MATCHED);
+        assertThat(matchedEn.getResolutionStatus()).isEqualTo(ResolutionStatus.QUARANTINED);
+        assertThat(matchedEn.getQuarantineReason()).startsWith("같은 언어 중복");
+        assertThat(addedEn.getResolutionStatus()).isEqualTo(ResolutionStatus.QUARANTINED);
+        assertThat(result).isEqualTo(new Resolver.Result(0, 2, 0, 0));
+        BDDMockito.then(repository).should().saveAll(List.of(addedEn, matchedEn));
+    }
 }

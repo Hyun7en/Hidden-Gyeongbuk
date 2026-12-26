@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
  * 111~113자) 컬럼이 VARCHAR(50)이라 적재가 실패하고 있었다 — 영문 수집의 failed=8이 이것이었다.
  * V6에서 폭을 255로 넓혔고, 화면에 그대로 나가는 place.tel은 여기서 태그를 걷어낸다.
  */
-class MergeWriterTelTest {
+class StagingValuesTest {
 
     @Test
     void 실측_원문은_연락처_두_개다() {
@@ -19,7 +19,7 @@ class MergeWriterTelTest {
         String raw = "• 1330 Travel Hotline: +82-2-1330 <br>(Korean, English, Japanese, Chinese)"
                 + " <br> • For more info: +82-54-674-3053";
 
-        assertThat(MergeWriter.displayableTel(raw))
+        assertThat(StagingValues.displayableTel(raw))
                 .isEqualTo("• 1330 Travel Hotline: +82-2-1330\n(Korean, English, Japanese, Chinese)\n"
                         + "• For more info: +82-54-674-3053");
     }
@@ -27,14 +27,14 @@ class MergeWriterTelTest {
     @Test
     void br은_줄바꿈으로_남긴다() {
         // 소스가 "여기서 끊어라"를 알려준 자리다. 공백으로 이으면 103자 한 줄이 된다.
-        assertThat(MergeWriter.displayableTel("054-000-0000<BR>안내")).isEqualTo("054-000-0000\n안내");
-        assertThat(MergeWriter.displayableTel("054-000-0000<br />안내")).isEqualTo("054-000-0000\n안내");
-        assertThat(MergeWriter.displayableTel("054-000-0000 <br> 안내")).isEqualTo("054-000-0000\n안내");
+        assertThat(StagingValues.displayableTel("054-000-0000<BR>안내")).isEqualTo("054-000-0000\n안내");
+        assertThat(StagingValues.displayableTel("054-000-0000<br />안내")).isEqualTo("054-000-0000\n안내");
+        assertThat(StagingValues.displayableTel("054-000-0000 <br> 안내")).isEqualTo("054-000-0000\n안내");
     }
 
     @Test
     void 일반_전화번호는_그대로_둔다() {
-        assertThat(MergeWriter.displayableTel("054-840-6394")).isEqualTo("054-840-6394");
+        assertThat(StagingValues.displayableTel("054-840-6394")).isEqualTo("054-840-6394");
     }
 
     @Test
@@ -43,7 +43,7 @@ class MergeWriterTelTest {
         // 태그만 걷어내고 나머지는 원문 순서를 지킨다.
         String raw = "축제사무국 054-000-0000<br>관광안내 1330";
 
-        assertThat(MergeWriter.displayableTel(raw)).isEqualTo("축제사무국 054-000-0000\n관광안내 1330");
+        assertThat(StagingValues.displayableTel(raw)).isEqualTo("축제사무국 054-000-0000\n관광안내 1330");
     }
 
     @Test
@@ -52,16 +52,16 @@ class MergeWriterTelTest {
         String raw = "• 1330 Travel Hotline: +82-2-1330 <br>(Korean, English, Japanese, Chinese)"
                 + " <br> • For more info: +82-54-674-3053";
 
-        String cleaned = MergeWriter.displayableTel(raw);
+        String cleaned = StagingValues.displayableTel(raw);
         assertThat(cleaned.length()).isGreaterThan(50);
         assertThat(cleaned).contains("+82-54-674-3053");
     }
 
     @Test
     void 태그만_있으면_null이다() {
-        assertThat(MergeWriter.displayableTel("<br>")).isNull();
-        assertThat(MergeWriter.displayableTel("   ")).isNull();
-        assertThat(MergeWriter.displayableTel(null)).isNull();
+        assertThat(StagingValues.displayableTel("<br>")).isNull();
+        assertThat(StagingValues.displayableTel("   ")).isNull();
+        assertThat(StagingValues.displayableTel(null)).isNull();
     }
 
     // ── 이미지 URL 스킴 ────────────────────────────────────────────────────────
@@ -71,31 +71,31 @@ class MergeWriterTelTest {
 
     @Test
     void http_이미지는_https로_올린다() {
-        assertThat(MergeWriter.httpsImageUrl("http://tong.visitkorea.or.kr/cms/resource/48/2993048_image2_1.jpg"))
+        assertThat(StagingValues.httpsImageUrl("http://tong.visitkorea.or.kr/cms/resource/48/2993048_image2_1.jpg"))
                 .isEqualTo("https://tong.visitkorea.or.kr/cms/resource/48/2993048_image2_1.jpg");
     }
 
     @Test
     void 이미_https면_건드리지_않는다() {
         String url = "https://tong.visitkorea.or.kr/cms/resource/76/3516376_image2_1.jpg";
-        assertThat(MergeWriter.httpsImageUrl(url)).isEqualTo(url);
+        assertThat(StagingValues.httpsImageUrl(url)).isEqualTo(url);
     }
 
     @Test
     void 스킴_대소문자를_가리지_않는다() {
-        assertThat(MergeWriter.httpsImageUrl("HTTP://example.com/a.jpg")).isEqualTo("https://example.com/a.jpg");
+        assertThat(StagingValues.httpsImageUrl("HTTP://example.com/a.jpg")).isEqualTo("https://example.com/a.jpg");
     }
 
     @Test
     void 빈_값은_null이다() {
         // 이미지 없음은 정상 상태다(실측 134건). 빈 문자열을 그대로 두면 화면이 "있다"로 오해한다.
-        assertThat(MergeWriter.httpsImageUrl(null)).isNull();
-        assertThat(MergeWriter.httpsImageUrl("   ")).isNull();
+        assertThat(StagingValues.httpsImageUrl(null)).isNull();
+        assertThat(StagingValues.httpsImageUrl("   ")).isNull();
     }
 
     @Test
     void http로_시작하지_않는_값은_그대로_둔다() {
         // 프로토콜 상대 경로나 예상 밖의 값을 임의로 고치지 않는다 — 우리가 모르는 형식이다.
-        assertThat(MergeWriter.httpsImageUrl("//cdn.example.com/a.jpg")).isEqualTo("//cdn.example.com/a.jpg");
+        assertThat(StagingValues.httpsImageUrl("//cdn.example.com/a.jpg")).isEqualTo("//cdn.example.com/a.jpg");
     }
 }

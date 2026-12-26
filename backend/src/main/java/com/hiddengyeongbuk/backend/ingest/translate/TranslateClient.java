@@ -2,6 +2,7 @@ package com.hiddengyeongbuk.backend.ingest.translate;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hiddengyeongbuk.backend.support.ExternalApiHttp;
 import com.hiddengyeongbuk.backend.support.Retry;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -9,7 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
@@ -40,10 +40,7 @@ class TranslateClient {
     private final TranslateProperties properties;
 
     TranslateClient(RestClient.Builder builder, ObjectMapper objectMapper, TranslateProperties properties) {
-        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(5_000);
-        requestFactory.setReadTimeout(10_000);
-        this.restClient = builder.requestFactory(requestFactory).build();
+        this.restClient = ExternalApiHttp.restClient(builder, 10_000);
         this.objectMapper = objectMapper;
         this.properties = properties;
     }
@@ -130,24 +127,17 @@ class TranslateClient {
         try {
             root = objectMapper.readTree(responseBody);
         } catch (Exception e) {
-            throw new TranslateException("Google Translate 응답이 JSON이 아님. 원문(앞 300자): " + abbreviate(responseBody), e);
+            throw new TranslateException("Google Translate 응답이 JSON이 아님. 원문(앞 300자): " + ExternalApiHttp.abbreviate(responseBody, 300), e);
         }
         JsonNode translations = root.path("data").path("translations");
         if (!translations.isArray() || translations.size() != expectedCount) {
             throw new TranslateException(
-                    "Google Translate 응답에서 번역 결과를 찾지 못함. 원문(앞 300자): " + abbreviate(responseBody), null);
+                    "Google Translate 응답에서 번역 결과를 찾지 못함. 원문(앞 300자): " + ExternalApiHttp.abbreviate(responseBody, 300), null);
         }
         List<String> result = new ArrayList<>(expectedCount);
         for (JsonNode translation : translations) {
             result.add(translation.path("translatedText").asText());
         }
         return result;
-    }
-
-    private static String abbreviate(String body) {
-        if (body == null) {
-            return "null";
-        }
-        return body.length() > 300 ? body.substring(0, 300) : body;
     }
 }

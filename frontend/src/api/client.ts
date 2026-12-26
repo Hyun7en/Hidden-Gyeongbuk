@@ -102,20 +102,6 @@ export function recommendCourses(body: CourseRecommendRequest, lang = 'en'): Pro
   })
 }
 
-/** 공유 링크로 들어온 사용자를 위한 무상태 재계산(GET /api/courses) — POST와 같은 결과를 준다. */
-export function fetchCourses(params: CourseRecommendRequest, lang = 'en'): Promise<CourseListResponse> {
-  const query = new URLSearchParams({
-    hubId: String(params.hubId),
-    startDate: params.startDate,
-    endDate: params.endDate,
-    difficulty: params.difficulty,
-    lang,
-  })
-  if (params.regionIds && params.regionIds.length > 0) query.set('regionIds', params.regionIds.join(','))
-  if (params.interests.length > 0) query.set('interests', params.interests.join(','))
-  return request(`/api/courses?${query.toString()}`)
-}
-
 export function searchPlaces(
   // tag·category는 폐기됐다 — 분류축이 placeType 하나로 합쳐졌다(ADR-024).
   params: { regionId?: number; placeType?: string; keyword?: string; page?: number; size?: number },

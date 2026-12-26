@@ -39,6 +39,7 @@
     "clearRegion": "All regions",
     "placeType": "Place type",
     "loadMore": "Show more",
+    "loadMoreError": "Couldn't load more places. Please try again.",
     "shownCount_one": "{{shown}} of {{count}} place",
     "shownCount_other": "{{shown}} of {{count}} places"
   },

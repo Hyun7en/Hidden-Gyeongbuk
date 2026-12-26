@@ -26,7 +26,7 @@
 | [004](ADR-004-haversine-difficulty.md) | 거리·난이도 = Haversine + 등급화 | Accepted |
 | [005](ADR-005-in-memory-cache.md) | 캐시 = 인메모리 → Redis(확장) | Accepted |
 | [006](ADR-006-gemini-flash.md) | LLM = Gemini Flash | **Superseded → 013** |
-| [007](ADR-007-response-time-sla.md) | 응답시간 SLA = 캐싱 후 실측 | **Proposed** (미해결) |
+| [007](ADR-007-response-time-sla.md) | 응답시간 SLA = 캐싱 후 실측 | Accepted (목표: 로컬 p95 500ms 이하) |
 | [008](ADR-008-bigdata-reference-only.md) | 관광 빅데이터 = MVP 참고용 | Accepted |
 | [009](ADR-009-anonymous-mvp.md) | 인증 = MVP 미적용(익명) | Accepted |
 | [010](ADR-010-kakao-map-deeplink.md) | 지도 = Kakao 표시 + 외부 딥링크 | Accepted |

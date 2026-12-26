@@ -4,7 +4,9 @@ import com.hiddengyeongbuk.backend.domain.place.ResolutionStatus;
 import com.hiddengyeongbuk.backend.domain.place.StagingPlace;
 import com.hiddengyeongbuk.backend.domain.place.StagingPlaceRepository;
 import com.hiddengyeongbuk.backend.domain.sync.SyncPhase;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -61,6 +63,11 @@ public class Resolver {
         return !contentTypes.isCollectable(staging.getLang(), staging.getSourceTypeId());
     }
 
+    private static boolean isPending(StagingPlace staging) {
+        return staging.getResolutionStatus() == ResolutionStatus.PENDING;
+    }
+
+    /** 이번에 판정한 PENDING 행만 센다 — 비교 대상으로만 쓴 MATCHED 행은 넣지 않는다. */
     public record Result(int matched, int quarantined, int excluded, int groups) {
 
         /** quarantined는 실패가 아니라 정상 판정 결과라 내역에 넣는다 — failMessage가 아니다. */
@@ -73,9 +80,14 @@ public class Resolver {
     /**
      * PENDING 행을 전부 판정한다.
      *
-     * <p>PENDING만 보는 것은 의도적이다. 원본이 바뀐 행은 Collector가 PENDING으로 되돌리므로
+     * <p>상태를 바꾸는 것은 PENDING 행뿐이다. 원본이 바뀐 행은 Collector가 PENDING으로 되돌리므로
      * 여기 들어오고, 안 바뀐 행은 이전 판정을 유지해 이미 병합된 장소를 다시 건드리지 않는다.
      * 매칭 로직을 고쳐서 전면 재판정을 하려면 상태를 일괄 PENDING으로 되돌리면 된다.
+     *
+     * <p><b>비교 대상에는 이미 MATCHED인 행도 넣는다.</b> 바뀐 행끼리만 비교하면, 영문만 바뀌고
+     * 짝인 국문은 그대로일 때 짝이 비교 대상에 없어 "이름 불일치"로 보류되고, 이어서
+     * StalePlaceSweeper가 멀쩡한 공식 번역을 지운다. Merger도 MATCHED 전체로 다시 묶으므로
+     * 두 단계가 보는 짝이 이렇게 해야 같아진다.
      */
     @Transactional
     public Result resolve() {
@@ -96,25 +108,34 @@ public class Resolver {
         });
         List<StagingPlace> resolvable = pending.stream().filter(excludable.negate()).toList();
 
-        IdentityGrouper.Grouping grouping = grouper.group(resolvable);
+        List<StagingPlace> candidates = new ArrayList<>(resolvable);
+        candidates.addAll(stagingPlaceRepository.findByResolutionStatus(ResolutionStatus.MATCHED));
+        IdentityGrouper.Grouping grouping = grouper.group(candidates);
 
         int matched = 0;
+        int groups = 0;
         for (List<StagingPlace> group : grouping.groups()) {
-            for (StagingPlace member : group) {
+            List<StagingPlace> judged = group.stream().filter(Resolver::isPending).toList();
+            for (StagingPlace member : judged) {
                 member.setResolutionStatus(ResolutionStatus.MATCHED);
                 member.setQuarantineReason(null);
-                matched++;
+            }
+            matched += judged.size();
+            groups += judged.isEmpty() ? 0 : 1;
+        }
+        int quarantined = 0;
+        for (Map.Entry<StagingPlace, String> entry : grouping.quarantined().entrySet()) {
+            StagingPlace staging = entry.getKey();
+            if (isPending(staging)) {
+                staging.setResolutionStatus(ResolutionStatus.QUARANTINED);
+                staging.setQuarantineReason(entry.getValue());
+                quarantined++;
             }
         }
-        grouping.quarantined().forEach((staging, reason) -> {
-            staging.setResolutionStatus(ResolutionStatus.QUARANTINED);
-            staging.setQuarantineReason(reason);
-        });
 
         stagingPlaceRepository.saveAll(pending);
 
-        Result result =
-                new Result(matched, grouping.quarantined().size(), excluded.size(), grouping.groups().size());
+        Result result = new Result(matched, quarantined, excluded.size(), groups);
         log.info(
                 "Resolve 완료: matched={}, quarantined={}, excluded={}, groups={}",
                 result.matched(),

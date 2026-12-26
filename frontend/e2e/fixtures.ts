@@ -1,6 +1,7 @@
 import { test as base, expect, type Page } from '@playwright/test'
 import type {
   CourseListResponse,
+  CourseRecommendRequest,
   HubResponse,
   MetaOptionsResponse,
   PlaceDetailResponse,
@@ -38,6 +39,7 @@ const PLACES = [
 
 export const ADDRESS_KO = '경상북도 안동시 풍천면 전서로 186'
 export const TOTAL_PLACES = 25
+const FESTIVAL = { startDate: '2027-09-24', endDate: '2027-10-03' }
 
 function summary(lang: Lang, id: number): PlaceSummaryResponse {
   const p = PLACES[(id - 1) % PLACES.length]
@@ -105,11 +107,11 @@ function detail(lang: Lang, id: number): PlaceDetailResponse {
     images: ['/photo.svg'],
     resolvedLang: lang,
     translationSource: 'OFFICIAL',
-    festival: s.placeType === 'EV' ? { startDate: '2027-09-24', endDate: '2027-10-03' } : null,
+    festival: s.placeType === 'EV' ? FESTIVAL : null,
   }
 }
 
-function courses(lang: Lang): CourseListResponse {
+function courses(lang: Lang, trip: CourseRecommendRequest): CourseListResponse {
   const place = (id: number, order: number) => ({ order, ...summary(lang, id) })
   // 서버가 준 순서가 곧 추천 순서다. 거리가 짧은 코스를 뒤에 두어 화면이 다시 정렬하면 드러나게 한다.
   return {
@@ -134,10 +136,11 @@ function courses(lang: Lang): CourseListResponse {
     })),
     constraints: { placeCount: 4, maxDistanceKm: 200, lodgingCount: 1 },
     resolvedLang: lang,
+    festivalDuringTrip: trip.startDate <= FESTIVAL.endDate && trip.endDate >= FESTIVAL.startDate,
   }
 }
 
-function respond(url: URL): unknown {
+function respond(url: URL, body: unknown): unknown {
   const lang = (url.searchParams.get('lang') ?? 'ko') as Lang
   const path = url.pathname
   if (path === '/api/hubs') return hubs(lang)
@@ -147,7 +150,7 @@ function respond(url: URL): unknown {
   }
   if (path === '/api/meta/options') return options(lang)
   if (path === '/api/meta/languages') return { languages: [], default: 'ko' }
-  if (path === '/api/courses/recommend') return courses(lang)
+  if (path === '/api/courses/recommend') return courses(lang, body as CourseRecommendRequest)
   if (path === '/api/places/nearby') return [3, 4].map((id) => ({ place: summary(lang, id), distanceKm: id / 2 }))
   if (path === '/api/places') {
     const q = url.searchParams
@@ -186,7 +189,7 @@ export const test = base.extend<{ page: Page }>({
     )
     await page.route('**/photo.svg', (route) => route.fulfill({ contentType: 'image/svg+xml', body: PHOTO }))
     await page.route('**/api/**', (route) => {
-      const json = respond(new URL(route.request().url()))
+      const json = respond(new URL(route.request().url()), route.request().postDataJSON())
       return json === undefined ? route.fulfill({ status: 404, json: {} }) : route.fulfill({ json })
     })
     await run(page)

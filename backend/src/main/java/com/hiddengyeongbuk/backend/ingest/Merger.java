@@ -1,10 +1,12 @@
 package com.hiddengyeongbuk.backend.ingest;
 
+import com.hiddengyeongbuk.backend.domain.place.PlaceRepository;
 import com.hiddengyeongbuk.backend.domain.place.ResolutionStatus;
 import com.hiddengyeongbuk.backend.domain.place.StagingPlace;
 import com.hiddengyeongbuk.backend.domain.place.StagingPlaceRepository;
 import com.hiddengyeongbuk.backend.domain.sync.SyncPhase;
 import com.hiddengyeongbuk.backend.support.PlaceDataChangedEvent;
+import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,6 +28,7 @@ public class Merger {
     private static final Logger log = LoggerFactory.getLogger(Merger.class);
 
     private final StagingPlaceRepository stagingPlaceRepository;
+    private final PlaceRepository placeRepository;
     private final IdentityGrouper grouper;
     private final MergeWriter mergeWriter;
     private final StalePlaceSweeper stalePlaceSweeper;
@@ -34,12 +37,14 @@ public class Merger {
 
     public Merger(
             StagingPlaceRepository stagingPlaceRepository,
+            PlaceRepository placeRepository,
             IdentityGrouper grouper,
             MergeWriter mergeWriter,
             StalePlaceSweeper stalePlaceSweeper,
             SyncLogger syncLogger,
             ApplicationEventPublisher eventPublisher) {
         this.stagingPlaceRepository = stagingPlaceRepository;
+        this.placeRepository = placeRepository;
         this.grouper = grouper;
         this.mergeWriter = mergeWriter;
         this.stalePlaceSweeper = stalePlaceSweeper;
@@ -77,6 +82,8 @@ public class Merger {
         if (matched.isEmpty()) {
             return new Result(0, 0, 0, 0, 0, 0);
         }
+
+        long placesBefore = placeRepository.count();
 
         // Resolver와 같은 결정적 판정을 다시 돌려 그룹을 복원한다 — 판정 결과를 담을 컬럼이
         // resolved_place_id 하나뿐이고 그건 place가 생긴 뒤에야 채울 수 있기 때문이다.
@@ -117,8 +124,9 @@ public class Merger {
                 null,
                 "MATCHED 전체",
                 grouping.groups().size(),
-                result.breakdown(),
-                failed > 0 ? failed + "건 병합 실패" : null);
+                result.breakdown()
+                        + ", placesBefore=%d, placesAfter=%d".formatted(placesBefore, placeRepository.count()),
+                failMessage(failed, swept.heldPlaces()));
 
         // 조회 캐시가 stale로 남지 않도록 알린다. ingest는 catalog를 직접 참조하지 않으므로
         // 이벤트로만 통신한다.
@@ -126,5 +134,17 @@ public class Merger {
             eventPublisher.publishEvent(new PlaceDataChangedEvent(this));
         }
         return result;
+    }
+
+    private static String failMessage(int failed, int heldPlaces) {
+        List<String> reasons = new ArrayList<>();
+        if (failed > 0) {
+            reasons.add(failed + "건 병합 실패");
+        }
+        if (heldPlaces > 0) {
+            reasons.add("지울 place " + heldPlaces + "건이 전체의 " + StalePlaceSweeper.MAX_DELETE_PERCENT
+                    + "%를 넘어 정리하지 않음");
+        }
+        return reasons.isEmpty() ? null : String.join(", ", reasons);
     }
 }

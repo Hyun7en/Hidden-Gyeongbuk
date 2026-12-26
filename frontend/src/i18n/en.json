@@ -87,6 +87,7 @@
     "retry": "Try again",
     "missingParams": "This link has no trip conditions",
     "pastTrip": "These dates have already passed — this is probably an old shared link. The course is still shown as it was planned.",
+    "noFestival": "No festivals with confirmed dates in these areas take place during your trip.",
     "coursePlaces_one": "{{count}} place",
     "coursePlaces_other": "{{count}} places",
     "courseCounties_one": "{{count}} county",

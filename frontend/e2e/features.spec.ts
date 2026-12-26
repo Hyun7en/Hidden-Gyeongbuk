@@ -83,9 +83,24 @@ test('이동 지원: 코스 길찾기와 공유', async ({ page }) => {
   await expect(page.locator('.hg-stop:visible')).toHaveCount(4)
 })
 
+const NO_FESTIVAL = 'No festivals with confirmed dates in these areas take place during your trip.'
+
+test('축제 반영: 여행 기간에 축제가 없으면 코스 위에 알린다', async ({ page }) => {
+  await page.goto(`/recommend/results?${TRIP}`)
+  const notice = page.getByText(NO_FESTIVAL)
+  await expect(notice).toBeVisible()
+  // 휴대폰의 목록은 안내가 없을 때만 위로 당겨 붙인다. 안내가 있으면 떨어져 있어야 한다
+  const { y, height } = (await notice.boundingBox())!
+  const list = (await page.locator('.hg-course:visible').first().boundingBox())!
+  expect(list.y - (y + height)).toBeGreaterThanOrEqual(24)
+})
+
 test('축제 반영: 코스에 담긴 축제의 기간을 상세에서 확인한다', async ({ page }) => {
   await page.goto('/recommend/results?hub=1&startDate=2027-09-25&endDate=2027-09-26&difficulty=NORMAL&interests=EV')
-  await page.locator('.hg-stop:visible', { hasText: 'Andong Mask Dance Festival' }).click()
+  const festival = page.locator('.hg-stop:visible', { hasText: 'Andong Mask Dance Festival' })
+  await expect(festival).toBeVisible()
+  await expect(page.getByText(NO_FESTIVAL)).toHaveCount(0)
+  await festival.click()
   await expect(page.getByText('Festival dates')).toBeVisible()
   await expect(page.getByText('Sep 24 – Oct 3, 2027')).toBeVisible()
 })

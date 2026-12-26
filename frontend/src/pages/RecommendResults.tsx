@@ -47,6 +47,7 @@ function RecommendResults() {
 
   const [courses, setCourses] = useState<CourseResponse[] | null>(null)
   const [constraints, setConstraints] = useState<CourseConstraints | null>(null)
+  const [noFestival, setNoFestival] = useState(false)
   const [error, setError] = useState<{ code: string; message: string } | null>(null)
   const [openRank, setOpenRank] = useState<number | null>(rankParam ? Number(rankParam) : null)
   const [attempt, setAttempt] = useState(0)
@@ -56,12 +57,14 @@ function RecommendResults() {
     let cancelled = false
     setCourses(null)
     setConstraints(null)
+    setNoFestival(false)
     setError(null)
     recommendCourses({ hubId, regionIds, startDate, endDate, difficulty, interests }, lang)
       .then((res) => {
         if (cancelled) return
         setCourses(res.courses)
         setConstraints(res.constraints)
+        setNoFestival(!res.festivalDuringTrip)
         // 아무것도 안 펼쳐진 상태로 두면 데스크톱 우측이 빈 채로 남는다 — 1위를 기본으로 연다.
         setOpenRank((prev) => prev ?? res.courses[0]?.rank ?? null)
       })
@@ -99,6 +102,7 @@ function RecommendResults() {
   }
 
   const openCourse = courses?.find((c) => c.rank === openRank) ?? null
+  const hasNotice = isPastTrip(startDate) || noFestival
 
   return (
     <Shell
@@ -118,10 +122,11 @@ function RecommendResults() {
       }
     >
       {/* 과거 날짜 링크는 막지 않고 알리기만 한다(ADR-020 결과 ④) — 오래된 공유 링크로 들어온 경우다. */}
-      {isPastTrip(startDate) ? (
-        <p className="hg-notice mb-10">
-          {t('recommendResults.pastTrip')}
-        </p>
+      {hasNotice ? (
+        <div className="mb-10 flex flex-col gap-3">
+          {isPastTrip(startDate) ? <p className="hg-notice">{t('recommendResults.pastTrip')}</p> : null}
+          {noFestival ? <p className="hg-notice">{t('recommendResults.noFestival')}</p> : null}
+        </div>
       ) : null}
 
       {error ? (
@@ -157,7 +162,7 @@ function RecommendResults() {
           </div>
 
           {/* 모바일: 아코디언. 항목과 지도는 화면 양끝까지 닿고, 위에 안내가 없으면 띠에도 붙는다. */}
-          <div className={`-mx-6 md:hidden ${isPastTrip(startDate) ? '' : '-mt-10'}`}>
+          <div className={`-mx-6 md:hidden ${hasNotice ? '' : '-mt-10'}`}>
             {courses.map((course) => {
               const open = course.rank === openRank
               return (

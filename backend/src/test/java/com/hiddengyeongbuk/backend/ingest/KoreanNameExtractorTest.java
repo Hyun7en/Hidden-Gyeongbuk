@@ -41,6 +41,23 @@ class KoreanNameExtractorTest {
     }
 
     @Test
+    void 정규화는_쉼표와_가운뎃점도_제거한다() {
+        // 가운뎃점은 소스에 섞여 오는 세 글자(U+00B7, U+318D, U+30FB)를 모두 본다.
+        for (String title : new String[] {
+            "울릉도, 독도", "울릉도\u00B7독도", "울릉도\u318D독도", "울릉도\u30FB독도"
+        }) {
+            assertThat(KoreanNameExtractor.normalize(title)).isEqualTo("울릉도독도");
+        }
+        assertThat(KoreanNameExtractor.normalize(", \u00B7")).isNull();
+    }
+
+    @Test
+    void 그_밖의_문자는_남겨_다른_이름으로_본다() {
+        assertThat(KoreanNameExtractor.normalize("군자마을(오천유적지)")).isEqualTo("군자마을(오천유적지)");
+        assertThat(KoreanNameExtractor.normalize("A-1. 숲길/물길")).isEqualTo("A-1.숲길/물길");
+    }
+
+    @Test
     void 추출과_정규화를_엮으면_띄어쓰기_차이를_흡수한다() {
         String extracted = KoreanNameExtractor.extract("Andong Hahoe Folk Village (안동 하회마을)");
         assertThat(KoreanNameExtractor.normalize(extracted)).isEqualTo("안동하회마을");

@@ -11,8 +11,12 @@ import java.util.List;
  *     같은 안내를 띄운다.
  * @param resolvedLang 실제로 사용된 언어. 요청 언어에 번역이 없어 폴백했을 수 있으므로
  *     클라이언트가 출처를 표시할 수 있도록 함께 내린다.
+ * @param festivalDuringTrip 추천 범위(고른 지역, 없으면 거점 소속 지역) 안에 여행 날짜와 하루라도
+ *     겹치는 축제가 있는지. 날짜가 확인된 축제만 센다. 고른 관심사와 무관하며, 그 축제가 코스에
+ *     들어갔다는 뜻은 아니다.
  */
-public record CourseListResponse(List<CourseResponse> courses, Constraints constraints, String resolvedLang) {
+public record CourseListResponse(
+        List<CourseResponse> courses, Constraints constraints, String resolvedLang, boolean festivalDuringTrip) {
 
     /**
      * @param placeCount 목표 장소 수(숙박 제외)

@@ -76,36 +76,22 @@ class CourseAssembler {
             SelectionStrategy strategy) {
         int totalDays = dates.days();
         int[] perDayTargets = splitEvenly(rules.targetPlaceCount(totalDays), totalDays);
-        double dmax = rules.maxDistanceKm(difficulty, totalDays);
-
-        Set<Long> used = new HashSet<>();
         // 지역분산 점수의 목표치와 같은 기준을 쓴다 — 채점기가 재는 것과 다른 목표를 좇으면
         // 후보를 만들어도 점수에 반영되지 않는다.
-        Set<Long> usedRegions = new HashSet<>();
-        // 채점기가 재는 것과 같은 기준 — 끼니·숙박도 allPlaces()에 들어가므로 여기서도 함께 센다.
-        Set<PlaceType> coveredInterests = new HashSet<>();
         int targetRegions = rules.targetRegionCount(totalDays, distinctRegions(attractionPool));
+        Route route = new Route(hub, rules.maxDistanceKm(difficulty, totalDays), targetRegions);
         List<CourseDay> courseDays = new ArrayList<>();
-        double lat = hub.getLat().doubleValue();
-        double lng = hub.getLng().doubleValue();
-        double totalDistance = 0;
 
         for (int day = 1; day <= totalDays; day++) {
             List<Place> dayPlaces = new ArrayList<>();
 
             int target = perDayTargets[day - 1];
             while (dayPlaces.size() < target) {
-                Place next =
-                        pickNext(attractionPool, used, usedRegions, targetRegions, coveredInterests, lat, lng, interests, festivals, dates, strategy, dmax - totalDistance);
+                Place next = pickNext(attractionPool, route, interests, festivals, dates, strategy);
                 if (next == null) {
                     break;
                 }
-                totalDistance += GeoUtils.haversineKm(lat, lng, next.getLat().doubleValue(), next.getLng().doubleValue());
-                lat = next.getLat().doubleValue();
-                lng = next.getLng().doubleValue();
-                used.add(next.getId());
-                usedRegions.add(next.getRegion().getId());
-                coveredInterests.add(next.getPlaceType());
+                route.visit(next);
                 dayPlaces.add(next);
             }
 
@@ -115,15 +101,9 @@ class CourseAssembler {
 
             Place lodging = null;
             if (day < totalDays) {
-                lodging = pickNext(lodgingPool, used, usedRegions, targetRegions, coveredInterests, lat, lng, interests, festivals, dates, strategy, dmax - totalDistance);
+                lodging = pickNext(lodgingPool, route, interests, festivals, dates, strategy);
                 if (lodging != null) {
-                    totalDistance +=
-                            GeoUtils.haversineKm(lat, lng, lodging.getLat().doubleValue(), lodging.getLng().doubleValue());
-                    lat = lodging.getLat().doubleValue();
-                    lng = lodging.getLng().doubleValue();
-                    used.add(lodging.getId());
-                    usedRegions.add(lodging.getRegion().getId());
-                    coveredInterests.add(lodging.getPlaceType());
+                    route.visit(lodging);
                 }
             }
 
@@ -133,26 +113,58 @@ class CourseAssembler {
         if (courseDays.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(new CourseCandidate(courseDays, totalDistance));
+        return Optional.of(new CourseCandidate(courseDays, route.totalDistance));
+    }
+
+    /** 거점에서 출발해 지금까지 고른 장소를 따라온 상태. 장소를 하나 고를 때마다 {@link #visit}로만 바뀐다. */
+    private static final class Route {
+
+        private final double maxDistanceKm;
+        private final int targetRegions;
+        private final Set<Long> placeIds = new HashSet<>();
+        private final Set<Long> regionIds = new HashSet<>();
+        // 채점기가 재는 것과 같은 기준 — 끼니·숙박도 allPlaces()에 들어가므로 여기서도 함께 센다.
+        private final Set<PlaceType> placeTypes = new HashSet<>();
+        private double lat;
+        private double lng;
+        private double totalDistance = 0;
+
+        Route(Hub hub, double maxDistanceKm, int targetRegions) {
+            this.maxDistanceKm = maxDistanceKm;
+            this.targetRegions = targetRegions;
+            this.lat = hub.getLat().doubleValue();
+            this.lng = hub.getLng().doubleValue();
+        }
+
+        void visit(Place place) {
+            totalDistance += distanceTo(place);
+            lat = place.getLat().doubleValue();
+            lng = place.getLng().doubleValue();
+            placeIds.add(place.getId());
+            regionIds.add(place.getRegion().getId());
+            placeTypes.add(place.getPlaceType());
+        }
+
+        double distanceTo(Place place) {
+            return GeoUtils.haversineKm(lat, lng, place.getLat().doubleValue(), place.getLng().doubleValue());
+        }
+
+        double remainingBudget() {
+            return maxDistanceKm - totalDistance;
+        }
     }
 
     private Place pickNext(
             List<Place> pool,
-            Set<Long> used,
-            Set<Long> usedRegions,
-            int targetRegions,
-            Set<PlaceType> coveredInterests,
-            double lat,
-            double lng,
+            Route route,
             Set<PlaceType> interests,
             Map<Long, FestivalPeriod> festivals,
             TravelDates dates,
-            SelectionStrategy strategy,
-            double remainingBudget) {
+            SelectionStrategy strategy) {
         Place best = null;
         double bestKey = Double.NEGATIVE_INFINITY;
         for (Place candidate : pool) {
-            if (used.contains(candidate.getId()) || candidate.getLat() == null || candidate.getLng() == null) {
+            if (route.placeIds.contains(candidate.getId()) || candidate.getLat() == null || candidate.getLng() == null) {
                 continue;
             }
             // 여행 기간에 안 열리는 축제는 후보에서 뺀다 — 점수를 깎는 게 아니라 제외다.
@@ -161,20 +173,19 @@ class CourseAssembler {
             if (festival != null && !festival.overlaps(dates)) {
                 continue;
             }
-            double distance =
-                    GeoUtils.haversineKm(lat, lng, candidate.getLat().doubleValue(), candidate.getLng().doubleValue());
-            if (distance > remainingBudget) {
+            double distance = route.distanceTo(candidate);
+            if (distance > route.remainingBudget()) {
                 continue;
             }
             double preScore = preScore(candidate, interests) + (festival != null ? festivalBonus : 0);
             // 목표 지역 수를 채우기 전까지만 새 지역을 우대한다. 목표를 넘겨서까지 밀면 점수는
             // 안 오르는데 이동거리만 늘어 접근성(30점)을 깎는다.
-            boolean opensNewRegion = usedRegions.size() < targetRegions
-                    && !usedRegions.contains(candidate.getRegion().getId());
+            boolean opensNewRegion = route.regionIds.size() < route.targetRegions
+                    && !route.regionIds.contains(candidate.getRegion().getId());
             // 고른 관심사 중 아직 코스에 없는 분류인가. 다 담고 나면 아무도 참이 아니게 돼
             // 이 전략은 자연히 PRESCORE_FIRST로 수렴한다.
             boolean opensNewInterest = interests.contains(candidate.getPlaceType())
-                    && !coveredInterests.contains(candidate.getPlaceType());
+                    && !route.placeTypes.contains(candidate.getPlaceType());
             double key =
                     switch (strategy) {
                         case PRESCORE_FIRST -> preScore * 1000 - distance;

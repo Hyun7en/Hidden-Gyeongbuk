@@ -2,13 +2,13 @@ package com.hiddengyeongbuk.backend.support.llm;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hiddengyeongbuk.backend.support.ExternalApiHttp;
 import com.hiddengyeongbuk.backend.support.Retry;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
@@ -39,11 +39,8 @@ public class GeminiClient {
     private final GeminiProperties properties;
 
     public GeminiClient(RestClient.Builder builder, ObjectMapper objectMapper, GeminiProperties properties) {
-        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(5_000);
         // Gemini flash-latest는 thinking 모델이라 응답에 시간이 좀 걸릴 수 있어 여유를 둔다.
-        requestFactory.setReadTimeout(30_000);
-        this.restClient = builder.requestFactory(requestFactory).build();
+        this.restClient = ExternalApiHttp.restClient(builder, 30_000);
         this.objectMapper = objectMapper;
         this.properties = properties;
     }
@@ -82,20 +79,13 @@ public class GeminiClient {
         try {
             root = objectMapper.readTree(responseBody);
         } catch (Exception e) {
-            throw new GeminiException("Gemini 응답이 JSON이 아님. 원문(앞 300자): " + abbreviate(responseBody), e);
+            throw new GeminiException("Gemini 응답이 JSON이 아님. 원문(앞 300자): " + ExternalApiHttp.abbreviate(responseBody, 300), e);
         }
         JsonNode textNode = root.path("candidates").path(0).path("content").path("parts").path(0).path("text");
         if (textNode.isMissingNode() || textNode.asText().isBlank()) {
             throw new GeminiException(
-                    "Gemini 응답에서 요약 텍스트를 찾지 못함. 원문(앞 300자): " + abbreviate(responseBody), null);
+                    "Gemini 응답에서 요약 텍스트를 찾지 못함. 원문(앞 300자): " + ExternalApiHttp.abbreviate(responseBody, 300), null);
         }
         return textNode.asText().trim();
-    }
-
-    private static String abbreviate(String body) {
-        if (body == null) {
-            return "null";
-        }
-        return body.length() > 300 ? body.substring(0, 300) : body;
     }
 }

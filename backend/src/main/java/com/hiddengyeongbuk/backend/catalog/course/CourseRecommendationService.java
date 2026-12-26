@@ -151,13 +151,6 @@ public class CourseRecommendationService {
     }
 
     /**
-     * 후보 풀에 있는 축제의 개최 기간(추천 알고리즘 §4.7).
-     *
-     * <p><b>날짜가 없는 행사는 지도에 올리지 않는다</b> — 여기 없으면 기간 판단을 아예 하지 않고
-     * 일반 장소처럼 다룬다. 결측을 "안 열린다"로 읽어 빼버리면 수집된 콘텐츠를 근거 없이 잃고,
-     * "열린다"로 읽으면 닫힌 축제를 넣게 된다. 모르는 것은 판단하지 않는 쪽이 맞다(ADR-021).
-     */
-    /**
      * 관광 후보 풀. 관심사는 <b>정렬 가중치가 아니라 필터</b>다 — 아키텍처 §5.4의 2단계가
      * "필터: 좌표 있음 + 관심사 해당(수천 건 → 수십 건)"이라고 규정한다.
      *
@@ -191,6 +184,13 @@ public class CourseRecommendationService {
                 .toList();
     }
 
+    /**
+     * 후보 풀에 있는 축제의 개최 기간(추천 알고리즘 §4.7).
+     *
+     * <p><b>날짜가 없는 행사는 지도에 올리지 않는다</b> — 여기 없으면 기간 판단을 아예 하지 않고
+     * 일반 장소처럼 다룬다. 결측을 "안 열린다"로 읽어 빼버리면 수집된 콘텐츠를 근거 없이 잃고,
+     * "열린다"로 읽으면 닫힌 축제를 넣게 된다. 모르는 것은 판단하지 않는 쪽이 맞다(ADR-021).
+     */
     private Map<Long, FestivalPeriod> festivalPeriods(List<Place> places) {
         List<Long> placeIds = places.stream().map(Place::getId).toList();
         if (placeIds.isEmpty()) {

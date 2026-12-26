@@ -9,6 +9,7 @@ import RegionDetail from './pages/RegionDetail'
 import About from './pages/About'
 import Contact from './pages/Contact'
 import LegalPage from './pages/LegalPage'
+import NotFound from './pages/NotFound'
 
 /**
  * 모든 화면이 {@link Layout}(헤더·푸터 공통 셸) 아래에 놓인다. 헤더가 라우트 바깥이라
@@ -31,6 +32,7 @@ function App() {
           <Route path="/contact" element={<Contact />} />
           <Route path="/terms" element={<LegalPage kind="terms" />} />
           <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </BrowserRouter>

@@ -40,66 +40,74 @@ function LegalPage({ kind }: { kind: 'terms' | 'privacy' }) {
   const [historyOpen, setHistoryOpen] = useState(false)
 
   return (
-    <Container className="screen-in py-9 pb-15">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="font-[family-name:var(--font-serif-heading)] text-[26px] font-semibold">{title}</h1>
-        <Button size="mobile" outline onClick={() => window.print()}>
-          {t('legal.print')}
-        </Button>
-      </div>
-      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-soft">
-        <span>
-          {t('legal.effective')}:{' '}
-          {effectiveDate ? effectiveDate : <span className="text-accent-text">{t('legal.draft')}</span>}
-        </span>
-        {/*
-          개정 이력은 표로 펼쳐두지 않는다 — 대부분의 이용자에겐 불필요한 정보라 본문 앞을
-          막기만 한다. 필요한 사람만 열어 보게 하고, 보관 자체는 유지한다(화면 설계서 S9).
-          개정 전에는 링크 자체를 띄우지 않는다.
-        */}
-        {versions.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setHistoryOpen((v) => !v)}
-            className="min-h-11 text-accent-text underline hover:text-accent-hover"
-          >
-            {historyOpen ? t('legal.close') : t('legal.prevVersion')}
-          </button>
-        )}
-      </p>
-      {!effectiveDate && <p className="mt-1 text-xs text-accent-text">{t('legal.draftNotice')}</p>}
+    <div className="screen-in">
+      <section className="hg-band">
+        <Container className="pt-7 pb-14">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <h1 className="hg-page-title">{title}</h1>
+            <Button outline className="print:hidden" onClick={() => window.print()}>
+              {t('legal.print')}
+            </Button>
+          </div>
+          <p className="mt-5 flex flex-wrap items-center gap-x-4 font-medium">
+            <span>
+              {t('legal.effective')} {effectiveDate || t('legal.draft')}
+            </span>
+            {/*
+              개정 이력은 표로 펼쳐두지 않는다 — 대부분의 이용자에겐 불필요한 정보라 본문 앞을
+              막기만 한다. 필요한 사람만 열어 보게 하고, 보관 자체는 유지한다(화면 설계서 S9).
+              개정 전에는 링크 자체를 띄우지 않는다.
+            */}
+            {versions.length > 0 && (
+              <button
+                type="button"
+                aria-expanded={historyOpen}
+                onClick={() => setHistoryOpen((v) => !v)}
+                className="min-h-11 cursor-pointer underline underline-offset-4 print:hidden"
+              >
+                {historyOpen ? t('legal.close') : t('legal.prevVersion')}
+              </button>
+            )}
+          </p>
+          {!effectiveDate && <p className="mt-1">{t('legal.draftNotice')}</p>}
 
-      {historyOpen && (
-        <section className="mt-4 border border-line bg-bg-elevated p-4">
-          <p className="text-sm font-bold">{t('legal.history')}</p>
-          <ul className="mt-3 flex flex-col gap-2 text-sm text-text-soft">
-            {versions.map((v) => (
-              <li key={v.effective}>
-                <span className="text-text">{v.effective}</span> — {v.note}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+          {historyOpen && (
+            <div className="mt-6">
+              <h2 className="text-lg font-bold">{t('legal.history')}</h2>
+              <ul className="mt-2 flex flex-col gap-2">
+                {versions.map((v) => (
+                  <li key={v.effective}>
+                    {v.effective} — {v.note}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
-      {/* 친화적 요약 — 조항 전문 앞에 핵심만. 법적 효력은 아래 조항에 있다 */}
-      <section className="mt-8 border border-line bg-bg-elevated p-5">
-        <p className="text-sm font-bold">{t('legal.summary')}</p>
-        <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-sm leading-[1.8] text-text-soft">
-          {summary.map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </ul>
-        <p className="mt-4 text-xs text-text-soft">{t('legal.summaryNote')}</p>
+          {/* 친화적 요약 — 조항 전문 앞에 핵심만. 법적 효력은 아래 조항에 있다 */}
+          <div className="mt-12 flex flex-col gap-x-18 gap-y-4 md:flex-row">
+            <h2 className="flex-none text-[22px] leading-tight font-bold tracking-[-0.02em] md:w-[200px]">
+              {t('legal.summary')}
+            </h2>
+            <div className="max-w-[720px] min-w-0 flex-1">
+              <ul className="flex list-disc flex-col gap-2.5 pl-5 text-lg leading-[1.55]">
+                {summary.map((s) => (
+                  <li key={s}>{s}</li>
+                ))}
+              </ul>
+              <p className="mt-7 text-[15px] leading-normal">{t('legal.summaryNote')}</p>
+            </div>
+          </div>
+        </Container>
       </section>
 
-      <div className="mt-9 md:grid md:grid-cols-[200px_1fr] md:gap-10">
-        <nav className="mb-8 md:sticky md:top-6 md:mb-0 md:self-start">
-          <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-accent-text">{t('legal.toc')}</p>
-          <ul className="flex flex-col text-sm text-text-soft">
+      <Container className="flex flex-col gap-x-18 gap-y-10 pt-16 pb-24 md:flex-row md:items-start">
+        <nav aria-label={t('legal.toc')} className="flex-none md:sticky md:top-6 md:w-[200px] print:hidden">
+          <h2 className="mb-2 text-lg font-bold text-accent-text">{t('legal.toc')}</h2>
+          <ul>
             {sections.map((s, i) => (
               <li key={s.t}>
-                <a href={`#sec-${i}`} className="flex min-h-11 items-center hover:text-accent-text">
+                <a href={`#sec-${i}`} className="flex min-h-11 items-center py-2 text-[15px] leading-[1.4] text-text hover:underline hover:underline-offset-4">
                   {s.t}
                 </a>
               </li>
@@ -108,29 +116,32 @@ function LegalPage({ kind }: { kind: 'terms' | 'privacy' }) {
         </nav>
 
         {/* 접지 않고 전문 노출 — 약관은 찾아 읽는 문서라 펼침 조작을 요구하지 않는다 */}
-        <div className="flex max-w-[70ch] flex-col gap-8">
+        <article className="max-w-[720px] min-w-0 flex-1 text-[17px] leading-[1.65]">
           {sections.map((s, i) => (
-            <section key={s.t} id={`sec-${i}`} className="scroll-mt-6">
-              <h2 className="text-[15px] font-bold">{s.t}</h2>
-              {s.b.map((p) => (
-                <p key={p} className="mt-2 text-sm leading-[1.9] text-text-soft">
-                  {p}
-                </p>
-              ))}
+            <section key={s.t} id={`sec-${i}`} className="scroll-mt-6 border-line pb-9 not-first:border-t not-first:pt-9">
+              <h2 className="mb-3.5 text-[22px] leading-tight font-bold tracking-[-0.02em] text-accent-text">{s.t}</h2>
+              {s.b.length > 1 ? (
+                <ol className="flex list-decimal flex-col gap-2.5 pl-6">
+                  {s.b.map((p) => (
+                    <li key={p} className="pl-1.5">
+                      {p}
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p>{s.b[0]}</p>
+              )}
             </section>
           ))}
-          <p className="border-t border-line pt-6 text-xs text-text-soft">{t('legal.authoritative')}</p>
-        </div>
-      </div>
-
-      {kind === 'terms' && (
-        <div className="mt-12">
-          <Link to="/privacy" className="inline-flex min-h-11 items-center text-sm text-accent-text hover:text-accent-hover">
-            {t('legal.privacyLink')}
-          </Link>
-        </div>
-      )}
-    </Container>
+          <p className="border-t border-line pt-6 text-[15px] text-text-soft">{t('legal.authoritative')}</p>
+          {kind === 'terms' && (
+            <Link to="/privacy" className="mt-6 inline-flex min-h-11 items-center underline underline-offset-4 print:hidden">
+              {t('legal.privacyLink')}
+            </Link>
+          )}
+        </article>
+      </Container>
+    </div>
   )
 }
 

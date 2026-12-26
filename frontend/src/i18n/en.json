@@ -116,6 +116,12 @@
       "LOCAL": "Unpaved and mountain paths"
     }
   },
+  "notFound": {
+    "title": "Page not found",
+    "desc": "The address may be mistyped, or the page may have moved.",
+    "home": "Go to home",
+    "places": "Browse places"
+  },
   "nav": {
     "about": "About",
     "contact": "Contact",

@@ -54,9 +54,9 @@ function RecommendInput() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { hubs, loading: hubsLoading, error: hubsError } = useHubs()
+  const { hubs, loading: hubsLoading, error: hubsError, retry: retryHubs } = useHubs()
   // 관심사·난이도 선택지는 백엔드가 요청 언어로 해석해 내려준다(API 명세서 §2.3).
-  const { meta } = useMetaOptions()
+  const { meta, error: metaError, retry: retryMeta } = useMetaOptions()
   const { lang } = useLanguage()
 
   const [hubId, setHubId] = useState<number | null>(() => {
@@ -85,14 +85,16 @@ function RecommendInput() {
   const [photoFailed, setPhotoFailed] = useState(false)
 
   // 거점을 고르면 그 거점 소속 지역이 위로 온다 — 위치 권한 없이 선택을 돕는다(ADR-019 (3)).
-  const { regions, error: regionsError } = useRegions(hubId ?? undefined)
+  const { regions, error: regionsError, retry: retryRegions } = useRegions(hubId ?? undefined)
 
-  // 화면에 놓인 순서대로 적는다.
+  // 화면에 놓인 순서대로 적는다. 목록을 받지 못한 항목은 고를 수 없으니 고르라고 하지 않고 따로 알린다.
   const missing = [
-    hubId === null && t('recommendInput.startingFrom'),
-    interests.length === 0 && t('recommendInput.interests'),
-    !(startDate && endDate) && t('recommendInput.tripDates'),
-  ].filter(Boolean)
+    hubId === null && { label: t('recommendInput.startingFrom'), failed: hubsError !== null },
+    interests.length === 0 && { label: t('recommendInput.interests'), failed: metaError !== null },
+    !(startDate && endDate) && { label: t('recommendInput.tripDates'), failed: false },
+  ].filter((item) => item !== false)
+  const toReload = missing.filter((item) => item.failed)
+  const toChoose = missing.filter((item) => !item.failed)
 
   const params = new URLSearchParams()
   if (hubId !== null) params.set('hub', String(hubId))
@@ -150,7 +152,7 @@ function RecommendInput() {
         <div className="max-w-[var(--container-form)]">
           <Field label={t('recommendInput.startingFrom')} hint={t('recommendInput.singleSelect')}>
             {hubsError ? (
-              <p className="text-text-soft">{t('recommendInput.hubsError')}</p>
+              <ListError message={t('recommendInput.hubsError')} onRetry={retryHubs} />
             ) : hubsLoading ? (
               <p className="text-text-soft">{t('recommendInput.loadingHubs')}</p>
             ) : (
@@ -173,7 +175,7 @@ function RecommendInput() {
 
           <Field label={t('recommendInput.regions')} hint={t('recommendInput.multiSelect')}>
             {regionsError ? (
-              <p className="text-text-soft">{t('recommendInput.regionsError')}</p>
+              <ListError message={t('recommendInput.regionsError')} onRetry={retryRegions} />
             ) : regions === null ? (
               <p className="text-text-soft">{t('common.loading')}</p>
             ) : (
@@ -192,17 +194,21 @@ function RecommendInput() {
           </Field>
 
           <Field label={t('recommendInput.interests')} hint={t('recommendInput.minOne')}>
-            <div className="flex flex-wrap gap-2.5">
-              {(meta?.interests ?? []).map((opt) => (
-                <Tag
-                  key={opt.code}
-                  active={interests.includes(opt.code as Interest)}
-                  onClick={() => toggleInterest(opt.code as Interest)}
-                >
-                  {opt.label}
-                </Tag>
-              ))}
-            </div>
+            {metaError ? (
+              <ListError message={t('recommendInput.interestsError')} onRetry={retryMeta} />
+            ) : (
+              <div className="flex flex-wrap gap-2.5">
+                {(meta?.interests ?? []).map((opt) => (
+                  <Tag
+                    key={opt.code}
+                    active={interests.includes(opt.code as Interest)}
+                    onClick={() => toggleInterest(opt.code as Interest)}
+                  >
+                    {opt.label}
+                  </Tag>
+                ))}
+              </div>
+            )}
           </Field>
 
           <Field label={t('recommendInput.tripDates')} hint={t('recommendInput.requiredMark')}>
@@ -219,27 +225,37 @@ function RecommendInput() {
           </Field>
 
           <Field label={t('recommendInput.pace')} hint={t('recommendInput.singleSelect')}>
-            <div className="border-t border-line">
-              {(meta?.difficulties ?? []).map((opt) => (
-                <button
-                  key={opt.code}
-                  type="button"
-                  className="hg-option"
-                  aria-pressed={difficulty === opt.code}
-                  onClick={() => setDifficulty(opt.code as Difficulty)}
-                >
-                  <b>{opt.label}</b>
-                  {/* 설명은 enum 라벨이 아니라 UI 카피라 i18n에 남는다(types/course.ts 주석). */}
-                  {DIFFICULTY_DESC_KEY[opt.code] ? <span>{t(DIFFICULTY_DESC_KEY[opt.code])}</span> : null}
-                </button>
-              ))}
-            </div>
+            {/* 난이도는 관심사와 한 번에 온다. 하나를 다시 시도하면 둘 다 돌아온다 */}
+            {metaError ? (
+              <ListError message={t('recommendInput.paceError')} onRetry={retryMeta} />
+            ) : (
+              <div className="border-t border-line">
+                {(meta?.difficulties ?? []).map((opt) => (
+                  <button
+                    key={opt.code}
+                    type="button"
+                    className="hg-option"
+                    aria-pressed={difficulty === opt.code}
+                    onClick={() => setDifficulty(opt.code as Difficulty)}
+                  >
+                    <b>{opt.label}</b>
+                    {/* 설명은 enum 라벨이 아니라 UI 카피라 i18n에 남는다(types/course.ts 주석). */}
+                    {DIFFICULTY_DESC_KEY[opt.code] ? <span>{t(DIFFICULTY_DESC_KEY[opt.code])}</span> : null}
+                  </button>
+                ))}
+              </div>
+            )}
           </Field>
 
           {missing.length > 0 && (
-            <p role="status" className="mb-5 font-medium">
-              {t('recommendInput.missing', { items: missing.join(', ') })}
-            </p>
+            <div role="status" className="mb-5 font-medium">
+              {toReload.length > 0 && (
+                <p>{t('recommendInput.reloadFirst', { items: toReload.map((item) => item.label).join(', ') })}</p>
+              )}
+              {toChoose.length > 0 && (
+                <p>{t('recommendInput.missing', { items: toChoose.map((item) => item.label).join(', ') })}</p>
+              )}
+            </div>
           )}
           <Button disabled={missing.length > 0} onClick={handleSubmit}>
             {t('recommendInput.submit')}
@@ -260,6 +276,19 @@ function Field({ label, hint, children }: { label: string; hint: string; childre
       </h2>
       {children}
     </section>
+  )
+}
+
+/** 목록 하나를 받지 못했을 때. 나머지 입력은 그대로 쓸 수 있어 화면 전체를 오류로 바꾸지 않는다. */
+function ListError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <div role="alert">
+      <p className="mb-4">{message}</p>
+      <Button outline onClick={onRetry}>
+        {t('common.retry')}
+      </Button>
+    </div>
   )
 }
 

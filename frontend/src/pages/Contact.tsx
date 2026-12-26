@@ -22,15 +22,20 @@ function Contact() {
     { key: 'etc', label: t('contact.etc') },
   ]
   const [selected, setSelected] = useState(types[0].key)
-  const [copied, setCopied] = useState(false)
+  const [copyResult, setCopyResult] = useState<'copied' | 'copyFailed' | null>(null)
 
   const subject = types.find((x) => x.key === selected)?.label ?? ''
   const mailto = `mailto:${EMAIL}?subject=${encodeURIComponent(`[Hidden Gyeongbuk] ${subject}`)}`
 
   async function copyEmail() {
-    await navigator.clipboard.writeText(EMAIL)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+    try {
+      await navigator.clipboard.writeText(EMAIL)
+      setCopyResult('copied')
+      setTimeout(() => setCopyResult((result) => (result === 'copied' ? null : result)), 2000)
+    } catch {
+      // 직접 복사할 동안 안내를 지우지 않는다.
+      setCopyResult('copyFailed')
+    }
   }
 
   return (
@@ -53,19 +58,20 @@ function Contact() {
             </div>
 
             <p className="mt-11 mb-6 text-[clamp(20px,2.3vw,30px)] font-bold tracking-[-0.03em] wrap-anywhere">{EMAIL}</p>
-            <div className="relative flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap gap-2.5">
               <a href={mailto} className="hg-cta hg-btn-desktop">
                 {t('contact.send')}
               </a>
               <Button outline onClick={copyEmail}>
                 {t('contact.copy')}
               </Button>
-              {copied && (
-                <span role="status" className="absolute top-full left-0 pt-2">
-                  {t('contact.copied')}
-                </span>
-              )}
             </div>
+            {/* 한 줄은 아래 여백에 들어가 화면이 밀리지 않는다 */}
+            {copyResult && (
+              <p role="status" className="-mb-[calc(1lh+8px)] pt-2">
+                {t(`contact.${copyResult}`)}
+              </p>
+            )}
           </div>
         </Container>
       </section>

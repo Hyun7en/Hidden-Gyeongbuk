@@ -69,10 +69,11 @@ function ShareButton({ title, description, imageUrl, className }: ShareContext &
   const buttonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    if (!open) return
+    if (!open && !notice) return
     function onPointerDown(e: MouseEvent) {
       if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
         setOpen(false)
+        setNotice(null)
       }
     }
     function onKeyDown(e: KeyboardEvent) {
@@ -84,21 +85,28 @@ function ShareButton({ title, description, imageUrl, className }: ShareContext &
       document.removeEventListener('mousedown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [open])
+  }, [open, notice])
 
   // 창이 닫히면 안에 있던 초점이 갈 곳을 잃는다 — 열었던 버튼으로 돌려보낸다.
   function close() {
     setOpen(false)
+    setNotice(null)
     buttonRef.current?.focus()
   }
 
   function flashNotice(message: string) {
     setNotice(message)
-    setTimeout(() => setNotice(null), 2500)
+    setTimeout(() => setNotice((current) => (current === message ? null : current)), 2500)
   }
 
-  async function copyLink() {
-    await navigator.clipboard.writeText(window.location.href)
+  async function copyLink(done: string) {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      flashNotice(done)
+    } catch {
+      // 직접 복사할 동안 두고, 바깥을 누르거나 공유를 다시 열면 지운다.
+      setNotice(t('common.copyLinkFailed'))
+    }
   }
 
   async function handleKakao() {
@@ -130,14 +138,12 @@ function ShareButton({ title, description, imageUrl, className }: ShareContext &
 
   async function handleInstagram() {
     close()
-    await copyLink()
-    flashNotice(t('common.shareInstagramHint'))
+    await copyLink(t('common.shareInstagramHint'))
   }
 
   async function handleCopyLink() {
     close()
-    await copyLink()
-    flashNotice(t('common.copied'))
+    await copyLink(t('common.copied'))
   }
 
   const channels: { key: string; label: string; onClick: () => void; icon: ReactNode }[] = [
@@ -205,7 +211,15 @@ function ShareButton({ title, description, imageUrl, className }: ShareContext &
 
   return (
     <div ref={wrapperRef} className={className ?? 'absolute right-3 top-3 z-20 rounded-pill bg-bg'}>
-      <Button ref={buttonRef} outline expanded={open} onClick={() => setOpen((v) => !v)}>
+      <Button
+        ref={buttonRef}
+        outline
+        expanded={open}
+        onClick={() => {
+          setNotice(null)
+          setOpen((v) => !v)
+        }}
+      >
         {t('common.share')}
       </Button>
 

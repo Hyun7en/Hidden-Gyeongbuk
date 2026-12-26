@@ -1,10 +1,17 @@
 package com.hiddengyeongbuk.backend.ingest;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 
 import com.hiddengyeongbuk.backend.domain.place.ResolutionStatus;
 import com.hiddengyeongbuk.backend.domain.place.StagingPlace;
 import com.hiddengyeongbuk.backend.domain.place.StagingPlaceRepository;
+import com.hiddengyeongbuk.backend.domain.sync.SyncPhase;
+import com.hiddengyeongbuk.backend.domain.sync.SyncStatus;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -145,5 +152,19 @@ class ResolverTest {
         assertThat(shownEn.getResolutionStatus()).isEqualTo(ResolutionStatus.MATCHED);
         assertThat(result.excluded()).isEqualTo(1);
         assertThat(result.matched()).isEqualTo(1);
+    }
+
+    @Test
+    void 저장이_실패하면_FAIL로_기록하고_오류를_그대로_올린다() {
+        BDDMockito.given(repository.findByResolutionStatus(ResolutionStatus.PENDING))
+                .willThrow(new IllegalStateException("DB 오류"));
+
+        assertThatThrownBy(resolver::resolve).hasMessage("DB 오류");
+
+        BDDMockito.then(syncLogger)
+                .should()
+                .record(
+                        eq(SyncPhase.RESOLVE), isNull(), anyString(), any(), eq(SyncStatus.FAIL), anyInt(), isNull(),
+                        eq("DB 오류"));
     }
 }

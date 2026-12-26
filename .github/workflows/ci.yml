@@ -27,5 +27,4 @@ jobs:
       - name: Probe
         env:
           RATE: ${{ matrix.rate }}
-          DEBUG: pw:api
-        run: npx playwright test zz -g "조건에서" --project=phone-light --project=phone-dark --repeat-each=30 --timeout=60000
+        run: npx playwright test zz --project=phone-light --project=pc-light --repeat-each=20 --timeout=60000

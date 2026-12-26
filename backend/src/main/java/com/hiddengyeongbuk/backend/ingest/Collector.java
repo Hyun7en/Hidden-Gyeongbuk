@@ -66,6 +66,8 @@ public class Collector {
      *     이유는 이게 <b>호출 한도에 걸렸다는 신호</b>라서다. 전량 수집이 며칠에 걸쳐 도는 동안
      *     이 값이 오르기 시작하면 그날 예산이 끝났다는 뜻이고, 해당 건은 워터마크가 지워져
      *     다음 수집에서 자동 재시도된다.
+     * @param status data_sync_log에 남긴 것과 같은 판정. 실패가 이 안에서 격리돼 예외로 나오지 않으므로,
+     *     부른 쪽은 이 값으로 언어 하나가 통째로 실패했는지 안다
      */
     public record Result(
             String lang,
@@ -77,14 +79,10 @@ public class Collector {
             int images,
             int imageFailed,
             int events,
-            int eventFailed) {
+            int eventFailed,
+            SyncStatus status) {
         int total() {
             return upserted + unchanged + skipped + failed;
-        }
-
-        /** 받지 못한 것의 수. 다음 수집이 다시 시도한다. */
-        int failures() {
-            return failed + detailFailed + imageFailed + eventFailed;
         }
 
         /**
@@ -178,11 +176,10 @@ public class Collector {
 
     private Result finish(
             String lang, String target, LocalDateTime startedAt, Counters counters, String failMessage) {
-        Result result = counters.toResult(lang);
-        SyncStatus status = SyncStatus.of(
-                result.total() - result.failed(), result.failures() + (failMessage == null ? 0 : 1));
+        Result result = counters.toResult(lang, failMessage != null);
         syncLogger.record(
-                SyncPhase.COLLECT, lang, target, startedAt, status, result.total(), result.breakdown(), failMessage);
+                SyncPhase.COLLECT, lang, target, startedAt, result.status(), result.total(), result.breakdown(),
+                failMessage);
         return result;
     }
 
@@ -374,10 +371,14 @@ public class Collector {
         int events;
         int eventFailed;
 
-        Result toResult(String lang) {
+        /** @param incomplete 목록을 다 못 받았거나 도중에 멈췄는가 */
+        Result toResult(String lang, boolean incomplete) {
+            // 받지 못한 것의 수. 다음 수집이 다시 시도한다.
+            int failures = failed + detailFailed + imageFailed + eventFailed + (incomplete ? 1 : 0);
             return new Result(
                     lang, upserted, unchanged, skipped, failed, detailFailed,
-                    images, imageFailed, events, eventFailed);
+                    images, imageFailed, events, eventFailed,
+                    SyncStatus.of(upserted + unchanged + skipped, failures));
         }
     }
 }

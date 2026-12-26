@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { searchPlaces } from '../api/client'
@@ -41,7 +41,11 @@ function PlaceExplore() {
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(0)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [loadMoreFailed, setLoadMoreFailed] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // 조건이 바뀔 때마다 올라간다. 추가 요청은 보낼 때의 값과 다르면 이전 조건의 응답이므로 버린다.
+  const queryVersion = useRef(0)
 
   const regionName = regions?.find((r) => r.regionId === regionId)?.name
 
@@ -49,8 +53,11 @@ function PlaceExplore() {
   // cancelled 플래그가 없으면 늦게 도착한 이전 응답이 최신 결과를 덮어쓴다.
   useEffect(() => {
     let cancelled = false
+    queryVersion.current += 1
     setError(null)
     setPlaces(null)
+    setLoadingMore(false)
+    setLoadMoreFailed(false)
     const handle = setTimeout(() => {
       searchPlaces(
         { regionId, placeType: activeType ?? undefined, keyword: keyword || undefined, page: 0, size: PAGE_SIZE },
@@ -77,17 +84,24 @@ function PlaceExplore() {
   const loadMore = useCallback(() => {
     if (!hasMore || loadingMore) return
     setLoadingMore(true)
+    setLoadMoreFailed(false)
+    const version = queryVersion.current
     const next = page + 1
     searchPlaces(
       { regionId, placeType: activeType ?? undefined, keyword: keyword || undefined, page: next, size: PAGE_SIZE },
       lang,
     )
       .then((res) => {
+        if (version !== queryVersion.current) return
         setPlaces((prev) => [...(prev ?? []), ...res.content])
         setPage(next)
       })
-      .catch(() => undefined)
-      .finally(() => setLoadingMore(false))
+      .catch(() => {
+        if (version === queryVersion.current) setLoadMoreFailed(true)
+      })
+      .finally(() => {
+        if (version === queryVersion.current) setLoadingMore(false)
+      })
   }, [hasMore, loadingMore, page, regionId, activeType, keyword, lang])
 
   function clearRegion() {
@@ -180,6 +194,11 @@ function PlaceExplore() {
               */}
               {hasMore ? (
                 <div className="mt-8 flex flex-col items-center gap-2">
+                  {loadMoreFailed ? (
+                    <p role="alert" className="text-sm text-text-soft">
+                      {t('placeExplore.loadMoreError')}
+                    </p>
+                  ) : null}
                   <button
                     type="button"
                     onClick={loadMore}

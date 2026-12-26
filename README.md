@@ -101,6 +101,6 @@ SPRING_PROFILES_ACTIVE=prod java -jar build/libs/*.jar
 ## 더 읽을 것
 
 - [`docs/adr/`](docs/adr/) — 기술·설계 결정과 그 근거. [`README`](docs/adr/README.md)에 결정
-  요약표와 대체 관계 사슬이 있다. **번호가 큰 쪽이 최신**이다.
+  요약표와 대체 관계 사슬이 있다. 인용하기 전에 대체 관계를 끝까지 확인한다.
 - [`CLAUDE.md`](CLAUDE.md) — Claude Code 작업 규칙(패키지 구조, 코드 관행, 실측 함정).
 - 설계 결정은 [`docs/adr/`](docs/adr/)에 있다.

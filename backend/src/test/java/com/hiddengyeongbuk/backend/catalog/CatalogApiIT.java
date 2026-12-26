@@ -144,12 +144,12 @@ class CatalogApiIT {
     }
 
     @Test
-    void 메타_옵션에_6개_관심사가_있고_durations는_없다() {
+    void 메타_옵션에_8개_관심사가_있고_durations는_없다() {
         ResponseEntity<MetaOptionsResponse> response =
                 restTemplate.getForEntity(url("/api/meta/options?lang=en"), MetaOptionsResponse.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody().interests()).hasSize(6);
+        assertThat(response.getBody().interests()).hasSize(8);
         assertThat(response.getBody().resolvedLang()).isEqualTo("en");
     }
 

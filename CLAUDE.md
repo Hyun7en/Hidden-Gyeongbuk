@@ -27,7 +27,7 @@ Claude Code가 이 저장소에서 작업할 때의 **행동 규칙**. *무엇�
 | 무엇 | 정본 | 규칙 |
 |---|---|---|
 | 결정의 근거 | 저장소 `docs/adr/` | 결정 확인은 여기서 끝낸다 |
-| 설계 문서 | `~/project/hidden-gyeongbuk-docs`(목록은 그 폴더의 `README.md`) — 저장소에 없음 | 내용을 커밋·이슈·PR에 옮기지 않는다. 코드 주석이 가리키는 절 번호를 바꾸지 않는다 |
+| 설계 문서 | `~/project/hidden-gyeongbuk-docs`(목록은 그 폴더의 `README.md`) — 저장소에 없음(ADR-033) | 내용을 커밋·이슈·PR에 옮기지 않는다. 코드 주석이 가리키는 절 번호를 바꾸지 않는다 |
 | 현재 상태·다음 할 일·미해결 이슈 | GitHub 이슈와 PR | 결정과 섞지 말 것 |
 | 운영 메모(서버 접속·배포·백업) | `HANDOFF.md` — 로컬 전용 파일(저장소에 없음) | **배포와 운영 작업을 할 때만 읽는다.** 진행 상황은 적지 않는다 |
 | 색·글꼴·치수 | ADR-028, `frontend/src/index.css`(토큰), `frontend/src/styles/ds.css`(부품) | 화면 설계서와 어긋나면 이쪽이 이김 |
@@ -109,11 +109,11 @@ npm run build
 
 - **데이터 흐름**: `ingest` → `PlaceDataChangedEvent` → `catalog`. **ingest→catalog 직접 의존
   금지.** `catalog`는 요청 시점에 외부 API를 호출하지 않고 MySQL만 조회한다 — 외부 호출은 수집·
-  백필 경로에서만. place 데이터를 바꾸는 쓰기 경로에는 반드시 이벤트를 발행한다.
+  백필 경로에서만. place 데이터를 바꾸는 쓰기 경로에는 반드시 이벤트를 발행한다(ADR-029).
 - **트랜잭션**: 수집 루프 전체에 `@Transactional`을 걸지 않는다. 항목 단위로 처리하고, 항목 단위
-  트랜잭션은 **별도 빈으로 분리**한다 — 같은 클래스 내 self-invocation에 의존하지 않는다.
+  트랜잭션은 **별도 빈으로 분리**한다 — 같은 클래스 내 self-invocation에 의존하지 않는다(ADR-030).
 - **항목 실패**: per-item try/catch로 그 항목만 실패하도록 격리하고, **실패한 항목에 완료 표시를
-  남기지 않는다**(표시가 없어야 다음 실행이 재시도한다). 성공 표시를 미리 찍지 않는다.
+  남기지 않는다.** 성공 표시를 미리 찍지 않는다(ADR-030).
 - **캐싱**: 무료 로컬 연산은 매번 재계산, 외부 호출은 **조회 표시**로 캐싱(받은 개수로 판단 금지).
 - **매칭**: **오매칭보다 미매칭을 택한다.** 애매하면 보류하고, 임의의 추정값으로 매칭하지 않는다.
 - **번역**: 수집·매칭을 먼저 하고 **남은 조합만** 번역한다. 중간 언어 경유 금지(국문 → 영어 →
@@ -139,10 +139,10 @@ npm run build
 
 ## 배포·보안 invariant
 
-- **운영 배포는 반드시 `SPRING_PROFILES_ACTIVE=prod`** — 미지정이면 `spring.profiles.default:
-  local`이라 인증 없는 `/internal/*`(`@Profile("local")` 빈)이 열린다.
+- **운영 배포는 반드시 `SPRING_PROFILES_ACTIVE=prod`.** `/internal/*`은 `@Profile("local")` 빈으로만
+  둔다(ADR-031).
 - 아래 셋은 로컬에서 드러나지 않는다. **되돌리지 말 것**(근거·절차는 설계 문서의 `deployment.md`).
-  1. 이미지 URL은 **수집 단계에서 https로 정규화**한다(소스가 http·https를 섞어 보내 mixed content).
+  1. 이미지 URL은 **수집 단계에서 https로 정규화**한다(ADR-032).
   2. 웹폰트는 **`index.html`의 `<link>`**로 받는다(`index.css`의 `@import`는 프로덕션 번들에서 사라진다).
   3. **SPA 폴백 유지** — `SpaForwardingConfig`가 index.html로 폴백하되 `/api`·`/internal`과 확장자
      있는 경로는 제외한다(없으면 공유 URL이 전부 404).
@@ -159,9 +159,8 @@ npm run build
 - **TourAPI**: serviceKey는 `URLEncoder`로 직접 인코딩하고 인코딩 방식을 바꾸지 않는다(`+`가 있으면
   401). **언어별 contentId 공간을 혼용하지 않는다**(NO_DATA). **호출 한도는 (언어 서비스 ×
   오퍼레이션)별**로 걸리니 불필요한 호출을 하지 않는다.
-- **상세 조회 실패 시 워터마크(`staging_place.source_modified_at`)를 되돌린다** — 안 되돌리면 다음
-  수집이 unchanged로 판정해 overview가 영구히 빈 채로 남는다. **단 응답은 왔는데 비어 있으면
-  되돌리지 않는다**(정상 결과이며 무한 재시도가 된다).
+- **상세 조회 실패 시 워터마크(`staging_place.source_modified_at`)를 되돌린다. 단 응답은 왔는데
+  비어 있으면 되돌리지 않는다**(ADR-030).
 - **`overview` 보유율은 타입마다 다르다** — 없는 것이 버그로 보이면 타입부터 확인한다.
 - **`tel`이 순수 전화번호라고 가정하지 않는다** — 안내문이 통째로 오면 폭이 좁을 때 적재가 실패하고
   per-item catch가 삼킨다. 표시 값은 Merge 파이프라인의 정규화 규칙을 따른다.

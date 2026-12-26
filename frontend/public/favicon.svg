@@ -1,17 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Hidden Gyeongbuk">
-  <!--
-    탭 아이콘은 마크(핀)만 쓴다 — 워드마크는 16px에서 읽히지 않는다.
-    path는 public/assets/logo-lockup-vertical.svg에서 그대로 가져온 것이고 새로 그리지 않았다.
-    필터·마스크를 넣지 않는다: 크롬이 파비콘을 16px로 래스터화할 때 처리하지 못해
-    아이콘이 통째로 비어 보인다(이전 파일이 그랬다).
-    핀 원본이 92x120이라 120 정사각 안에서 가로만 14 밀어 중앙에 둔다.
-  -->
-  <g transform="translate(14 0)">
-  <path d="M46 120 C16 92, 0 74, 0 46 A46 46 0 1 1 92 46 C92 74, 76 92, 46 120 Z" fill="#c08a3e"/>
-  <path d="M24.5 16.5 A6.5 6.5 0 0 1 37.5 16.5 L37.5 47.5 A6.5 6.5 0 0 1 24.5 47.5 Z" fill="#FFFFFF"/>
-  <path d="M54.5 16.5 A6.5 6.5 0 0 1 67.5 16.5 L67.5 47.5 A6.5 6.5 0 0 1 54.5 47.5 Z" fill="#FFFFFF"/>
-  <path d="M12 44 C30 50, 62 50, 80 44 L80 50 C62 72, 30 72, 12 50 Z" fill="#FFFFFF"/>
-  <path d="M24.5 64.5 A6.5 6.5 0 0 1 37.5 64.5 L37.5 77.5 A6.5 6.5 0 0 1 24.5 77.5 Z" fill="#FFFFFF"/>
-  <path d="M54.5 64.5 A6.5 6.5 0 0 1 67.5 64.5 L67.5 77.5 A6.5 6.5 0 0 1 54.5 77.5 Z" fill="#FFFFFF"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0B4636"/><g transform="translate(14.72 14) scale(.36)"><path fill="#ffffff" d="M22 45H74V100H56C36 100 24 82 24 55H22Z"/><path fill="#F7CDD5" d="M0 0H24V34H72V0H96V100H72V55H24V100H0Z"/></g></svg>

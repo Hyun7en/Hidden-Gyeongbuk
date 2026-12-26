@@ -25,16 +25,13 @@
   font-family: var(--font-sans);
   font-weight: 600;
   cursor: pointer;
-  box-shadow: var(--shadow-soft);
   white-space: nowrap;
   transition: box-shadow 0.15s ease, background 0.15s ease;
 }
-.hg-cta:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--accent-hover), var(--shadow-soft); }
+.hg-cta:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--accent-hover); }
 .hg-cta:active:not(:disabled) {
   box-shadow: inset 0 0 0 1px var(--accent-pressed);
   background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
 }
 .hg-cta:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; box-shadow: none; }
 .hg-cta:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
@@ -43,8 +40,8 @@
 
 /* ── Header ─────────────────────────────────────────────── */
 .hg-header {
-  background: var(--bg-elevated);
-  border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, var(--bg-elevated));
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
   position: relative;
   z-index: var(--z-header);
   font-family: var(--font-sans);
@@ -87,8 +84,6 @@
 .hg-tag {
   border: var(--border-width) solid var(--line);
   background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
   color: var(--text);
   border-radius: var(--radius-pill);
   font-family: var(--font-sans);
@@ -118,23 +113,17 @@
 .hg-card {
   position: relative; border: none;
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-soft);
   padding: 0; width: 220px; max-width: 100%;
   cursor: pointer; text-align: left; display: block;
   font: inherit; color: inherit;
-  background: var(--bg-elevated);
+  background: var(--bg);
   font-family: var(--font-sans);
-  transition: box-shadow 0.15s ease;
 }
-.hg-card:hover:not(:disabled) { box-shadow: var(--shadow-soft), var(--shadow-soft); }
-.hg-card:active:not(:disabled) { box-shadow: none; }
 .hg-card:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; box-shadow: none; }
 .hg-card:focus-visible { outline-color: var(--focus-ring); }
 .hg-card .hg-inner {
   position: relative;
   background: var(--glass-bg-strong);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
   overflow: hidden; border-radius: inherit;
 }
 .hg-card .hg-img {
@@ -172,8 +161,6 @@
 .hg-field {
   display: flex; align-items: center; gap: var(--space-2); width: 100%;
   background: var(--glass-bg-strong);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
   border: var(--border-width) solid var(--line);
   font-family: var(--font-sans); color: var(--text);
   transition: border-color var(--motion-fast) ease;

@@ -30,14 +30,14 @@ function Home() {
   return (
     <div className="screen-in">
       {/*
-        히어로. 설계는 영상(포스터 폴백)이지만 아직 에셋이 없어 그라데이션으로 자리를 잡아뒀다
+        히어로. 설계는 영상(포스터 폴백)이지만 아직 에셋이 없어 색면으로 자리를 잡아뒀다
         — 프로토타입도 같은 자리에 HERO VIDEO / POSTER 플레이스홀더를 둔다.
         화면을 꽉 채우지 않아 아래 지역 섹션이 살짝 걸쳐 보이게(peek) 높이를 잡는다.
       */}
-      <section className="relative h-[420px] overflow-hidden bg-[linear-gradient(160deg,#8c8577,#5f5b52)] md:h-[560px]">
+      <section className="relative h-[420px] overflow-hidden bg-band md:h-[560px]">
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-8 px-6 text-center">
           <h1
-            className="font-[family-name:var(--font-serif-display)] text-[26px] font-extrabold leading-[1.16] text-white [text-shadow:0_2px_18px_rgba(0,0,0,.45)] md:text-[48px]"
+            className="font-[family-name:var(--font-serif-display)] text-[26px] font-extrabold leading-[1.16] text-on-band md:text-[48px]"
           >
             &ldquo;{t('home.heroCopy')}&rdquo;
           </h1>
@@ -59,7 +59,7 @@ function Home() {
               type="button"
               aria-label={t('common.a11yPrev')}
               onClick={() => scrollBy(-1)}
-              className="hidden h-10 w-10 flex-none items-center justify-center rounded-full bg-[var(--glass-bg-strong)] text-[17px] text-text backdrop-blur-[10px] transition-colors hover:bg-[var(--glass-bg)] md:flex"
+              className="hidden h-10 w-10 flex-none items-center justify-center rounded-full bg-[var(--glass-bg-strong)] text-[17px] text-text transition-colors hover:bg-[var(--glass-bg)] md:flex"
             >
               &lsaquo;
             </button>
@@ -87,7 +87,7 @@ function Home() {
               type="button"
               aria-label={t('common.a11yNext')}
               onClick={() => scrollBy(1)}
-              className="hidden h-10 w-10 flex-none items-center justify-center rounded-full bg-[var(--glass-bg-strong)] text-[17px] text-text backdrop-blur-[10px] transition-colors hover:bg-[var(--glass-bg)] md:flex"
+              className="hidden h-10 w-10 flex-none items-center justify-center rounded-full bg-[var(--glass-bg-strong)] text-[17px] text-text transition-colors hover:bg-[var(--glass-bg)] md:flex"
             >
               &rsaquo;
             </button>

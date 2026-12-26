@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { loadKakaoMaps } from '../lib/kakaoMaps'
 
 // Route line color is a literal hex, not a CSS variable — Kakao's Polyline is
-// canvas-rendered by the SDK, not a DOM element, so it can't read var(--seal).
+// canvas-rendered by the SDK, not a DOM element, so it can't read CSS variables.
 // Kakao's own basemap tiles don't follow the app's light/dark theme either, so
 // a single fixed color (the light-mode seal accent) is the right call here.
 const ROUTE_COLOR = '#b23a2e'
@@ -52,12 +52,12 @@ function KakaoMap({ markers, drawRoute, className }: { markers: MapMarker[]; dra
           const content = document.createElement('div')
           content.title = m.label
           content.className = m.isHub
-            ? 'flex h-7 w-7 items-center justify-center rounded-full border-2 border-bg-elevated bg-accent shadow-sm'
+            ? 'flex h-7 w-7 items-center justify-center rounded-full border-2 border-bg-elevated bg-accent'
             : m.order
-              ? 'flex h-6 w-6 items-center justify-center rounded-full border border-line bg-accent text-[11px] font-bold text-bg-elevated shadow-sm'
+              ? 'flex h-6 w-6 items-center justify-center rounded-full border border-line bg-accent text-[11px] font-bold text-bg-elevated'
               : m.isRegion
-                ? 'h-3 w-3 rounded-full border-2 border-bg-elevated bg-accent shadow-sm'
-                : 'h-3.5 w-3.5 rounded-full border-2 border-bg-elevated bg-fiber shadow-sm'
+                ? 'h-3 w-3 rounded-full border-2 border-bg-elevated bg-accent'
+                : 'h-3.5 w-3.5 rounded-full border-2 border-bg-elevated bg-fiber'
           if (m.order) content.textContent = String(m.order)
 
           new kakao.maps.CustomOverlay({ position, content, yAnchor: 0.5 }).setMap(map)

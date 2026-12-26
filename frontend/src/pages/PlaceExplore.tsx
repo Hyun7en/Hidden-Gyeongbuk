@@ -50,7 +50,8 @@ function PlaceExplore() {
   // 조건이 바뀔 때마다 올라간다. 추가 요청은 보낼 때의 값과 다르면 이전 조건의 응답이므로 버린다.
   const queryVersion = useRef(0)
 
-  const regionName = regions?.find((r) => r.regionId === regionId)?.name
+  const nameOf = (id?: number) => regions?.find((r) => r.regionId === id)?.name
+  const regionName = nameOf(regionId)
 
   // 필터가 바뀌면 첫 페이지부터 다시 받는다. 디바운스는 키워드 때문에 필요하고,
   // cancelled 플래그가 없으면 늦게 도착한 이전 응답이 최신 결과를 덮어쓴다.
@@ -194,10 +195,9 @@ function PlaceExplore() {
                   <Card
                     key={place.placeId}
                     to={`/places/${place.placeId}`}
-                    title={place.title ?? ''}
-                    // 목록 응답에는 지역이 없다. 지역을 고르지 않았을 때는 주소로 어디인지 알린다.
-                    subtitle={regionId === undefined ? place.addr : null}
-                    badge={[labels.placeType(place.placeType), regionName].filter(Boolean).join(', ')}
+                    title={place.title}
+                    titleLocal={place.titleLocal}
+                    subtitle={[labels.placeType(place.placeType), nameOf(place.regionId)].filter(Boolean).join(', ')}
                     imageUrl={place.firstImage}
                   />
                 ))}

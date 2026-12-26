@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { placeNames } from '../lib/placeNames'
 
 /**
- * 장소 카드와 지역 카드(`hg-card`). 상자 없이 각진 사진과 글자만 둔다. 지역 카드는 사진과 이름이 더 크다.
+ * 장소 카드와 지역 카드(`hg-card`). 상자 없이 각진 사진과 글자만 둔다. 지역 카드는 사진과 이름이 더 크고
+ * 한글 이름이 이름 옆에 놓인다.
  *
  * 폭은 카드가 아니라 놓이는 자리(그리드 칸, 홈의 가로 줄)가 정한다.
  *
@@ -13,21 +15,25 @@ import { Link } from 'react-router-dom'
 function Card({
   to,
   title,
+  titleLocal,
   subtitle,
-  badge,
+  distance,
   imageUrl,
   variant = 'place',
 }: {
   to: string
-  title: string
-  subtitle?: string | null
-  badge?: string | null
+  title: string | null
+  titleLocal: string | null
+  subtitle?: string
+  /** 주변 장소의 거리. 한글 이름과 한 줄에 놓인다. */
+  distance?: string
   imageUrl?: string | null
   variant?: 'place' | 'region'
 }) {
   const { t } = useTranslation()
   // 원본 CDN이 사진을 내리면 URL은 남고 로딩만 실패한다. 그때는 사진이 없는 것과 같은 자리로 떨어뜨린다.
   const [failed, setFailed] = useState(false)
+  const { name, local } = placeNames(title, titleLocal)
 
   return (
     <Link to={to} className={`hg-card hg-card-${variant}`}>
@@ -38,9 +44,21 @@ function Card({
         <div className="hg-img hg-img-empty">{t('placeDetail.noPhoto')}</div>
       )}
       <div className="hg-body">
-        <p className="hg-title">{title}</p>
+        <p className="hg-title">
+          {name}
+          {variant === 'region' && local && <span lang="ko">{local}</span>}
+        </p>
+        {variant === 'place' && (local || distance) && (
+          <p className="hg-meta">
+            {local && (
+              <span lang="ko" className={distance ? '' : 'text-text'}>
+                {local}
+              </span>
+            )}
+            {distance && <span className="flex-none">{distance}</span>}
+          </p>
+        )}
         {subtitle && <p className="hg-meta">{subtitle}</p>}
-        {badge && <p className="hg-meta">{badge}</p>}
       </div>
     </Link>
   )

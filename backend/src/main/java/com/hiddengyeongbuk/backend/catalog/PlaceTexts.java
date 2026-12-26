@@ -59,6 +59,11 @@ public record PlaceTexts(
         return row != null ? row.getTitle() : null;
     }
 
+    /** 국문 이름. 간판과 표지판에 맞춰 보는 용도다. 국문 요청이거나 국문 행이 없으면 null이다. */
+    public String titleLocal() {
+        return base != null ? base.getTitle() : null;
+    }
+
     /**
      * 설명은 제목과 달리 행이 있어도 비어 있을 수 있다(상세를 아직 안 받은 장소). 그래서
      * 값 단위로 폴백한다 — 요청 언어 행이 있지만 overview가 비었으면 국문 설명이라도 보여준다.

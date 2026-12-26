@@ -116,7 +116,7 @@ public class RegionQueryService {
 
         RegionTranslation requested =
                 regionTranslationRepository.findByRegionIdAndLang(regionId, lang).orElse(null);
-        RegionTranslation base = requested != null
+        RegionTranslation base = LanguageRegistry.BASE.equals(lang)
                 ? requested
                 : regionTranslationRepository
                         .findByRegionIdAndLang(regionId, LanguageRegistry.BASE)
@@ -132,6 +132,7 @@ public class RegionQueryService {
         return new RegionDetailResponse(
                 region.getId(),
                 chosen != null ? chosen.getName() : null,
+                nameLocal(requested, base),
                 region.getHub().getId(),
                 region.getLat(),
                 region.getLng(),
@@ -154,12 +155,18 @@ public class RegionQueryService {
                 .collect(Collectors.toMap(RegionTranslation::getRegionId, Function.identity(), (a, b) -> a));
     }
 
+    /** 국문 이름. 국문 요청이면 두 행이 같은 객체이고, 이때와 국문 행이 없을 때는 null이다. */
+    private static String nameLocal(RegionTranslation requested, RegionTranslation base) {
+        return base != null && base != requested ? base.getName() : null;
+    }
+
     private static RegionResponse toResponse(
             Region region, RegionTranslation requested, RegionTranslation base, String firstImage) {
         RegionTranslation chosen = requested != null ? requested : base;
         return new RegionResponse(
                 region.getId(),
                 chosen != null ? chosen.getName() : null,
+                nameLocal(requested, base),
                 region.getHub().getId(),
                 region.getLat(),
                 region.getLng(),

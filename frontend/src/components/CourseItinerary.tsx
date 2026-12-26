@@ -5,6 +5,7 @@ import KakaoMap, { type MapMarker } from './KakaoMap'
 import ShareButton from './ShareButton'
 import { ButtonLink } from './Button'
 import { googleRouteUrl } from '../lib/directions'
+import { placeNames } from '../lib/placeNames'
 
 /**
  * 코스 하나의 지도와 일정. S4의 모바일 아코디언 패널과 데스크톱 우측 영역이 <b>같은 것</b>을
@@ -77,7 +78,7 @@ function CourseItinerary({
                   <li key={place.placeId}>
                     <Link to={`/places/${place.placeId}`} className="hg-stop">
                       <b>{place.number}</b>
-                      <strong>{place.title}</strong>
+                      <Names title={place.title} titleLocal={place.titleLocal} />
                     </Link>
                   </li>
                 ))}
@@ -85,7 +86,9 @@ function CourseItinerary({
               {day.lodging && (
                 <div className="hg-lodging">
                   {t('courseDetail.lodging')}
-                  <Link to={`/places/${day.lodging.placeId}`}>{day.lodging.title}</Link>
+                  <Link to={`/places/${day.lodging.placeId}`}>
+                    <Names title={day.lodging.title} titleLocal={day.lodging.titleLocal} />
+                  </Link>
                 </div>
               )}
             </div>
@@ -93,6 +96,17 @@ function CourseItinerary({
         </div>
       </div>
     </div>
+  )
+}
+
+/** 이름과 그 아래의 한글 이름. */
+function Names({ title, titleLocal }: { title: string | null; titleLocal: string | null }) {
+  const { name, local } = placeNames(title, titleLocal)
+  return (
+    <span className="hg-names">
+      <strong>{name}</strong>
+      {local && <span lang="ko">{local}</span>}
+    </span>
   )
 }
 

@@ -38,7 +38,8 @@ class PlaceControllerTest {
     @Test
     void 검색_결과를_반환한다() throws Exception {
         PlaceSummaryResponse summary =
-                new PlaceSummaryResponse(1024L, "HS", "Hahoe Folk Village", "Andong-si", null, null, null);
+                new PlaceSummaryResponse(
+                        1024L, "HS", 11L, "Hahoe Folk Village", "하회마을", "Andong-si", null, null, null);
         BDDMockito.given(placeQueryService.search(
                         isNull(), eq(Set.of(PlaceType.HS)), isNull(), anyString(), anyInt(), anyInt()))
                 .willReturn(new PageResponse<>(List.of(summary), 0, 20, 1, "en"));
@@ -46,6 +47,8 @@ class PlaceControllerTest {
         mockMvc.perform(get("/api/places").param("placeType", "HS").param("lang", "en"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].title").value("Hahoe Folk Village"))
+                .andExpect(jsonPath("$.content[0].titleLocal").value("하회마을"))
+                .andExpect(jsonPath("$.content[0].regionId").value(11))
                 .andExpect(jsonPath("$.content[0].placeType").value("HS"))
                 .andExpect(jsonPath("$.resolvedLang").value("en"))
                 .andExpect(jsonPath("$.totalElements").value(1));
@@ -77,6 +80,7 @@ class PlaceControllerTest {
                 "HS",
                 11L,
                 "Hahoe Folk Village",
+                "하회마을",
                 "40 Hahoejongga-gil, Andong-si",
                 "경상북도 안동시 풍천면 하회종가길 40",
                 "054-000-0000",

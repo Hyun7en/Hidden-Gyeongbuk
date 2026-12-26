@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { fetchNearby, fetchPlaceDetail } from '../api/client'
 import { googleDirectionsUrl, kakaoDirectionsUrl } from '../lib/directions'
+import { placeNames } from '../lib/placeNames'
 import { formatDateRange } from '../lib/tripDates'
 import { useLanguage } from '../context/LanguageContext'
 import type { PlaceDetailResponse, PlaceNearbyResponse } from '../api/types'
@@ -110,6 +111,7 @@ function PlaceDetail() {
   const movePhoto = (step: 1 | -1) => setPhoto((index + step + photos.length) % photos.length)
 
   const regionName = regions?.find((r) => r.regionId === place.regionId)?.name
+  const { name, local } = placeNames(place.title, place.titleLocal)
   const markers =
     place.lat != null && place.lng != null ? [{ lat: place.lat, lng: place.lng, label: place.title ?? '' }] : []
 
@@ -180,7 +182,17 @@ function PlaceDetail() {
 
         <div className={PANEL}>
           <div>
-            <h1 className="hg-section-title leading-[1.1]">{place.title}</h1>
+            {/* 간판과 맞춰 보는 이름이라 한글을 크게 둔다. 없으면 이름만 크게 둔다 */}
+            {local ? (
+              <>
+                <p lang="ko" className="hg-page-title leading-[1.05] tracking-[-0.06em]">
+                  {local}
+                </p>
+                <h1 className="mt-4.5 text-[30px]/[1.15] font-bold tracking-[-0.03em] wrap-anywhere">{name}</h1>
+              </>
+            ) : (
+              <h1 className="hg-section-title leading-[1.1]">{name}</h1>
+            )}
             {/* 분류는 하나다 — 장소당 place_type이 정확히 하나이고 별도 태그 축은 없다(ADR-024) */}
             <p className="mt-3">
               {[labels.placeType(place.placeType), regionName].filter(Boolean).join(', ')}
@@ -297,8 +309,9 @@ function PlaceDetail() {
                 <Card
                   key={n.place.placeId}
                   to={`/places/${n.place.placeId}`}
-                  title={n.place.title ?? ''}
-                  subtitle={`${n.distanceKm.toFixed(1)}km`}
+                  title={n.place.title}
+                  titleLocal={n.place.titleLocal}
+                  distance={`${n.distanceKm.toFixed(1)}km`}
                   imageUrl={n.place.firstImage}
                 />
               ))}

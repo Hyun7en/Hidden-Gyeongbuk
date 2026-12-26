@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * API 문서(Swagger UI) 머리말과 서버 주소(ADR-027). 문서의 정본은 Notion API 명세서이고, 이것은
+ * API 문서(Swagger UI) 머리말과 서버 주소(ADR-027). 문서의 정본은 저장소 밖의 API 명세서이고, 이것은
  * 코드에서 자동 생성되는 참고용이다.
  *
  * <p><b>서버 주소를 상대경로 {@code /}로 고정하는 이유.</b> 운영은 Cloudflare Tunnel이 https를

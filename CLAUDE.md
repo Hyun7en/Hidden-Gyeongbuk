@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Claude Code가 이 저장소에서 작업할 때의 **행동 규칙**. *무엇을 하고 무엇을 하면 안 되는가*만 둔다
-— *왜*는 ADR, 설계는 Notion, 현재 상태는 GitHub 이슈와 PR이 정본(아래 표). 사본을 만들면 갈라진다.
+— *왜*는 ADR, 설계는 저장소 밖의 설계 문서, 현재 상태는 GitHub 이슈와 PR이 정본(아래 표). 사본을 만들면 갈라진다.
 
 ## 프로젝트
 
@@ -27,17 +27,16 @@ Claude Code가 이 저장소에서 작업할 때의 **행동 규칙**. *무엇�
 | 무엇 | 정본 | 규칙 |
 |---|---|---|
 | 결정의 근거 | 저장소 `docs/adr/` | 결정 확인은 여기서 끝낸다 |
-| 설계 문서 | Notion "Hidden Gyeongbuk Wiki" | 직책 페이지 아래 Owner 기준 배치 |
-| 현재 상태·다음 할 일·미해결 이슈 | GitHub 이슈와 PR | 결정과 섞지 말 것. Notion 이슈 로그는 지난 기록이라 새로 쓰지 않는다 |
+| 설계 문서 | `~/project/hidden-gyeongbuk-docs`(목록은 그 폴더의 `README.md`) — 저장소에 없음 | 내용을 커밋·이슈·PR에 옮기지 않는다. 코드 주석이 가리키는 절 번호를 바꾸지 않는다 |
+| 현재 상태·다음 할 일·미해결 이슈 | GitHub 이슈와 PR | 결정과 섞지 말 것 |
 | 운영 메모(서버 접속·배포·백업) | `HANDOFF.md` — 로컬 전용 파일(저장소에 없음) | **배포와 운영 작업을 할 때만 읽는다.** 진행 상황은 적지 않는다 |
-| 화면 치수·배치 | Claude Design 프로토타입 | 화면 설계서와 어긋나면 프로토타입이 이김 |
+| 색·글꼴·치수 | ADR-028, `frontend/src/index.css`(토큰), `frontend/src/styles/ds.css`(부품) | 화면 설계서와 어긋나면 이쪽이 이김 |
 | 자바 패키지 구조·행동 규칙 | **이 파일** | 어느 설계 문서도 규정하지 않는다 |
 | 반복 발견되는 프로젝트 특이사항 | Auto Memory | 아래 마지막 항목의 제외 목록을 지킬 것 |
 
 - **설계 문서는 TO-BE를 기술한다.** 코드와 문서가 다르면 **코드가 틀린 것**이다 — 현재 구현에서
   설계를 역추론하지 말고, 정본의 의도에 맞게 코드를 고친다.
-- **Notion은 설계 문서가 필요한 작업에서만 연다** — ADR로 결정 확인이 끝나는 일반 코드 작업에서는
-  조회하지 않는다. 열 때는 본문 말미의 보강 절을 먼저 볼 것(헤더 버전만 보면 최신 결정을 놓친다).
+- **설계 문서는 필요한 작업에서만 연다** — ADR로 결정 확인이 끝나는 일반 코드 작업에서는 읽지 않는다.
 - **ADR 확인 순서**: ① [`docs/adr/README.md`](docs/adr/README.md) 결정 요약표 → ② 관련 ADR 본문 →
   ③ Superseded 여부 → ④ 대체 ADR 사슬을 끝까지 추적 → ⑤ 최신 유효 결정 확인. **번호가 크다는
   이유만으로 최신이라고 판단하지 않는다.** ADR은 추가만 하고 고치지 않는다(바뀌면 Superseded+새 ADR).
@@ -131,8 +130,8 @@ npm run build
 
 - 선택지 목록과 enum 라벨은 **`GET /api/meta/options` 하나에서** 온다 — i18n에 라벨 사전 금지.
 - 폭은 `Container` 하나로 통일하고, 별도 폭 규칙을 만들지 않는다.
-- **컴포넌트 스타일을 손으로 재현하지 않는다** — Claude Design 프로토타입과 `styles/ds.css`(프로토타입
-  CSS의 이전본, 안 옮긴 것은 그 파일 주석에)를 먼저 확인하고, 충돌하면 프로토타입을 따른다.
+- **컴포넌트 스타일을 손으로 재현하지 않는다** — `index.css`의 토큰과 `styles/ds.css`의 부품을 먼저 확인해
+  쓴다(ADR-028).
 - **PWA를 쓰지 않는다**(ADR-022) — 서비스워커·매니페스트 금지. **자체 뒤로가기 버튼도 두지 않는다**
   (브라우저 뒤로가기가 항상 있고 로고가 "홈으로"를 맡는다).
 - **Tailwind v4**: `ds.css`는 반드시 `layer(components)`로 import — 레이어 없이 넣으면 Tailwind
@@ -142,7 +141,7 @@ npm run build
 
 - **운영 배포는 반드시 `SPRING_PROFILES_ACTIVE=prod`** — 미지정이면 `spring.profiles.default:
   local`이라 인증 없는 `/internal/*`(`@Profile("local")` 빈)이 열린다.
-- 아래 셋은 로컬에서 드러나지 않는다. **되돌리지 말 것**(근거·절차는 Notion Deployment Guide).
+- 아래 셋은 로컬에서 드러나지 않는다. **되돌리지 말 것**(근거·절차는 설계 문서의 `deployment.md`).
   1. 이미지 URL은 **수집 단계에서 https로 정규화**한다(소스가 http·https를 섞어 보내 mixed content).
   2. 웹폰트는 **`index.html`의 `<link>`**로 받는다(`index.css`의 `@import`는 프로덕션 번들에서 사라진다).
   3. **SPA 폴백 유지** — `SpaForwardingConfig`가 index.html로 폴백하되 `/api`·`/internal`과 확장자

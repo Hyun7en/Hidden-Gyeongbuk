@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { fetchNearby, fetchPlaceDetail } from '../api/client'
 import { googleDirectionsUrl, kakaoDirectionsUrl } from '../lib/directions'
+import { formatDateRange } from '../lib/tripDates'
 import { useLanguage } from '../context/LanguageContext'
 import type { PlaceDetailResponse, PlaceNearbyResponse } from '../api/types'
 import Container from '../components/Container'
@@ -13,12 +14,13 @@ import KakaoMap from '../components/KakaoMap'
 import ShareButton from '../components/ShareButton'
 import Status from '../components/Status'
 import { useMetaOptions } from '../hooks/useMetaOptions'
+import { useRegions } from '../hooks/useRegions'
 
 /**
  * S6 장소 상세.
  *
- * 데스크톱은 좌(이미지·제목·설명) / 우(주소·지도) 2열이다 — 설명이 길어도 우측 고정 정보로
- * 스크롤을 줄이기 위함(화면 설계서 S6).
+ * 위는 큰 사진과 색면이다. 색면에는 이동에 필요한 것(이름, 주소, 지도 버튼, 전화번호)을 모은다.
+ * 아래는 설명과 지도, 주변 장소다. 1024px보다 좁으면 모두 한 줄로 쌓인다.
  *
  * <b>설명은 접지 않는다</b>. P3에게 `overview`가 핵심 콘텐츠이고, 더보기로 감추면 가치가
  * 사라진다(User Persona §4-5).
@@ -29,10 +31,13 @@ function PlaceDetail() {
   const { placeId } = useParams()
   // 분류 배지 라벨은 백엔드가 요청 언어로 해석해 준다(API 명세서 §2.3).
   const { labels } = useMetaOptions()
+  const { regions } = useRegions()
   const [place, setPlace] = useState<PlaceDetailResponse | null>(null)
   const [nearby, setNearby] = useState<PlaceNearbyResponse[]>([])
   const [error, setError] = useState<string | null>(null)
   const [photo, setPhoto] = useState(0)
+  // 원본 CDN이 사진을 내리면 URL은 남고 로딩만 실패한다. 그런 사진은 목록에서 뺀다.
+  const [failedPhotos, setFailedPhotos] = useState<string[]>([])
   const [copied, setCopied] = useState(false)
   const touchX = useRef<number | null>(null)
 
@@ -43,6 +48,7 @@ function PlaceDetail() {
     setNearby([])
     setError(null)
     setPhoto(0)
+    setFailedPhotos([])
     fetchPlaceDetail(Number(placeId), lang)
       .then((p) => {
         if (cancelled) return
@@ -62,27 +68,25 @@ function PlaceDetail() {
   if (error) {
     return (
       <Container className="py-16">
-        <Status error title={t('placeDetail.error', { error })} />
+        <Status error title={t('placeDetail.error')} description={t('placeDetail.errorDesc')} />
       </Container>
     )
   }
 
   if (!place) {
     return (
-      <Container className="screen-in py-9 pb-14">
-        <div className="flex flex-col items-start gap-9 md:flex-row">
-          <div className="flex min-w-0 flex-1 flex-col gap-3.5">
-            <div className="hg-skeleton h-[220px] md:h-[320px]" />
-            <div className="hg-skeleton h-6 w-2/5" />
-            <div className="hg-skeleton h-3 w-11/12" />
-            <div className="hg-skeleton h-3 w-4/5" />
+      <div className="screen-in @container">
+        <section className="hg-band flex flex-col lg:flex-row">
+          <div className={`${PHOTO} hg-skeleton`} />
+          <div className={PANEL}>
+            <div className="flex flex-col gap-4">
+              <div className="hg-skeleton h-12 w-4/5" />
+              <div className="hg-skeleton h-5 w-2/5" />
+            </div>
+            <div className="hg-skeleton h-40" />
           </div>
-          <div className="flex w-full flex-none flex-col gap-4 md:w-[360px]">
-            <div className="hg-skeleton h-[120px]" />
-            <div className="hg-skeleton h-[260px]" />
-          </div>
-        </div>
-      </Container>
+        </section>
+      </div>
     )
   }
 
@@ -97,9 +101,17 @@ function PlaceDetail() {
    * 중복 제거는 URL 문자열 기준이다. 같은 사진이 다른 경로로 오면 못 거르지만, 그건 두 장이
    * 나란히 보이는 정도라 대표 사진이 사라지는 것보다 훨씬 가볍다.
    */
-  const photos = [...new Set([place.firstImage, ...place.images].filter((url): url is string => !!url))]
-  const hasPhoto = photos.length > 0
+  const photos = [...new Set([place.firstImage, ...place.images])].filter(
+    (url): url is string => !!url && !failedPhotos.includes(url),
+  )
+  // 마지막 사진이 실패해 빠지면 번호가 목록을 벗어난다.
+  const index = Math.min(photo, photos.length - 1)
   const showArrows = photos.length > 1
+  const movePhoto = (step: 1 | -1) => setPhoto((index + step + photos.length) % photos.length)
+
+  const regionName = regions?.find((r) => r.regionId === place.regionId)?.name
+  const markers =
+    place.lat != null && place.lng != null ? [{ lat: place.lat, lng: place.lng, label: place.title ?? '' }] : []
 
   /**
    * 주소 복사. 국문 주소를 우선한다 — 택시 기사·현지인에게 보여주는 용도라 번역된 주소로는
@@ -114,199 +126,193 @@ function PlaceDetail() {
   }
 
   return (
-    <Container className="screen-in py-9 pb-14">
-      {/* 우측은 360px 고정이다 — 비율(1fr)로 두면 창이 넓어질수록 지도·주소 박스가 같이 커진다 */}
-      <div className="flex flex-col items-start gap-9 md:flex-row">
-        <div className="min-w-0 flex-1">
-          {/* 이미지 캐러셀 — 데스크톱은 화살표, 모바일은 스와이프 */}
-          <div
-            className="relative touch-pan-y"
-            onTouchStart={(e) => (touchX.current = e.touches[0]?.clientX ?? null)}
-            onTouchEnd={(e) => {
-              const start = touchX.current
-              const end = e.changedTouches[0]?.clientX
-              if (start == null || end == null || !showArrows) return
-              if (Math.abs(end - start) < 40) return
-              setPhoto((i) => (end < start ? (i + 1) % photos.length : (i - 1 + photos.length) % photos.length))
-            }}
-          >
-            {hasPhoto ? (
-              <div
-                className="h-[220px] bg-bg-elevated bg-cover bg-center md:h-[320px]"
-                style={{ backgroundImage: `url(${photos[photo]})` }}
-                role="img"
-                aria-label={place.title ?? ''}
-              />
-            ) : (
-              <div className="flex h-[220px] flex-col items-center justify-center gap-2.5 border border-dashed border-line bg-bg-elevated md:h-[320px]">
-                <svg width="40" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--fiber)" strokeWidth="1.2" aria-hidden="true">
-                  <rect x="3" y="5" width="18" height="14" rx="1" />
-                  <path d="M3 16l5-5 4 4 3-3 6 6" strokeLinejoin="round" />
-                  <circle cx="8.5" cy="9.5" r="1.2" />
-                </svg>
-                <span className="text-xs text-text-soft">{t('placeDetail.noPhoto')}</span>
-              </div>
-            )}
-
-            {showArrows && (
-              <div className="hg-photo-nav absolute bottom-4 left-4">
-                <button
-                  type="button"
-                  className="hg-icon-btn"
-                  aria-label={t('common.a11yPrevPhoto')}
-                  onClick={() => setPhoto((i) => (i - 1 + photos.length) % photos.length)}
-                >
-                  <ArrowLeftIcon />
-                </button>
-                <span>
-                  {photo + 1} / {photos.length}
-                </span>
-                <button
-                  type="button"
-                  className="hg-icon-btn"
-                  aria-label={t('common.a11yNextPhoto')}
-                  onClick={() => setPhoto((i) => (i + 1) % photos.length)}
-                >
-                  <ArrowRightIcon />
-                </button>
-              </div>
-            )}
-          </div>
-
-          <h1 className="mt-5 font-[family-name:var(--font-serif-heading)] text-2xl font-semibold md:text-[28px]">
-            {place.title}
-          </h1>
-
-          {/* 분류 배지는 하나다 — 장소당 place_type이 정확히 하나이고 별도 태그 축은 없다(ADR-024) */}
-          <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            <span className="text-text-soft">{labels.placeType(place.placeType)}</span>
-            {place.festival && (
-              <span className="text-xs text-text-soft">
-                {t('placeDetail.festival')} · {place.festival.startDate} ~ {place.festival.endDate}
-              </span>
-            )}
-          </div>
-
-          {/*
-            요청 언어 행이 없어 다른 언어로 폴백된 경우를 밝힌다(API 명세서 §1.1이 resolvedLang을
-            내려주는 이유가 이것이다).
-
-            <b>기계 번역 배지로는 이 경우가 안 잡힌다.</b> 폴백된 행의 source는 그 행 기준이라
-            보통 OFFICIAL이고, 그러면 아래 조건에 안 걸려 영문 사용자가 한국어를 보면서 아무
-            설명도 못 받는다. 2026-08-19 기준 1,305곳 중 1,030곳(79%)이 그 상태였다.
-
-            제목까지 폴백되므로 overview 유무와 무관하게 띄운다 — 설명이 없어도 제목은 있다.
-            번역 백필이 끝나면 저절로 사라지는 문구다.
-          */}
-          {place.resolvedLang && place.resolvedLang !== lang && (
-            <p className="mt-3 inline-block border border-line px-2 py-1 text-[11px] text-text-soft">
-              {t('placeDetail.languageFallback')}
+    <div className="screen-in @container">
+      <section className="hg-band flex flex-col lg:flex-row">
+        {/* 사진 넘기기 — 버튼은 항상 있고, 휴대폰에서는 밀어서도 넘긴다 */}
+        <div
+          className={`${PHOTO} touch-pan-y`}
+          onTouchStart={(e) => (touchX.current = e.touches[0]?.clientX ?? null)}
+          onTouchEnd={(e) => {
+            const start = touchX.current
+            const end = e.changedTouches[0]?.clientX
+            if (start == null || end == null || !showArrows) return
+            if (Math.abs(end - start) < 40) return
+            movePhoto(end < start ? 1 : -1)
+          }}
+        >
+          {photos.length > 0 ? (
+            <img
+              src={photos[index]}
+              alt={place.title ?? ''}
+              className="absolute inset-0 h-full w-full object-cover"
+              onError={() => setFailedPhotos((urls) => [...urls, photos[index]])}
+            />
+          ) : (
+            <p className="absolute inset-0 flex items-center justify-center text-lg text-text">
+              {t('placeDetail.noPhoto')}
             </p>
           )}
 
-          {/*
-            설명이 없는 장소가 적지 않다 — 관광공사 원본이 음식점에는 overview를 거의 주지
-            않는다(실측: FD 8%, 전체 43%). 자리를 그냥 비워두면 화면이 고장 난 것처럼 보이므로
-            없다는 사실을 밝힌다. 추천 점수에서는 데이터 완성도로 이미 감점된다(PlaceCompleteness).
-          */}
-          {place.overview ? (
-            <>
-              {place.translationSource === 'TRANSLATE' && (
-                <p className="mt-5 inline-block border border-line px-2 py-1 text-[11px] text-text-soft">
-                  {t('placeDetail.machineTranslation')}
-                </p>
-              )}
-              <p className="mt-4 max-w-[560px] text-[15px] leading-[1.8] text-text-soft">{place.overview}</p>
-            </>
-          ) : (
-            <p className="mt-4 max-w-[560px] text-[13px] leading-[1.8] text-text-soft/80">
-              {t('placeDetail.noOverview')}
-            </p>
+          {showArrows && (
+            <div className="hg-photo-nav absolute bottom-6 left-6">
+              <button
+                type="button"
+                className="hg-icon-btn"
+                aria-label={t('common.a11yPrevPhoto')}
+                onClick={() => movePhoto(-1)}
+              >
+                <ArrowLeftIcon />
+              </button>
+              <span>
+                {index + 1} / {photos.length}
+              </span>
+              <button
+                type="button"
+                className="hg-icon-btn"
+                aria-label={t('common.a11yNextPhoto')}
+                onClick={() => movePhoto(1)}
+              >
+                <ArrowRightIcon />
+              </button>
+            </div>
           )}
         </div>
 
-        {/* 우측: 주소 · 지도 */}
-        <div className="flex w-full flex-none flex-col gap-4 md:w-[360px]">
-          <div className="border border-line bg-[var(--glass-bg)] p-4">
-            <p className="text-[13px] text-text">{place.title}</p>
-            {place.addr && <p className="mt-2 text-[13px] text-text-soft">{place.addr}</p>}
+        <div className={PANEL}>
+          <div>
+            <h1 className="hg-section-title leading-[1.1]">{place.title}</h1>
+            {/* 분류는 하나다 — 장소당 place_type이 정확히 하나이고 별도 태그 축은 없다(ADR-024) */}
+            <p className="mt-3">
+              {[labels.placeType(place.placeType), regionName].filter(Boolean).join(', ')}
+            </p>
+            {place.festival && (
+              <>
+                <p className="mt-7 text-sm">{t('placeDetail.festival')}</p>
+                <p className="mt-0.5 text-[22px] font-bold tracking-[-0.02em]">
+                  {formatDateRange(lang, place.festival.startDate, place.festival.endDate)}
+                </p>
+              </>
+            )}
+          </div>
+
+          <div>
+            {place.addr && <p>{place.addr}</p>}
             {/*
               현지 표기 주소는 요청 언어 주소와 다를 때만 따로 보여준다 — 국문 요청이면 둘이 같다.
             */}
             {place.addrLocal && place.addrLocal !== place.addr && (
-              <div className="mt-3 border-t border-line pt-3">
-                <p className="text-[11px] text-text-soft">{t('placeDetail.localAddress')}</p>
-                <p className="mt-1 text-[13px] text-text" lang="ko">
+              <>
+                <p className="mt-4.5 text-sm">{t('placeDetail.localAddress')}</p>
+                <p className="mt-0.5 text-[19px]/[1.4] font-bold" lang="ko">
                   {place.addrLocal}
                 </p>
-              </div>
+              </>
             )}
             {/*
-              복사 버튼은 주소가 있으면 <b>항상</b> 낸다. 예전엔 현지 주소 블록 안에 있어서
-              국문으로 보거나 현지 주소가 없으면 버튼 자체가 사라졌다 — 정작 주소를 복사해
-              택시 기사에게 보여주는 것이 이 화면의 핵심 동작인데(User Persona §4-1).
-              복사되는 값은 국문 주소를 우선한다 — 번역된 주소로는 실제 이동이 안 된다.
-            */}
-            {(place.addrLocal || place.addr) && (
-              <div className="mt-3 flex flex-wrap items-center gap-2.5">
-                <Button size="mobile" outline onClick={copyLocalAddress}>
-                  {t('placeDetail.copy')}
-                </Button>
-                {copied && <span className="text-[11px] text-accent-text">{t('placeDetail.copied')}</span>}
-              </div>
-            )}
-            {/*
-              연락처(화면 설계서 S6 ③). 타입에만 있고 렌더링이 빠져 있던 것을 채웠다.
-              whitespace-pre-line인 이유 — 소스가 연락처를 여러 개 줄 때 <br>로 끊어 보내고
-              백엔드가 그 자리를 줄바꿈으로 남긴다(StagingValues.displayableTel). 실측 예:
-              1330 관광통역안내 + 축제사무국 번호가 한 칸에 들어온다. 한 줄로 이으면 100자가
+              연락처(화면 설계서 S6 ③). whitespace-pre-line인 이유 — 소스가 연락처를 여러 개 줄 때
+              <br>로 끊어 보내고 백엔드가 그 자리를 줄바꿈으로 남긴다(StagingValues.displayableTel).
+              실측 예: 1330 관광통역안내 + 축제사무국 번호가 한 칸에 들어온다. 한 줄로 이으면 100자가
               넘어 읽을 수 없다.
             */}
-            {place.tel && (
-              <p className="mt-3 whitespace-pre-line text-[13px] text-text-soft">{place.tel}</p>
-            )}
-            {place.lat != null && place.lng != null && (
-              // 지도 앱은 둘 다 둔다 — 국내는 카카오가 정확하고, 해외 이용자는 구글만 쓰는 경우가 많다.
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <ButtonLink to={kakaoDirectionsUrl(place.title ?? '', place.lat, place.lng)} size="mobile" external>
-                  Kakao Map
-                </ButtonLink>
-                <ButtonLink to={googleDirectionsUrl(place.lat, place.lng)} size="mobile" external>
-                  Google Maps
-                </ButtonLink>
-              </div>
-            )}
-          </div>
-
-          <div className="relative h-[260px] border border-line bg-bg-elevated">
-            <ShareButton title={place.title ?? ''} description={place.overview ?? undefined} imageUrl={place.firstImage ?? undefined} />
-            <KakaoMap
-              className="h-full w-full"
-              markers={place.lat != null && place.lng != null ? [{ lat: place.lat, lng: place.lng, label: place.title ?? '' }] : []}
-            />
+            {place.tel && <p className="mt-3.5 whitespace-pre-line">{place.tel}</p>}
+            <div className="relative mt-5 flex flex-wrap items-center gap-2.5">
+              {place.lat != null && place.lng != null && (
+                // 지도 앱은 둘 다 둔다 — 국내는 카카오가 정확하고, 해외 이용자는 구글만 쓰는 경우가 많다.
+                <>
+                  <ButtonLink to={kakaoDirectionsUrl(place.title ?? '', place.lat, place.lng)} external>
+                    Kakao Map
+                  </ButtonLink>
+                  <ButtonLink to={googleDirectionsUrl(place.lat, place.lng)} external>
+                    Google Maps
+                  </ButtonLink>
+                </>
+              )}
+              {/*
+                복사 버튼은 주소가 있으면 <b>항상</b> 낸다 — 주소를 복사해 택시 기사에게 보여주는
+                것이 이 화면의 핵심 동작이다(User Persona §4-1). 복사되는 값은 국문 주소를 우선한다.
+              */}
+              {(place.addrLocal || place.addr) && (
+                <Button outline onClick={copyLocalAddress}>
+                  {t('placeDetail.copy')}
+                </Button>
+              )}
+              {/* 아래 여백에 띄운다 — 줄에 넣으면 나타날 때 화면이 밀린다 */}
+              {copied && (
+                <span role="status" className="absolute top-full left-0 pt-2">
+                  {t('placeDetail.copied')}
+                </span>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* 주변 장소 — 0개면 섹션째 숨긴다 */}
-      {nearby.length > 0 && (
-        <section className="mt-10">
-          <h2 className="mb-4 text-lg font-semibold">{t('placeDetail.nearby')}</h2>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-6">
-            {nearby.slice(0, 6).map((n) => (
-              <Card
-                key={n.place.placeId}
-                to={`/places/${n.place.placeId}`}
-                title={n.place.title ?? ''}
-                subtitle={`${n.distanceKm.toFixed(1)}km`}
-                imageUrl={n.place.firstImage}
-              />
-            ))}
+      <Container className="pt-14 pb-24 lg:pt-18">
+        {/*
+          요청 언어 행이 없어 다른 언어로 폴백된 경우를 밝힌다(API 명세서 §1.1이 resolvedLang을
+          내려주는 이유가 이것이다).
+
+          <b>기계 번역 표시로는 이 경우가 안 잡힌다.</b> 폴백된 행의 source는 그 행 기준이라
+          보통 OFFICIAL이고, 그러면 아래 조건에 안 걸려 영문 사용자가 한국어를 보면서 아무
+          설명도 못 받는다. 제목까지 폴백되므로 overview 유무와 무관하게 띄운다.
+        */}
+        {place.resolvedLang && place.resolvedLang !== lang && (
+          <p className="hg-notice mb-10">{t('placeDetail.languageFallback')}</p>
+        )}
+
+        <div className="flex flex-col gap-12 lg:flex-row lg:items-start lg:gap-18">
+          <div className="min-w-0 max-w-[700px] lg:flex-[1.5]">
+            {/*
+              설명이 없는 장소가 적지 않다 — 원본이 분류에 따라 overview를 거의 주지 않는다. 자리를
+              그냥 비워두면 화면이 고장 난 것처럼 보이므로 없다는 사실을 밝힌다. 추천 점수에서는
+              데이터 완성도로 이미 감점된다(PlaceCompleteness).
+            */}
+            <p className={`text-lg/[1.7] text-pretty ${place.overview ? '' : 'text-text-soft'}`}>
+              {place.overview || t('placeDetail.noOverview')}
+            </p>
+            {place.overview && place.translationSource === 'TRANSLATE' && (
+              <p className="mt-5 text-sm text-text-soft">{t('placeDetail.machineTranslation')}</p>
+            )}
           </div>
-        </section>
-      )}
-    </Container>
+          <div className="min-w-0 lg:flex-1">
+            <KakaoMap className="h-[320px] w-full bg-bg-elevated" markers={markers} />
+            {/* 공유 창은 이 줄을 기준으로 열린다 */}
+            <div className="relative mt-4 flex max-w-[420px]">
+              <ShareButton
+                className=""
+                title={place.title ?? ''}
+                description={place.overview ?? undefined}
+                imageUrl={place.firstImage ?? undefined}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* 주변 장소 — 0개면 섹션째 숨긴다 */}
+        {nearby.length > 0 && (
+          <section className="mt-22">
+            <h2 className="hg-section-title">{t('placeDetail.nearby')}</h2>
+            <div className="mt-9 grid grid-cols-2 gap-x-5 gap-y-8 md:grid-cols-4">
+              {nearby.slice(0, 4).map((n) => (
+                <Card
+                  key={n.place.placeId}
+                  to={`/places/${n.place.placeId}`}
+                  title={n.place.title ?? ''}
+                  subtitle={`${n.distanceKm.toFixed(1)}km`}
+                  imageUrl={n.place.firstImage}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+      </Container>
+    </div>
   )
 }
+
+/** 사진과 색면의 자리. 불러오는 중에도 같은 크기를 쓴다. 색면이 길면 사진도 같이 늘어난다. */
+const PHOTO = 'hg-sleeve hg-sleeve-panel relative min-h-[clamp(320px,42vw,600px)] min-w-0 lg:flex-[1.45]'
+const PANEL =
+  'hg-gutter-right flex min-w-0 flex-col justify-between gap-9 pt-12 pb-10 pl-6 lg:flex-1 lg:pl-[clamp(24px,3.4vw,48px)]'
 
 export default PlaceDetail

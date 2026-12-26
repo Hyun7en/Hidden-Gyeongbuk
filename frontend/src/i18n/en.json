@@ -31,19 +31,24 @@
     "title": "Browse Places",
     "searchPlaceholder": "Search places…",
     "all": "All",
-    "error": "Couldn't load places — is the backend running? ({{error}})",
+    "error": "Couldn't load places",
+    "errorDesc": "Check your connection and refresh the page.",
     "empty": "No places match your filters.",
+    "emptyDesc": "Try another word or place type.",
+    "emptyInRegionDesc": "Try another word, or look in all regions.",
+    "clearSearch": "Clear search",
     "endReached": "You've seen all places",
     "inRegion": "Places in {{region}}",
     "clearRegion": "All regions",
     "placeType": "Place type",
     "loadMore": "Show more",
     "loadMoreError": "Couldn't load more places. Please try again.",
-    "shownCount_one": "{{shown}} of {{count}} place",
-    "shownCount_other": "{{shown}} of {{count}} places"
+    "shownCount_one": "{{shown, number}} of {{count, number}} place",
+    "shownCount_other": "{{shown, number}} of {{count, number}} places"
   },
   "placeDetail": {
-    "error": "Couldn't load this place — is the backend running? ({{error}})",
+    "error": "Couldn't load this place",
+    "errorDesc": "Check your connection and refresh the page.",
     "localAddress": "Local address (for taxi)",
     "copy": "Copy address",
     "copied": "Copied",
@@ -51,7 +56,7 @@
     "nearby": "Nearby",
     "festival": "Festival dates",
     "machineTranslation": "Machine translation",
-    "noOverview": "The source tourism data has no description for this place. Address and location are below.",
+    "noOverview": "There is no description for this place yet. You can still use the address and map.",
     "languageFallback": "Not available in English yet — showing the original text."
   },
   "recommendInput": {

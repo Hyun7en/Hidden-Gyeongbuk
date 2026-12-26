@@ -25,6 +25,17 @@ function Footer() {
           ))}
         </nav>
         <span>© 2026 Hidden Gyeongbuk</span>
+        <p>
+          {t('footer.photos')}{' '}
+          <a href="https://api.visitkorea.or.kr/" target="_blank" rel="noopener noreferrer">
+            TourAPI
+          </a>{' '}
+          (
+          <a href="https://www.kogl.or.kr/info/license.do" target="_blank" rel="noopener noreferrer">
+            {t('footer.license')}
+          </a>
+          )
+        </p>
       </Container>
     </footer>
   )

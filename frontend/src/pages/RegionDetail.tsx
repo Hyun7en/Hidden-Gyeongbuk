@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import Container from '../components/Container'
 import Card from '../components/Card'
 import CardSkeleton from '../components/CardSkeleton'
-import { ButtonLink } from '../components/Button'
+import { Button, ButtonLink } from '../components/Button'
 import { ArrowRightIcon } from '../components/Icons'
 import Status from '../components/Status'
 import { fetchRegion, searchPlaces } from '../api/client'
@@ -32,6 +32,7 @@ function RegionDetail() {
   const [places, setPlaces] = useState<PlaceSummaryResponse[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [photoFailed, setPhotoFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!regionId) return
@@ -49,12 +50,14 @@ function RegionDetail() {
     return () => {
       cancelled = true
     }
-  }, [regionId, lang])
+  }, [regionId, lang, attempt])
 
   if (error) {
     return (
       <Container className="py-16">
-        <Status error title={t('region.error')} />
+        <Status error title={t('region.error')}>
+          <Button onClick={() => setAttempt((n) => n + 1)}>{t('common.retry')}</Button>
+        </Status>
       </Container>
     )
   }

@@ -11,6 +11,7 @@ export function useRegions(hubId?: number) {
   const { lang } = useLanguage()
   const [regions, setRegions] = useState<RegionResponse[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -25,7 +26,7 @@ export function useRegions(hubId?: number) {
     return () => {
       cancelled = true
     }
-  }, [hubId, lang])
+  }, [hubId, lang, attempt])
 
-  return { regions, loading: regions === null && error === null, error }
+  return { regions, loading: regions === null && error === null, error, retry: () => setAttempt((n) => n + 1) }
 }

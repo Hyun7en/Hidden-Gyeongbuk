@@ -56,15 +56,12 @@ export function tripLengthLabel(t: TFunction, startIso: string, endIso: string):
   return t('trip.nights', { count: nights, days: nights + 1 })
 }
 
-/** 화면에 보여줄 날짜 범위. 같은 해면 연도를 한 번만 쓴다. */
+/** 화면에 보여줄 날짜 범위. 같은 해면 연도를 한 번만 쓴다. 연도의 자리와 물결표는 언어마다 다르다. */
 export function formatDateRange(locale: string, startIso: string, endIso: string): string {
   const start = parseIsoDate(startIso)
   const end = parseIsoDate(endIso)
   if (!start || !end) return ''
-  const full = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric' })
-  if (isSameDay(start, end)) return full.format(start)
-  const short = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' })
-  return `${short.format(start)} – ${full.format(end)}`
+  return new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric' }).formatRange(start, end)
 }
 
 /** 과거 날짜로 들어온 공유 링크인지. 막지는 않고 안내만 띄운다(ADR-020 결과 ④). */

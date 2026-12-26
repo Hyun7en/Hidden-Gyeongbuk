@@ -10,15 +10,17 @@
 :where(a, button, input, select, summary):focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 
 /* ── 제목 ───────────────────────────────────────────────── */
-.hg-display, .hg-page-title, .hg-section-title { margin: 0; font-weight: 700; color: var(--accent-text); word-break: keep-all; }
+/* 띄어쓰기 없는 긴 국문 이름이 많다. 한 줄에 안 들어갈 때만 단어 안에서 줄을 바꾼다. */
+.hg-display, .hg-page-title, .hg-section-title { margin: 0; font-weight: 700; color: var(--accent-text); word-break: keep-all; overflow-wrap: anywhere; }
 .hg-display { font-size: clamp(44px, 5.8vw, 84px); line-height: .98; letter-spacing: -0.045em; white-space: pre-line; }
 .hg-display:lang(ko) { line-height: 1.08; letter-spacing: -0.06em; }
 .hg-page-title { font-size: clamp(40px, 5vw, 72px); line-height: 1; letter-spacing: -0.045em; }
 .hg-section-title { font-size: clamp(32px, 3.4vw, 48px); line-height: 1; letter-spacing: -0.035em; }
 
-/* 화면 끝까지 이어지는 구역의 왼쪽 여백. 글자의 시작선을 `Container`의 본문과 맞춘다.
+/* 화면 끝까지 이어지는 구역의 바깥 여백. 글자의 시작선과 끝선을 `Container`의 본문과 맞춘다.
    두 칸으로 나뉜 화면에서도 맞도록 칸이 아니라 바깥 틀(`@container`)의 폭으로 잰다. */
 .hg-gutter-left { padding-left: max(24px, calc((100cqw - var(--container)) / 2)); }
+.hg-gutter-right { padding-right: max(24px, calc((100cqw - var(--container)) / 2)); }
 
 /* ── Button ─────────────────────────────────────────────── */
 .hg-cta {
@@ -68,6 +70,7 @@
 .hg-sleeve-right { border-bottom-right-radius: var(--sleeve-photo); }
 .hg-sleeve-wide { border-bottom-left-radius: var(--sleeve-wide); }
 .hg-sleeve-tall { border-bottom-right-radius: var(--sleeve-tall); }
+.hg-sleeve-panel { border-bottom-right-radius: var(--sleeve-panel); }
 .hg-sleeve-map { border-bottom-right-radius: var(--sleeve-map); }
 
 /* ── Header, Footer ─────────────────────────────────────── */

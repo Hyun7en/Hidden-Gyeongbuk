@@ -5,6 +5,7 @@ import { ButtonLink } from '../components/Button'
 import Container from '../components/Container'
 import { ArrowRightIcon } from '../components/Icons'
 import RegionPhoto from '../components/RegionPhoto'
+import { useLanguage } from '../context/LanguageContext'
 import { useRegions } from '../hooks/useRegions'
 
 /**
@@ -24,13 +25,14 @@ interface Coverage {
 
 function About() {
   const { t } = useTranslation()
+  const { lang } = useLanguage()
   const { regions } = useRegions()
   const [coverage, setCoverage] = useState<Coverage | null>(null)
 
   useEffect(() => {
     let cancelled = false
     // size=1로 첫 페이지만 받아 totalElements만 쓴다 — 전체 목록이 필요하지 않다.
-    Promise.all([searchPlaces({ page: 0, size: 1 }), fetchLanguages()])
+    Promise.all([searchPlaces({ page: 0, size: 1 }, lang), fetchLanguages()])
       .then(([places, langs]) => {
         if (cancelled) return
         setCoverage({ places: places.totalElements, languages: langs.languages.length })
@@ -39,7 +41,7 @@ function About() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [lang])
   const values = [
     { title: t('about.value1'), desc: t('about.value1Desc') },
     { title: t('about.value2'), desc: t('about.value2Desc') },

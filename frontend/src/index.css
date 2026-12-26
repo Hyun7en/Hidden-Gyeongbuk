@@ -89,8 +89,8 @@
   --motion-stagger: 70ms;
 }
 
-/* OS 다크. data-theme='light'로 명시 선택한 경우는 제외한다. */
-@media (prefers-color-scheme: dark) {
+/* OS 다크. data-theme='light'로 명시 선택한 경우는 제외한다. 종이에는 늘 밝은 색으로 인쇄한다. */
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --bg: #0e1714;
     --bg-elevated: #1a2823;
@@ -119,30 +119,32 @@
 }
 
 /* 토글로 명시 선택한 다크가 OS 설정을 이긴다. */
-:root[data-theme='dark'] {
-  --bg: #0e1714;
-  --bg-elevated: #1a2823;
-  --text: #eaf1ed;
-  --text-soft: #a5b5ad;
-  --line: #2c3d36;
-  --line-strong: #71867c;
+@media screen {
+  :root[data-theme='dark'] {
+    --bg: #0e1714;
+    --bg-elevated: #1a2823;
+    --text: #eaf1ed;
+    --text-soft: #a5b5ad;
+    --line: #2c3d36;
+    --line-strong: #71867c;
 
-  --band: #0b4636;
-  --on-band: #f7cdd5;
-  --accent: #f7cdd5;
-  --accent-hover: #fbe1e6;
-  --accent-pressed: #efb3bf;
-  --accent-text: #f7cdd5;
-  --on-accent: #0b4636;
-  --focus-ring: #e8839b;
+    --band: #0b4636;
+    --on-band: #f7cdd5;
+    --accent: #f7cdd5;
+    --accent-hover: #fbe1e6;
+    --accent-pressed: #efb3bf;
+    --accent-text: #f7cdd5;
+    --on-accent: #0b4636;
+    --focus-ring: #e8839b;
 
-  --day-1: #bfe6d6;
-  --on-day-1: #0b4636;
-  --day-2: #e8839b;
-  --on-day-2: #2b0a13;
+    --day-1: #bfe6d6;
+    --on-day-1: #0b4636;
+    --day-2: #e8839b;
+    --on-day-2: #2b0a13;
 
-  --success: #8fd0a8;
-  --error: #ff9a8f;
+    --success: #8fd0a8;
+    --error: #ff9a8f;
+  }
 }
 
 @theme {

@@ -53,9 +53,10 @@ export const ThemeIcon = () => (
   </Icon>
 )
 
-/** 접고 펴는 목록의 표시. 펼친 상태의 회전은 호출부가 `className`으로 준다. */
-export const ChevronDownIcon = ({ className }: { className?: string }) => (
-  <Icon className={className}>
-    <path d="m4.5 7.5 5.5 5.5 5.5-5.5" />
+/** 접고 펴는 `details`의 표시. 접혀 있으면 더하기, 펼치면 빼기다. `details`에 `group`을 준다. */
+export const DetailsIcon = () => (
+  <Icon className="text-accent-text">
+    <path d="M3 10h14" />
+    <path d="M10 3v14" className="group-open:hidden" />
   </Icon>
 )

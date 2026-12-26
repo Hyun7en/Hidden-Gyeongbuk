@@ -64,7 +64,15 @@ cd frontend && npm run dev          # :5173, /api를 8080으로 프록시
 브라우저는 반드시 `localhost:5173`으로 열 것 — 카카오 도메인 등록이 호스트 문자열
 단위라 `127.0.0.1`에서는 지도가 뜨지 않는다.
 
-### 3. 배포 실행 (단일 인스턴스가 API + 정적 번들을 함께 서빙)
+### 3. 테스트
+
+```bash
+cd backend && ./gradlew test
+cd frontend && npx playwright install chromium   # 처음 한 번
+npm run e2e                         # 추천·둘러보기 흐름. 백엔드와 지도 키 없이 돈다
+```
+
+### 4. 배포 실행 (단일 인스턴스가 API + 정적 번들을 함께 서빙)
 
 React 번들은 백엔드 jar 안에 들어간다(ADR-002, 아키텍처 §8). 프론트를 따로 띄우지 않는다.
 

@@ -64,6 +64,19 @@ test('화면 이동: 목록에서 상세로 가면 맨 위에서 시작하고 �
   await expectAt(page, inDetail)
 })
 
+test('화면 이동: 돌아온 화면을 다 받기 전에 다시 떠나도 보던 위치를 잊지 않는다', async ({ page }) => {
+  await page.goto('/places')
+  const card = page.locator('.hg-card').nth(17)
+  const inList = await clickBelow(card)
+  await expect(page.getByRole('heading', { name: 'Nearby' })).toBeVisible()
+  await page.goBack()
+  await page.goForward()
+  await expect(page.getByRole('heading', { name: 'Nearby' })).toBeVisible()
+  await page.goBack()
+  await expect(card).toBeVisible()
+  await expectAt(page, inList)
+})
+
 test('화면 이동: 뒤로 온 뒤 직접 움직이면 다시 끌어오지 않는다', async ({ page }) => {
   await page.goto('/places')
   const card = page.locator('.hg-card').nth(17)

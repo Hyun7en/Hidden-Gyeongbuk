@@ -89,3 +89,26 @@ test('축제 반영: 코스에 담긴 축제의 기간을 상세에서 확인한
   await expect(page.getByText('Festival dates')).toBeVisible()
   await expect(page.getByText('Sep 24 – Oct 3, 2027')).toBeVisible()
 })
+
+test('푸터의 사진 출처: 언어에 맞는 문구가 나오고 좁은 화면에서도 넘치지 않는다', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto('/')
+  const footer = page.getByRole('contentinfo')
+  for (const [lang, credit, license] of [
+    ['en', 'Photos: TourAPI (KOGL Type 1 and 3)', 'KOGL Type 1 and 3'],
+    ['ko', '사진 출처: TourAPI (공공누리 제1·3유형)', '공공누리 제1·3유형'],
+  ]) {
+    await page.getByLabel('Language').selectOption(lang)
+    await expect(footer.getByText(credit)).toBeVisible()
+    for (const [name, href] of [
+      ['TourAPI', 'https://api.visitkorea.or.kr/'],
+      [license, 'https://www.kogl.or.kr/info/license.do'],
+    ]) {
+      const link = footer.getByRole('link', { name, exact: true })
+      await expect(link).toHaveAttribute('href', href)
+      const box = (await link.boundingBox())!
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  }
+})

@@ -120,6 +120,10 @@
     "home": "Go to home",
     "places": "Browse places"
   },
+  "footer": {
+    "photos": "Photos:",
+    "license": "KOGL Type 1 and 3"
+  },
   "nav": {
     "about": "About",
     "contact": "Contact",

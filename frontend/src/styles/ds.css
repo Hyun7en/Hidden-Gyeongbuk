@@ -98,6 +98,9 @@
 .hg-footer nav { display: flex; flex-wrap: wrap; gap: 0 28px; }
 .hg-footer a { min-width: 44px; color: inherit; font-size: 16px; line-height: 44px; }
 .hg-footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
+/* 사진 출처. 위 줄의 배치를 건드리지 않게 한 줄을 다 쓴다. */
+.hg-footer p { flex-basis: 100%; margin: 0; }
+.hg-footer p a { display: inline-block; font-size: inherit; text-align: center; text-decoration: underline; text-underline-offset: 4px; }
 /* 기본 초점 색은 짙은 초록 위에서 잘 보이지 않는다. */
 .hg-footer :focus-visible { outline-color: var(--on-deep); }
 

@@ -116,6 +116,10 @@
     "home": "홈으로 가기",
     "places": "장소 둘러보기"
   },
+  "footer": {
+    "photos": "사진 출처:",
+    "license": "공공누리 제1·3유형"
+  },
   "nav": {
     "about": "소개",
     "contact": "문의",

@@ -61,6 +61,10 @@ public class Region {
     @Column(precision = 10, scale = 7)
     private BigDecimal lng;
 
+    /** 직접 고른 대표 사진의 원본 주소. null이면 그 지역 장소의 사진을 빌려 쓴다. */
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
     /**
      * 인구감소지역 지정 여부. 지정이 해제돼도 데이터를 지우지 않고 false로 전환한다 —
      * Collector가 active=true 행만 순회하므로, 지정 변경에 행 추가·수정으로 대응하고

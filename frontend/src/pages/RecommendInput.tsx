@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Tag from '../components/Tag'
@@ -53,7 +53,7 @@ const HUB_ACCESS: Record<string, { en: string; ko: string }> = {
 function RecommendInput() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { hubs, loading: hubsLoading, error: hubsError } = useHubs()
   // 관심사·난이도 선택지는 백엔드가 요청 언어로 해석해 내려준다(API 명세서 §2.3).
   const { meta } = useMetaOptions()
@@ -63,7 +63,7 @@ function RecommendInput() {
     const raw = searchParams.get('hub')
     return raw ? Number(raw) : null
   })
-  // 결과 화면의 "조건 바꾸기"가 고른 조건을 주소에 담아 보낸다. 지난 날짜는 달력에서 고를 수 없으니 버린다.
+  // 고른 조건은 주소에 담겨 돌아온다. 지난 날짜는 달력에서 고를 수 없으니 버린다.
   const [[startDate, endDate], setDates] = useState<[string | null, string | null]>(() => {
     const start = searchParams.get('startDate')
     const end = searchParams.get('endDate')
@@ -87,7 +87,28 @@ function RecommendInput() {
   // 거점을 고르면 그 거점 소속 지역이 위로 온다 — 위치 권한 없이 선택을 돕는다(ADR-019 (3)).
   const { regions, error: regionsError } = useRegions(hubId ?? undefined)
 
-  const canSubmit = hubId !== null && startDate !== null && endDate !== null && interests.length > 0
+  // 화면에 놓인 순서대로 적는다.
+  const missing = [
+    hubId === null && t('recommendInput.startingFrom'),
+    interests.length === 0 && t('recommendInput.interests'),
+    !(startDate && endDate) && t('recommendInput.tripDates'),
+  ].filter(Boolean)
+
+  const params = new URLSearchParams()
+  if (hubId !== null) params.set('hub', String(hubId))
+  if (startDate && endDate) {
+    params.set('startDate', startDate)
+    params.set('endDate', endDate)
+  }
+  params.set('difficulty', difficulty)
+  if (regionIds.length > 0) params.set('regions', regionIds.join(','))
+  if (interests.length > 0) params.set('interests', interests.join(','))
+  const conditions = params.toString()
+
+  // 고를 때마다 주소에 적어 둔다. 다른 화면에 갔다가 브라우저 뒤로가기로 돌아와도 고른 값이 남는다.
+  useEffect(() => {
+    if (searchParams.toString() !== conditions) setSearchParams(conditions, { replace: true })
+  }, [searchParams, conditions, setSearchParams])
 
   function toggleInterest(value: Interest) {
     setInterests((prev) => (prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]))
@@ -98,16 +119,7 @@ function RecommendInput() {
   }
 
   function handleSubmit() {
-    if (!canSubmit) return
-    const params = new URLSearchParams({
-      hub: String(hubId),
-      startDate: startDate!,
-      endDate: endDate!,
-      difficulty,
-    })
-    if (regionIds.length > 0) params.set('regions', regionIds.join(','))
-    params.set('interests', interests.join(','))
-    navigate(`/recommend/results?${params.toString()}`)
+    navigate(`/recommend/results?${conditions}`)
   }
 
   const selectedHubAccess = HUB_ACCESS[hubs.find((h) => h.hubId === hubId)?.code ?? '']
@@ -224,7 +236,12 @@ function RecommendInput() {
             </div>
           </Field>
 
-          <Button disabled={!canSubmit} onClick={handleSubmit}>
+          {missing.length > 0 && (
+            <p role="status" className="mb-5 font-medium">
+              {t('recommendInput.missing', { items: missing.join(', ') })}
+            </p>
+          )}
+          <Button disabled={missing.length > 0} onClick={handleSubmit}>
             {t('recommendInput.submit')}
             <ArrowRightIcon />
           </Button>

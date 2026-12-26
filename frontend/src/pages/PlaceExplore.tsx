@@ -46,6 +46,7 @@ function PlaceExplore() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [loadMoreFailed, setLoadMoreFailed] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   // 조건이 바뀔 때마다 올라간다. 추가 요청은 보낼 때의 값과 다르면 이전 조건의 응답이므로 버린다.
   const queryVersion = useRef(0)
@@ -81,7 +82,7 @@ function PlaceExplore() {
       cancelled = true
       clearTimeout(handle)
     }
-  }, [regionId, activeType, keyword, lang])
+  }, [regionId, activeType, keyword, lang, attempt])
 
   const hasMore = places !== null && places.length < total
 
@@ -172,7 +173,9 @@ function PlaceExplore() {
 
         <div className="w-full min-w-0 flex-1">
           {error ? (
-            <Status error title={t('placeExplore.error')} description={t('placeExplore.errorDesc')} />
+            <Status error title={t('placeExplore.error')} description={t('placeExplore.errorDesc')}>
+              <Button onClick={() => setAttempt((n) => n + 1)}>{t('common.retry')}</Button>
+            </Status>
           ) : places === null ? (
             <div className={GRID}>
               {Array.from({ length: 8 }).map((_, i) => (

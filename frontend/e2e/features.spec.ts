@@ -127,3 +127,118 @@ test('푸터의 사진 출처: 언어에 맞는 문구가 나오고 좁은 화�
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
   }
 })
+
+/** 언어별 문구로 같은 일을 확인한다. */
+const GUIDANCE = {
+  en: {
+    submit: 'Get recommendations', missing: 'Still to choose: ', hub: 'Starting hub', interests: 'Interests', dates: 'Travel dates',
+    andong: 'Andong', yeongju: 'Yeongju', history: 'History', normal: /^Normal/, start: /^Start/, end: /^End/, nextMonth: 'Next month',
+    results: 'Recommended courses', input: 'Plan a course', retry: 'Try again',
+    copy: 'Copy address', copyFailed: "Couldn't copy. Select the address above instead.", copied: 'Copied',
+  },
+  ko: {
+    submit: '추천 받기', missing: '아직 고르지 않은 항목: ', hub: '출발 거점', interests: '관심사', dates: '여행 날짜',
+    andong: '안동', yeongju: '영주', history: '역사', normal: /^보통/, start: /^시작일/, end: /^종료일/, nextMonth: '다음 달',
+    results: '추천 코스', input: '코스 추천받기', retry: '다시 시도',
+    copy: '주소 복사', copyFailed: '복사하지 못했습니다. 위 주소를 직접 선택해 주세요.', copied: '복사됨',
+  },
+}
+
+for (const lang of ['en', 'ko'] as const) {
+  const w = GUIDANCE[lang]
+
+  test(`코스 조건: 빠진 항목을 알리고 뒤로가기로 돌아와도 고른 값이 남는다 (${lang})`, async ({ page }) => {
+    await page.goto('/')
+    await page.getByLabel('Language').selectOption(lang)
+    await page.goto('/recommend')
+    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
+    const missing = page.getByRole('status')
+    await expect(missing).toHaveText(`${w.missing}${w.hub}, ${w.interests}, ${w.dates}`)
+    await button(w.andong).first().click()
+    await expect(missing).toHaveText(`${w.missing}${w.interests}, ${w.dates}`)
+    await button(w.history).click()
+    await button(w.start).click()
+    await button(w.nextMonth).click()
+    await button('10').click()
+    // 시작일만 고르면 아직 날짜가 빠진 것이다
+    await expect(missing).toHaveText(`${w.missing}${w.dates}`)
+    await expect(button(w.submit)).toBeDisabled()
+    await button('11').click()
+    await expect(missing).toHaveCount(0)
+    await button(w.yeongju).click()
+    await button(w.normal).click()
+    const dates = [await button(w.start).innerText(), await button(w.end).innerText()]
+    await button(w.submit).click()
+    await expect(page.getByRole('heading', { level: 1, name: w.results })).toBeVisible()
+
+    await page.goBack()
+    await expect(page.getByRole('heading', { level: 1, name: w.input })).toBeVisible()
+    for (const name of [w.yeongju, w.history, w.normal]) await expect(button(name)).toHaveAttribute('aria-pressed', 'true')
+    await expect(button(w.andong).first()).toHaveAttribute('aria-pressed', 'true')
+    expect([await button(w.start).innerText(), await button(w.end).innerText()]).toEqual(dates)
+    await expect(button(w.submit)).toBeEnabled()
+    // 고를 때마다 기록이 쌓이면 뒤로가기를 여러 번 눌러야 나간다
+    await page.goBack()
+    await expect(page).toHaveURL('/')
+  })
+
+  test(`오류 화면: 다시 시도를 누르면 내용이 나온다 (${lang})`, async ({ page }) => {
+    await page.goto('/')
+    await page.getByLabel('Language').selectOption(lang)
+    for (const [path, api] of [
+      ['/', '/api/regions'],
+      ['/regions/1', '/api/regions/1'],
+      ['/places', '/api/places'],
+      ['/places/1', '/api/places/1'],
+      [`/recommend/results?${TRIP}`, '/api/courses/recommend'],
+    ]) {
+      const isApi = (url: URL) => url.pathname === api
+      await page.route(isApi, (route) => route.fulfill({ status: 500, json: {} }))
+      await page.goto(path)
+      const retry = page.getByRole('alert').getByRole('button', { name: w.retry })
+      await expect(retry).toBeVisible()
+      // 다시 눌러도 실패하면 버튼이 남는다
+      const failed = page.waitForResponse((response) => isApi(new URL(response.url())))
+      await retry.click()
+      await failed
+      await expect(retry).toBeVisible()
+      await page.unroute(isApi)
+      await retry.click()
+      const [, heading] = SCREENS.find(([screen]) => screen === path)!
+      await expect(page.getByRole('heading', { name: heading[lang] }).locator('visible=true').first()).toBeVisible()
+      await expect(page.getByRole('alert')).toHaveCount(0)
+    }
+  })
+
+  test(`관광지 상세: 주소 복사가 실패하면 알린다 (${lang})`, async ({ page }) => {
+    await page.goto('/')
+    await page.getByLabel('Language').selectOption(lang)
+    await page.setViewportSize({ width: 320, height: 700 })
+    await page.goto('/places/1')
+    const copy = page.getByRole('button', { name: w.copy })
+    await expect(copy).toBeVisible()
+    await page.evaluate(() => {
+      const write = navigator.clipboard.writeText.bind(navigator.clipboard)
+      let blocked = true
+      navigator.clipboard.writeText = (text) => {
+        if (!blocked) return write(text)
+        blocked = false
+        return Promise.reject(new DOMException('blocked', 'NotAllowedError'))
+      }
+    })
+    await copy.click()
+    const notice = page.getByRole('status')
+    await expect(notice).toHaveText(w.copyFailed)
+    // 색면 안에 있어야 한다. 넘치면 다음 내용과 겹친다
+    const box = (await notice.boundingBox())!
+    const band = (await page.locator('main .hg-band').boundingBox())!
+    expect(box.y + box.height).toBeLessThanOrEqual(band.y + band.height)
+    await copy.click()
+    await expect(notice).toHaveText(w.copied)
+    // 한 줄이면 나타나고 사라질 때 화면이 밀리지 않는다
+    const bandHeight = async () => (await page.locator('main .hg-band').boundingBox())!.height
+    const shown = await bandHeight()
+    await expect(notice).toHaveCount(0)
+    expect(await bandHeight()).toBeCloseTo(shown, 1)
+  })
+}

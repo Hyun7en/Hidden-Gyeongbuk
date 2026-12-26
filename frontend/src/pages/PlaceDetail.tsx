@@ -39,7 +39,8 @@ function PlaceDetail() {
   const [photo, setPhoto] = useState(0)
   // 원본 CDN이 사진을 내리면 URL은 남고 로딩만 실패한다. 그런 사진은 목록에서 뺀다.
   const [failedPhotos, setFailedPhotos] = useState<string[]>([])
-  const [copied, setCopied] = useState(false)
+  const [copyResult, setCopyResult] = useState<'copied' | 'copyFailed' | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const touchX = useRef<number | null>(null)
 
   useEffect(() => {
@@ -50,6 +51,7 @@ function PlaceDetail() {
     setError(null)
     setPhoto(0)
     setFailedPhotos([])
+    setCopyResult(null)
     fetchPlaceDetail(Number(placeId), lang)
       .then((p) => {
         if (cancelled) return
@@ -64,12 +66,14 @@ function PlaceDetail() {
     return () => {
       cancelled = true
     }
-  }, [placeId, lang])
+  }, [placeId, lang, attempt])
 
   if (error) {
     return (
       <Container className="py-16">
-        <Status error title={t('placeDetail.error')} description={t('placeDetail.errorDesc')} />
+        <Status error title={t('placeDetail.error')} description={t('placeDetail.errorDesc')}>
+          <Button onClick={() => setAttempt((n) => n + 1)}>{t('common.retry')}</Button>
+        </Status>
       </Container>
     )
   }
@@ -122,9 +126,14 @@ function PlaceDetail() {
   async function copyLocalAddress() {
     const target = place?.addrLocal ?? place?.addr
     if (!target) return
-    await navigator.clipboard.writeText(target)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+    try {
+      await navigator.clipboard.writeText(target)
+      setCopyResult('copied')
+      setTimeout(() => setCopyResult((result) => (result === 'copied' ? null : result)), 2000)
+    } catch {
+      // 권한을 막아 둔 브라우저나 앱 안의 브라우저에서 실패한다. 직접 복사할 동안 안내를 지우지 않는다.
+      setCopyResult('copyFailed')
+    }
   }
 
   return (
@@ -227,7 +236,7 @@ function PlaceDetail() {
               넘어 읽을 수 없다.
             */}
             {place.tel && <p className="mt-3.5 whitespace-pre-line">{place.tel}</p>}
-            <div className="relative mt-5 flex flex-wrap items-center gap-2.5">
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
               {place.lat != null && place.lng != null && (
                 // 지도 앱은 둘 다 둔다 — 국내는 카카오가 정확하고, 해외 이용자는 구글만 쓰는 경우가 많다.
                 <>
@@ -248,13 +257,13 @@ function PlaceDetail() {
                   {t('placeDetail.copy')}
                 </Button>
               )}
-              {/* 아래 여백에 띄운다 — 줄에 넣으면 나타날 때 화면이 밀린다 */}
-              {copied && (
-                <span role="status" className="absolute top-full left-0 pt-2">
-                  {t('placeDetail.copied')}
-                </span>
-              )}
             </div>
+            {/* 한 줄은 아래 여백에 들어가 화면이 밀리지 않는다. 좁은 화면에서 두 줄이 되면 색면이 늘어난다 */}
+            {copyResult && (
+              <p role="status" className="-mb-[calc(1lh+8px)] pt-2">
+                {t(`placeDetail.${copyResult}`)}
+              </p>
+            )}
           </div>
         </div>
       </section>

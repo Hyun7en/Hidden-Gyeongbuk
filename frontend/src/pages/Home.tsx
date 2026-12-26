@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import Container from '../components/Container'
 import Card from '../components/Card'
 import CardSkeleton from '../components/CardSkeleton'
-import { ButtonLink } from '../components/Button'
+import { Button, ButtonLink } from '../components/Button'
 import { ArrowLeftIcon, ArrowRightIcon } from '../components/Icons'
 import Status from '../components/Status'
 import { useRegions } from '../hooks/useRegions'
@@ -20,7 +20,7 @@ import { heroPhotoOf } from '../lib/heroPhoto'
  */
 function Home() {
   const { t } = useTranslation()
-  const { regions, loading, error } = useRegions()
+  const { regions, loading, error, retry } = useRegions()
   const trackRef = useRef<HTMLDivElement>(null)
   const [heroFailed, setHeroFailed] = useState(false)
   const heroImage = heroPhotoOf(regions)
@@ -74,7 +74,9 @@ function Home() {
 
         {error ? (
           <Container>
-            <Status error title={t('home.regionsError')} />
+            <Status error title={t('home.regionsError')}>
+              <Button onClick={retry}>{t('common.retry')}</Button>
+            </Status>
           </Container>
         ) : (
           // 위아래 여백은 초점 테두리가 스크롤 영역에 잘리지 않게 하려는 것이다.

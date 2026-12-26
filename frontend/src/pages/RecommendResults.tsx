@@ -266,7 +266,7 @@ function ErrorPanel({ code, search, onRetry }: { code: string; search: string; o
   }
   return (
     <Status error title={t('recommendResults.error')} description={t('recommendResults.errorDesc')}>
-      <Button onClick={onRetry}>{t('recommendResults.retry')}</Button>
+      <Button onClick={onRetry}>{t('common.retry')}</Button>
       <ButtonLink to={`/recommend${search}`} outline>
         {t('recommendResults.resetConditions')}
       </ButtonLink>

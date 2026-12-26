@@ -11,10 +11,10 @@ export function placeNames(title: string | null, titleLocal: string | null) {
   const name = title ?? ''
   if (!titleLocal || titleLocal === name) return { name, local: null }
 
-  // 괄호 속에 괄호가 한 겹 더 있는 이름까지 다룬다.
-  const [, bare, inner] = name.match(/^(.+?)\s*\(((?:[^()]|\([^()]*\))*)\)\s*$/) ?? []
+  // 한글이 나오는 괄호부터 끝까지. 한글 이름 안에도 괄호가 있을 수 있어 짝을 세지 않고 통째로 본다.
+  const [, bare, inner] = name.match(/^(.+?)\s*\(([^()]*\p{Script=Hangul}.*)\)\s*$/u) ?? []
   const a = plain(inner ?? '')
   const b = plain(titleLocal)
-  const repeated = /\p{Script=Hangul}/u.test(a) && (a.includes(b) || b.includes(a))
+  const repeated = a !== '' && (a.includes(b) || b.includes(a))
   return { name: repeated ? bare : name, local: titleLocal }
 }

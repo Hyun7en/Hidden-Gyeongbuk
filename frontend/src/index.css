@@ -62,31 +62,13 @@
   --h-header: 84px;
 
   --z-content: 1;
-  --z-sticky: 10;
-  --z-header: 20;
-  --z-overlay: 30;
-  --z-modal: 40;
-  --z-toast: 50;
 
   --container: 1248px;
   --container-form: 640px;
-  --container-md: 768px;
 
   --font-sans: 'Schibsted Grotesk', 'Noto Sans KR', system-ui, sans-serif;
 
-  /* 새 디자인으로 아직 옮기지 않은 화면을 위한 옛 이름. 새 코드에서 쓰지 않는다(#19에서 지운다). */
-  --fiber: var(--text-soft);
-  --glass-bg: var(--bg);
-  --glass-bg-strong: var(--bg);
-  --font-serif-display: var(--font-sans);
-  --font-serif-heading: var(--font-sans);
-  --radius-card: var(--radius);
-  --container-lg: var(--container);
-  --container-mobile: var(--container-form);
-
   --motion-fast: 200ms;
-  --motion-slow: 800ms;
-  --motion-stagger: 70ms;
 }
 
 /* OS 다크. data-theme='light'로 명시 선택한 경우는 제외한다. 종이에는 늘 밝은 색으로 인쇄한다. */
@@ -156,7 +138,6 @@
   --color-text-soft: var(--text-soft);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
-  --color-fiber: var(--fiber);
 
   --color-band: var(--band);
   --color-on-band: var(--on-band);
@@ -172,7 +153,6 @@
   --color-success: var(--success);
   --color-error: var(--error);
 
-  --radius-card: var(--radius-card);
   --radius-pill: var(--radius-pill);
 }
 

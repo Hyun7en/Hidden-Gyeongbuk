@@ -8,9 +8,10 @@ import { ArrowRightIcon } from '../components/Icons'
 import { useHubs } from '../hooks/useHubs'
 import { useRegions } from '../hooks/useRegions'
 import { useLanguage } from '../context/LanguageContext'
-import { tripLengthLabel } from '../lib/tripDates'
+import { isPastTrip, parseIsoDate, tripLengthLabel } from '../lib/tripDates'
 import { DIFFICULTY_DESC_KEY, type Difficulty, type Interest } from '../types/course'
 import { useMetaOptions } from '../hooks/useMetaOptions'
+import { heroPhotoOf } from '../lib/heroPhoto'
 
 /**
  * 거점까지 어떻게 가는지. 프로토타입에는 없지만 <b>지우지 않는다</b> — 서울·부산에서 출발하는
@@ -39,8 +40,8 @@ const HUB_ACCESS: Record<string, { en: string; ko: string }> = {
 }
 
 /**
- * S3 추천 입력. 레이아웃은 프로토타입을 그대로 따른다 — 480px 단일 컬럼, 가운데 정렬 제목,
- * 섹션마다 굵은 라벨 + accent 색 선택 힌트.
+ * S3 추천 입력. PC는 왼쪽 색면에 제목과 사진, 오른쪽에 최대 640px의 입력이고, 휴대폰은 사진 없이
+ * 한 줄로 쌓인다.
  *
  * <p>순서는 거점 → 지역 → 관심사 → 날짜 → 난이도다. <b>날짜가 뒤에 있는 것은 의도적이다</b> —
  * 무엇을 보고 싶은지 먼저 정하고 일정을 맞추는 순서이고, 캘린더가 위에 있으면 화면을 다 차지해
@@ -62,16 +63,26 @@ function RecommendInput() {
     const raw = searchParams.get('hub')
     return raw ? Number(raw) : null
   })
-  const [startDate, setStartDate] = useState<string | null>(null)
-  const [endDate, setEndDate] = useState<string | null>(null)
+  // 결과 화면의 "조건 바꾸기"가 고른 조건을 주소에 담아 보낸다. 지난 날짜는 달력에서 고를 수 없으니 버린다.
+  const [[startDate, endDate], setDates] = useState<[string | null, string | null]>(() => {
+    const start = searchParams.get('startDate')
+    const end = searchParams.get('endDate')
+    return start && end && parseIsoDate(start) && parseIsoDate(end) && !isPastTrip(start) ? [start, end] : [null, null]
+  })
   // 지역 상세(S2)의 "이 지역 코스 추천받기"가 지역을 미리 채워 보낸다(ADR-019 결과 ④).
   const [regionIds, setRegionIds] = useState<number[]>(() => {
     const raw = searchParams.get('regions')
     return raw ? raw.split(',').map(Number).filter((n) => !Number.isNaN(n)) : []
   })
   // 프로토타입처럼 기본값을 미리 골라 둔다 — 난이도는 안 고르면 막히는 항목이 아니라 기본이 있는 항목이다.
-  const [difficulty, setDifficulty] = useState<Difficulty>('EASY')
-  const [interests, setInterests] = useState<Interest[]>([])
+  const [difficulty, setDifficulty] = useState<Difficulty>(
+    () => (searchParams.get('difficulty') as Difficulty | null) ?? 'EASY',
+  )
+  const [interests, setInterests] = useState<Interest[]>(
+    () => (searchParams.get('interests')?.split(',').filter(Boolean) ?? []) as Interest[],
+  )
+
+  const [photoFailed, setPhotoFailed] = useState(false)
 
   // 거점을 고르면 그 거점 소속 지역이 위로 온다 — 위치 권한 없이 선택을 돕는다(ADR-019 (3)).
   const { regions, error: regionsError } = useRegions(hubId ?? undefined)
@@ -101,126 +112,137 @@ function RecommendInput() {
 
   const selectedHubAccess = HUB_ACCESS[hubs.find((h) => h.hubId === hubId)?.code ?? '']
 
-  return (
-    // 폼은 본문 컨테이너(1180px)가 아니라 프로토타입과 같은 480px 단일 컬럼이다.
-    <div className="screen-in mx-auto w-full max-w-[var(--container-mobile)] px-4 py-11 pb-16 md:px-0">
-      <div className="text-center">
-        <h1 className="font-[family-name:var(--font-serif-heading)] text-[26px] font-semibold">
-          {t('recommendInput.title')}
-        </h1>
-        <p className="mt-2 text-[13px] leading-relaxed text-text-soft">{t('recommendInput.subtitle')}</p>
-      </div>
+  const photo = photoFailed ? undefined : heroPhotoOf(regions)
 
-      <div className="mt-8 flex flex-col gap-8">
-        <Field label={t('recommendInput.startingFrom')} hint={t('recommendInput.singleSelect')}>
-          {hubsError ? (
-            <p className="text-sm text-text-soft">{t('recommendInput.hubsError', { error: hubsError })}</p>
-          ) : hubsLoading ? (
-            <p className="text-sm text-text-soft">{t('recommendInput.loadingHubs')}</p>
-          ) : (
-            <>
-              <div className="flex flex-wrap gap-2">
-                {hubs.map((hub) => (
-                  <Tag key={hub.hubId} active={hubId === hub.hubId} onClick={() => setHubId(hub.hubId)}>
-                    {hub.name}
+  return (
+    <div className="screen-in @container flex flex-1 flex-col lg:flex-row">
+      <section className="hg-band flex flex-col lg:flex-1">
+        <div className="hg-gutter-left pt-7 pr-6 pb-11">
+          <h1 className="hg-page-title">{t('recommendInput.title')}</h1>
+          <p className="mt-5 max-w-[420px] text-lg/normal">{t('recommendInput.subtitle')}</p>
+        </div>
+        {/* 입력이 길어 사진도 그만큼 길어진다. 휴대폰에서는 입력을 아래로 밀어내므로 두지 않는다. */}
+        <div className="hg-sleeve hg-sleeve-tall relative min-h-[600px] flex-1 max-lg:hidden">
+          {photo && (
+            <img
+              src={photo}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover"
+              onError={() => setPhotoFailed(true)}
+            />
+          )}
+        </div>
+      </section>
+
+      <div className="min-w-0 px-6 pt-12 pb-24 lg:flex-[1.35] lg:pl-[clamp(24px,6vw,96px)]">
+        <div className="max-w-[var(--container-form)]">
+          <Field label={t('recommendInput.startingFrom')} hint={t('recommendInput.singleSelect')}>
+            {hubsError ? (
+              <p className="text-text-soft">{t('recommendInput.hubsError')}</p>
+            ) : hubsLoading ? (
+              <p className="text-text-soft">{t('recommendInput.loadingHubs')}</p>
+            ) : (
+              <>
+                <div className="flex flex-wrap gap-2.5">
+                  {hubs.map((hub) => (
+                    <Tag key={hub.hubId} active={hubId === hub.hubId} onClick={() => setHubId(hub.hubId)}>
+                      {hub.name}
+                    </Tag>
+                  ))}
+                </div>
+                {hubId !== null ? (
+                  <p className="mt-4 text-[15px] text-text-soft">
+                    {selectedHubAccess ? selectedHubAccess[lang] : t('recommendInput.gettingThereFallback')}
+                  </p>
+                ) : null}
+              </>
+            )}
+          </Field>
+
+          <Field label={t('recommendInput.regions')} hint={t('recommendInput.multiSelect')}>
+            {regionsError ? (
+              <p className="text-text-soft">{t('recommendInput.regionsError')}</p>
+            ) : regions === null ? (
+              <p className="text-text-soft">{t('common.loading')}</p>
+            ) : (
+              <div className="flex flex-wrap gap-2.5">
+                {regions.map((region) => (
+                  <Tag
+                    key={region.regionId}
+                    active={regionIds.includes(region.regionId)}
+                    onClick={() => toggleRegion(region.regionId)}
+                  >
+                    {region.name}
                   </Tag>
                 ))}
               </div>
-              {hubId !== null ? (
-                <p className="mt-2.5 text-xs leading-relaxed text-text-soft">
-                  {selectedHubAccess ? selectedHubAccess[lang] : t('recommendInput.gettingThereFallback')}
-                </p>
-              ) : null}
-            </>
-          )}
-        </Field>
+            )}
+          </Field>
 
-        <Field label={t('recommendInput.regions')} hint={t('recommendInput.multiSelect')}>
-          {regionsError ? (
-            <p className="text-sm text-text-soft">{t('recommendInput.regionsError', { error: regionsError })}</p>
-          ) : regions === null ? (
-            <p className="text-sm text-text-soft">{t('common.loading')}</p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {regions.map((region) => (
+          <Field label={t('recommendInput.interests')} hint={t('recommendInput.minOne')}>
+            <div className="flex flex-wrap gap-2.5">
+              {(meta?.interests ?? []).map((opt) => (
                 <Tag
-                  key={region.regionId}
-                  active={regionIds.includes(region.regionId)}
-                  onClick={() => toggleRegion(region.regionId)}
+                  key={opt.code}
+                  active={interests.includes(opt.code as Interest)}
+                  onClick={() => toggleInterest(opt.code as Interest)}
                 >
-                  {region.name}
+                  {opt.label}
                 </Tag>
               ))}
             </div>
-          )}
-        </Field>
+          </Field>
 
-        <Field label={t('recommendInput.interests')} hint={t('recommendInput.minOne')}>
-          <div className="flex flex-wrap gap-2">
-            {(meta?.interests ?? []).map((opt) => (
-              <Tag
-                key={opt.code}
-                active={interests.includes(opt.code as Interest)}
-                onClick={() => toggleInterest(opt.code as Interest)}
-              >
-                {opt.label}
-              </Tag>
-            ))}
-          </div>
-        </Field>
+          <Field label={t('recommendInput.tripDates')} hint={t('recommendInput.requiredMark')}>
+            <DateRangeCalendar
+              start={startDate}
+              end={endDate}
+              onChange={(nextStart, nextEnd) => setDates([nextStart, nextEnd])}
+            />
+            {startDate && endDate ? (
+              <p className="mt-4 font-semibold text-accent-text">
+                {tripLengthLabel(t, startDate, endDate)}
+              </p>
+            ) : null}
+          </Field>
 
-        <Field label={t('recommendInput.tripDates')} hint={t('recommendInput.requiredMark')}>
-          <DateRangeCalendar
-            start={startDate}
-            end={endDate}
-            onChange={(nextStart, nextEnd) => {
-              setStartDate(nextStart)
-              setEndDate(nextEnd)
-            }}
-          />
-          {startDate && endDate ? (
-            <p className="mt-2 inline-block border border-dashed border-line px-3 py-1 text-[11px] text-text-soft">
-              {tripLengthLabel(t, startDate, endDate)}
-            </p>
-          ) : null}
-        </Field>
+          <Field label={t('recommendInput.pace')} hint={t('recommendInput.singleSelect')}>
+            <div className="border-t border-line">
+              {(meta?.difficulties ?? []).map((opt) => (
+                <button
+                  key={opt.code}
+                  type="button"
+                  className="hg-option"
+                  aria-pressed={difficulty === opt.code}
+                  onClick={() => setDifficulty(opt.code as Difficulty)}
+                >
+                  <b>{opt.label}</b>
+                  {/* 설명은 enum 라벨이 아니라 UI 카피라 i18n에 남는다(types/course.ts 주석). */}
+                  {DIFFICULTY_DESC_KEY[opt.code] ? <span>{t(DIFFICULTY_DESC_KEY[opt.code])}</span> : null}
+                </button>
+              ))}
+            </div>
+          </Field>
 
-        <Field label={t('recommendInput.pace')} hint={t('recommendInput.singleSelect')}>
-          <div className="flex flex-col gap-2">
-            {(meta?.difficulties ?? []).map((opt) => (
-              <div key={opt.code} className="flex items-center gap-3">
-                <Tag active={difficulty === opt.code} onClick={() => setDifficulty(opt.code as Difficulty)}>
-                  {opt.label}
-                </Tag>
-                {/* 설명은 enum 라벨이 아니라 UI 카피라 i18n에 남는다(types/course.ts 주석). */}
-                {DIFFICULTY_DESC_KEY[opt.code] ? (
-                  <span className="text-xs text-text-soft">{t(DIFFICULTY_DESC_KEY[opt.code])}</span>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        </Field>
-      </div>
-
-      <div className="mt-2 text-center">
-        <Button disabled={!canSubmit} onClick={handleSubmit}>
-          {t('recommendInput.submit')}
-          <ArrowRightIcon />
-        </Button>
+          <Button disabled={!canSubmit} onClick={handleSubmit}>
+            {t('recommendInput.submit')}
+            <ArrowRightIcon />
+          </Button>
+        </div>
       </div>
     </div>
   )
 }
 
-/** 섹션 하나. 굵은 라벨 옆에 accent 색으로 선택 방식을 알린다(프로토타입 S3). */
+/** 섹션 하나. 제목 옆에 선택 방식을 알린다(프로토타입 S3). */
 function Field({ label, hint, children }: { label: string; hint: string; children: ReactNode }) {
   return (
-    <div>
-      <p className="mb-2.5 text-sm font-semibold">
-        {label} <span className="font-normal text-accent-text">{hint}</span>
-      </p>
+    <section className="border-line pb-10 not-first:border-t not-first:pt-9">
+      <h2 className="mb-4.5 text-[22px]/[1.2] font-bold tracking-[-0.02em] text-accent-text">
+        {label} <span className="text-[15px] font-normal tracking-normal text-text-soft">{hint}</span>
+      </h2>
       {children}
-    </div>
+    </section>
   )
 }
 

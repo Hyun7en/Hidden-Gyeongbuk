@@ -57,7 +57,7 @@
     "title": "코스 추천받기",
     "subtitle": "어디서 출발하는지와 무엇을 보고 싶은지만 알려주세요. 실제 수집한 장소 데이터로 코스를 짭니다.",
     "startingFrom": "출발 거점",
-    "hubsError": "허브 목록을 불러오지 못했습니다 — 백엔드가 실행 중인가요? ({{error}})",
+    "hubsError": "출발 거점을 불러오지 못했습니다. 연결을 확인하고 새로 고침해 주세요.",
     "loadingHubs": "허브 목록 불러오는 중…",
     "gettingThereFallback": "가는 방법: 이 허브와 가장 가까운 KTX/SRT역이나 시외버스터미널을 확인하세요.",
     "pace": "이동 난이도",
@@ -65,7 +65,7 @@
     "submit": "추천 받기",
     "tripDates": "여행 날짜",
     "regions": "가고 싶은 지역",
-    "regionsError": "지역을 불러오지 못했습니다 — 백엔드가 실행 중인가요? ({{error}})",
+    "regionsError": "지역을 불러오지 못했습니다. 연결을 확인하고 새로 고침해 주세요.",
     "singleSelect": "(단일 선택)",
     "multiSelect": "(다중 선택)",
     "minOne": "(복수 선택, 최소 1개)",
@@ -76,9 +76,11 @@
   },
   "recommendResults": {
     "title": "추천 코스",
-    "error": "추천 코스를 불러오지 못했습니다 — 백엔드가 실행 중인가요? ({{error}})",
+    "error": "추천 코스를 불러오지 못했습니다",
+    "errorDesc": "연결을 확인하고 다시 시도해 주세요. 고른 조건은 그대로 남아 있습니다.",
+    "retry": "다시 시도",
     "empty": "아직 매칭된 코스가 없습니다 — {{hub}}에 이 조합에 맞는 장소 데이터가 충분하지 않을 수 있습니다.",
-    "missingParams": "이 링크에 여행 조건이 없습니다. 추천 입력 화면에서 다시 시작해 주세요.",
+    "missingParams": "이 링크에는 여행 조건이 없습니다",
     "pastTrip": "이미 지난 날짜입니다 — 오래된 공유 링크로 보입니다. 코스는 계획 당시 기준 그대로 보여 줍니다.",
     "courseFacts": "{{places}} · {{regions}} · {{distance}}km",
     "coursePlaces": "장소 {{count}}곳",
@@ -86,8 +88,9 @@
     "pickOne": "왼쪽에서 코스를 고르면 일자별 일정이 나옵니다.",
     "searching": "코스를 짜는 중",
     "searchingSub": "조건에 맞는 장소를 고르고 있습니다",
+    "missingParamsDesc": "코스 입력 화면에서 조건을 고르면 추천을 받을 수 있습니다.",
     "emptyTitle": "이 조건에 맞는 코스가 없습니다",
-    "emptyDesc": "지역을 더 고르거나, 날짜를 늘리거나, 관심사를 줄여 보세요. 오류가 아니라 고른 범위 안에 수집된 장소가 아직 부족한 것입니다.",
+    "emptyDesc": "지역을 더 고르거나, 날짜를 늘리거나, 관심사를 줄여 보세요. 고른 범위 안에 장소가 부족합니다.",
     "resetConditions": "조건 바꾸기",
     "directions": "지도에서 열기",
     "constraintPlaces": "장소 약 {{count}}곳",
@@ -95,7 +98,7 @@
   },
   "courseDetail": {
     "day": "{{day}}일차",
-    "lodging": "숙소: {{title}}"
+    "lodging": "숙소"
   },
   "options": {
     "difficultyDesc": {

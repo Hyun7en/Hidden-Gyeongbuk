@@ -15,7 +15,7 @@ const LANGUAGES: { code: Lang; label: string }[] = [
 ]
 
 // 색면(`band`)으로 시작하는 화면. 헤더도 같은 바탕을 깔아 색면과 이어지게 한다.
-const BAND_SCREENS = ['/', '/regions/:regionId']
+const BAND_SCREENS = ['/', '/regions/:regionId', '/recommend', '/recommend/results/:rank?']
 
 /**
  * 전 화면 공통 헤더 — 로고 + 언어 선택기 + 다크모드 토글.

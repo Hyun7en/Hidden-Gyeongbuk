@@ -2,20 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { loadKakaoMaps } from '../lib/kakaoMaps'
 
-// Route line color is a literal hex, not a CSS variable — Kakao's Polyline is
-// canvas-rendered by the SDK, not a DOM element, so it can't read CSS variables.
-// Kakao's own basemap tiles don't follow the app's light/dark theme either, so
-// a single fixed color (the light-mode seal accent) is the right call here.
-const ROUTE_COLOR = '#b23a2e'
-
 export type MapMarker = {
   lat: number
   lng: number
   label: string
   order?: number
-  isHub?: boolean
-  isRegion?: boolean
+  /** 며칠째 일정인지. 홀수 날과 짝수 날의 핀과 동선 색이 다르다. */
+  day?: number
 }
+
+const isEvenDay = (m: MapMarker) => m.day !== undefined && m.day % 2 === 0
 
 function KakaoMap({ markers, drawRoute, className }: { markers: MapMarker[]; drawRoute?: boolean; className?: string }) {
   const { t } = useTranslation()
@@ -51,13 +47,7 @@ function KakaoMap({ markers, drawRoute, className }: { markers: MapMarker[]; dra
 
           const content = document.createElement('div')
           content.title = m.label
-          content.className = m.isHub
-            ? 'flex h-7 w-7 items-center justify-center rounded-full border-2 border-bg-elevated bg-accent'
-            : m.order
-              ? 'flex h-6 w-6 items-center justify-center rounded-full border border-line bg-accent text-[11px] font-bold text-bg-elevated'
-              : m.isRegion
-                ? 'h-3 w-3 rounded-full border-2 border-bg-elevated bg-accent'
-                : 'h-3.5 w-3.5 rounded-full border-2 border-bg-elevated bg-fiber'
+          content.className = m.order ? `hg-pin ${isEvenDay(m) ? 'hg-pin-day2' : ''}` : 'hg-pin hg-pin-hub'
           if (m.order) content.textContent = String(m.order)
 
           new kakao.maps.CustomOverlay({ position, content, yAnchor: 0.5 }).setMap(map)
@@ -66,13 +56,20 @@ function KakaoMap({ markers, drawRoute, className }: { markers: MapMarker[]; dra
         if (markers.length > 1) {
           map.setBounds(bounds)
           if (drawRoute) {
-            new kakao.maps.Polyline({
-              path: markers.map((m) => new kakao.maps.LatLng(m.lat, m.lng)),
-              strokeWeight: 3,
-              strokeColor: ROUTE_COLOR,
-              strokeOpacity: 0.8,
-              strokeStyle: 'solid',
-            }).setMap(map)
+            // 선은 SDK가 그려서 CSS 변수를 모른다. 핀과 같은 색을 지도 요소에서 읽어 넘긴다.
+            const colors = getComputedStyle(containerRef.current)
+            markers.slice(1).forEach((to, i) => {
+              const from = markers[i]
+              // 거점에서 나오는 길은 첫 장소의 날에 속한다. 날이 바뀌는 구간만 점선이다.
+              const changesDay = from.day !== undefined && from.day !== to.day
+              new kakao.maps.Polyline({
+                path: [from, to].map((m) => new kakao.maps.LatLng(m.lat, m.lng)),
+                strokeWeight: 2.5,
+                strokeColor: colors.getPropertyValue(isEvenDay(changesDay ? from : to) ? '--day-2' : '--day-1').trim(),
+                strokeOpacity: 1,
+                strokeStyle: changesDay ? 'shortdash' : 'solid',
+              }).setMap(map)
+            })
           }
         }
       })
@@ -89,14 +86,14 @@ function KakaoMap({ markers, drawRoute, className }: { markers: MapMarker[]; dra
   if (markers.length === 0 || error) {
     return (
       <div className={className}>
-        <div className="flex h-full items-center justify-center text-[11px] text-text-soft">
+        <div className="flex h-full items-center justify-center text-sm text-text-soft">
           {error ? t('common.mapLoadFailed') : t('common.mapNoLocation')}
         </div>
       </div>
     )
   }
 
-  return <div ref={containerRef} className={className} />
+  return <div ref={containerRef} className={`hg-map ${className ?? ''}`} />
 }
 
 export default KakaoMap

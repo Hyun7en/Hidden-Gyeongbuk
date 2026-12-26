@@ -5,16 +5,26 @@ const TRIP = 'hub=1&startDate=2099-04-10&endDate=2099-04-11&difficulty=NORMAL&in
 
 const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY))
 
-/** 눌러야 할 것이 보이게 내린다. 내려가 있지 않으면 확인하는 뜻이 없다. */
-async function scrollTo(page: Page, target: Locator) {
-  await target.evaluate((el) => el.scrollIntoView({ block: 'center' }))
-  await expect.poll(() => scrollY(page)).toBeGreaterThan(50)
-  return scrollY(page)
+/**
+ * 화면을 내려 누르고, 누른 순간의 위치를 돌려준다. click()은 화면이 나타나는 움직임이 끝나기 전이면
+ * 스스로 화면을 옮겨 다시 누르므로, 미리 재 둔 위치와 어긋날 수 있다.
+ */
+async function clickBelow(target: Locator) {
+  const y = await target.evaluate(async (el: HTMLElement) => {
+    el.scrollIntoView({ block: 'center' })
+    // 스크롤 이벤트는 다음 프레임에 온다
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    const at = Math.round(window.scrollY)
+    el.click()
+    return at
+  })
+  // 내려가 있지 않으면 확인하는 뜻이 없다
+  expect(y).toBeGreaterThan(50)
+  return y
 }
 
-/** 화면이 다 그려진 뒤에도 그 위치인지 본다. */
+/** 부르기 전에 새 화면의 내용이 다 왔는지 먼저 기다린다. networkidle은 화면 안의 이동을 기다려 주지 않는다. */
 async function expectAt(page: Page, y: number) {
-  await page.waitForLoadState('networkidle')
   await expect.poll(() => scrollY(page)).toBe(y)
 }
 
@@ -29,20 +39,20 @@ test.beforeEach(async ({ page }) => {
 test('화면 이동: 목록에서 상세로 가면 맨 위에서 시작하고 뒤로 오면 보던 위치다', async ({ page }) => {
   await page.goto('/places')
   const card = page.locator('.hg-card').nth(17)
-  const inList = await scrollTo(page, card)
-  await card.click()
+  const inList = await clickBelow(card)
   await expect(page.getByRole('heading', { name: 'Nearby' })).toBeVisible()
   await expectAt(page, 0)
 
   // 같은 상세 화면이라도 다른 장소면 다른 화면이다
   const nearby = page.locator('.hg-card').last()
-  const inDetail = await scrollTo(page, nearby)
-  await nearby.click()
+  const inDetail = await clickBelow(nearby)
   await expect(page.getByRole('heading', { level: 1, name: 'Buseoksa Temple' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Nearby' })).toBeVisible()
   await expectAt(page, 0)
 
   await page.goBack()
+  await expect(page.getByRole('heading', { level: 1, name: 'Sobaeksan National Park' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Nearby' })).toBeVisible()
   await expectAt(page, inDetail)
   await page.goBack()
   await expect(card).toBeVisible()
@@ -52,17 +62,28 @@ test('화면 이동: 목록에서 상세로 가면 맨 위에서 시작하고 �
   await expectAt(page, inDetail)
 })
 
+test('화면 이동: 돌아온 화면을 다 받기 전에 다시 떠나도 보던 위치를 잊지 않는다', async ({ page }) => {
+  await page.goto('/places')
+  const card = page.locator('.hg-card').nth(17)
+  const inList = await clickBelow(card)
+  await expect(page.getByRole('heading', { name: 'Nearby' })).toBeVisible()
+  await page.goBack()
+  await page.goForward()
+  await expect(page.getByRole('heading', { name: 'Nearby' })).toBeVisible()
+  await page.goBack()
+  await expect(card).toBeVisible()
+  await expectAt(page, inList)
+})
+
 test('화면 이동: 뒤로 온 뒤 직접 움직이면 다시 끌어오지 않는다', async ({ page }) => {
   await page.goto('/places')
   const card = page.locator('.hg-card').nth(17)
-  const inList = await scrollTo(page, card)
-  await card.click()
+  const inList = await clickBelow(card)
   await expect(page.getByRole('heading', { name: 'Nearby' })).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('heading', { level: 1, name: 'Browse Places' })).toBeVisible()
   await page.mouse.wheel(0, -100)
   await expect(card).toBeVisible()
-  await page.waitForLoadState('networkidle')
   expect(await scrollY(page)).toBeLessThan(inList)
 })
 
@@ -71,14 +92,12 @@ test('화면 이동: 조건에서 결과로 가면 맨 위에서 시작하고 �
   const submit = page.getByRole('button', { name: 'Get recommendations' })
   await expect(submit).toBeEnabled()
   await page.waitForLoadState('networkidle')
-  const inInput = await scrollTo(page, submit)
-  await submit.click()
+  const inInput = await clickBelow(submit)
   const stop = page.locator('.hg-stop:visible').last()
   await expect(stop).toBeVisible()
   await expectAt(page, 0)
 
-  const inResults = await scrollTo(page, stop)
-  await stop.click()
+  const inResults = await clickBelow(stop)
   await expect(page.getByRole('heading', { name: 'Nearby' })).toBeVisible()
   await expectAt(page, 0)
 
@@ -109,8 +128,7 @@ test('같은 화면: 종류, 검색, 더 보기, 언어를 바꿔도 위치가 �
   await expectAt(page, 100)
 
   const more = page.getByRole('button', { name: '더 보기' })
-  const y = await scrollTo(page, more)
-  await more.click()
+  const y = await clickBelow(more)
   await expect(cards).toHaveCount(TOTAL_PLACES)
   await expectAt(page, y)
 })

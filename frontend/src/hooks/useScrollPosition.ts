@@ -23,7 +23,7 @@ export function useScrollPosition() {
   const positions = useRef(new Map<string, number>())
   // 새 화면이 그려지면 브라우저가 위치를 줄일 수 있어, 떠나기 전의 값을 미리 적어 둔다.
   const lastY = useRef(0)
-  const stopRestoring = useRef(() => {})
+  const restoring = useRef<{ y: number; stop: () => void } | null>(null)
 
   useEffect(() => {
     const remember = () => {
@@ -37,16 +37,21 @@ export function useScrollPosition() {
     const left = shown.current
     if (left.entry === entry) return
     shown.current = { screen, entry }
-    positions.current.set(left.entry, lastY.current)
+    // 되돌리는 중에 떠나면 화면이 짧아 중간에 멈춘 값일 수 있으니, 되돌리려던 위치를 적는다.
+    positions.current.set(left.entry, restoring.current?.y ?? lastY.current)
     if (left.screen === screen) return
 
-    stopRestoring.current()
+    restoring.current?.stop()
     if (type !== 'POP') {
       window.scrollTo(0, 0)
       return
     }
     const y = positions.current.get(entry)
-    if (y !== undefined) stopRestoring.current = restore(y)
+    if (y === undefined) return
+    const stop = restore(y, () => {
+      restoring.current = null
+    })
+    restoring.current = { y, stop }
   }, [screen, entry, type])
 }
 
@@ -54,12 +59,13 @@ export function useScrollPosition() {
  * 화면의 길이가 바뀔 때마다 보던 위치로 다시 옮긴다. 한 번 닿아도 멈추지 않는다. 상세에서 다른 상세로
  * 돌아오면 앞 장소의 내용이 잠깐 남아 있어, 닿은 뒤에 화면이 비었다가 다시 채워진다.
  */
-function restore(y: number): () => void {
+function restore(y: number, onStop: () => void): () => void {
   const move = () => window.scrollTo(0, y)
   const observer = new ResizeObserver(move)
   function stop() {
     observer.disconnect()
     for (const name of USER_INPUTS) window.removeEventListener(name, stop)
+    onStop()
   }
   observer.observe(document.documentElement)
   for (const name of USER_INPUTS) window.addEventListener(name, stop, { passive: true })

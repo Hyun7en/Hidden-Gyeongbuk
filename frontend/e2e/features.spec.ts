@@ -153,6 +153,11 @@ const GUIDANCE = {
     share: 'Share', copyLink: 'Copy link', linkFailed: "Couldn't copy the link. Copy it from the address bar.", linkCopied: 'Copied!',
     emailCopied: 'Copied', more: 'Show more',
     tooMany: 'Too many requests right now. Please wait a moment and try again.',
+    offline: 'Check your connection and try again.',
+    notFound: "We couldn't find what you're looking for. Check the address or choose again from the list.",
+    invalid: "The address or the conditions aren't valid. Please choose again.",
+    broken: 'Something went wrong on our side. Please try again in a moment.',
+    noCourse: 'No course fits these conditions',
   },
   ko: {
     submit: '추천 받기', missing: '아직 고르지 않은 항목: ', hub: '출발 거점', interests: '관심사', dates: '여행 날짜',
@@ -163,6 +168,11 @@ const GUIDANCE = {
     share: '공유', copyLink: '링크 복사', linkFailed: '링크를 복사하지 못했어요. 주소창의 주소를 복사해 주세요.', linkCopied: '복사됨!',
     emailCopied: '복사됐어요', more: '더 보기',
     tooMany: '요청이 잠시 몰렸습니다. 조금 뒤에 다시 시도해 주세요.',
+    offline: '연결을 확인하고 다시 시도해 주세요.',
+    notFound: '찾는 내용이 없습니다. 주소를 확인하거나 목록에서 다시 골라 주세요.',
+    invalid: '주소나 고른 조건이 올바르지 않습니다. 처음부터 다시 골라 주세요.',
+    broken: '서비스에 잠시 문제가 생겼습니다. 조금 뒤에 다시 시도해 주세요.',
+    noCourse: '이 조건에 맞는 코스가 없습니다',
   },
 }
 
@@ -229,6 +239,40 @@ for (const lang of ['en', 'ko'] as const) {
       const [, heading] = SCREENS.find(([screen]) => screen === path)!
       await expect(page.getByRole('heading', { name: heading[lang] }).locator('visible=true').first()).toBeVisible()
       await expect(page.getByRole('alert')).toHaveCount(0)
+    }
+  })
+
+  test(`오류 화면: 원인에 맞게 안내하고 서버의 문구는 그대로 보여 주지 않는다 (${lang})`, async ({ page }) => {
+    await page.goto('/')
+    await page.getByLabel('Language').selectOption(lang)
+    const isApi = (url: URL) => url.pathname.startsWith('/api/')
+    const fromServer = '서버가 보낸 문구'
+    const failWith = (status: number, code?: string) =>
+      page.route(isApi, (route) =>
+        // 코드가 없는 것은 우리 처리기를 거치지 않은 오류다
+        route.fulfill({ status, json: code ? { error: { code, message: fromServer } } : { error: fromServer } }),
+      )
+    const results = `/recommend/results?${TRIP}`
+    for (const [path, fail, text] of [
+      ['/places/999', () => failWith(404, 'NOT_FOUND'), w.notFound],
+      ['/regions/999', () => failWith(404), w.notFound],
+      ['/places', () => failWith(400, 'INVALID_PARAM'), w.invalid],
+      [results, () => failWith(400, 'INVALID_PARAM'), w.invalid],
+      [results, () => failWith(422, 'NO_COURSE_FOUND'), w.noCourse],
+      [results, () => failWith(500, 'INTERNAL_ERROR'), w.broken],
+      ['/recommend', () => failWith(503), w.broken],
+      ['/', () => failWith(500, 'INTERNAL_ERROR'), w.broken],
+      ['/places/1', () => page.route(isApi, (route) => route.abort()), w.offline],
+      [results, () => page.route(isApi, (route) => route.abort()), w.offline],
+    ] as const) {
+      await fail()
+      await page.goto(path)
+      const main = page.locator('main')
+      await expect(main.getByText(text).first()).toBeVisible()
+      await expect(main).not.toContainText(fromServer)
+      if (text !== w.offline) await expect(main).not.toContainText(w.offline)
+      if (lang === 'en') await expect(main).not.toContainText(/[가-힣]/)
+      await page.unroute(isApi)
     }
   })
 

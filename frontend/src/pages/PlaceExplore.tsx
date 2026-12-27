@@ -174,7 +174,7 @@ function PlaceExplore() {
 
         <div className="w-full min-w-0 flex-1">
           {error ? (
-            <Status error title={t('placeExplore.error')} description={errorDescription(t, error, 'placeExplore.errorDesc')}>
+            <Status error title={t('placeExplore.error')} description={errorDescription(t, error)}>
               <Button onClick={() => setAttempt((n) => n + 1)}>{t('common.retry')}</Button>
             </Status>
           ) : places === null ? (

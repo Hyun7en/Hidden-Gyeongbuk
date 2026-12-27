@@ -15,7 +15,6 @@
     "mapLoadFailed": "지도를 불러오지 못했어요.",
     "loading": "불러오는 중…",
     "retry": "다시 시도",
-    "tooManyRequests": "요청이 잠시 몰렸습니다. 조금 뒤에 다시 시도해 주세요.",
     "a11yPrev": "이전",
     "a11yNext": "다음",
     "a11yClear": "지우기",
@@ -23,6 +22,13 @@
     "a11yNextPhoto": "다음 사진",
     "a11yToDark": "다크 모드로 전환",
     "a11yToLight": "라이트 모드로 전환"
+  },
+  "errors": {
+    "NETWORK_ERROR": "인터넷 연결을 확인하고 다시 시도해 주세요.",
+    "TOO_MANY_REQUESTS": "요청이 잠시 몰렸습니다. 조금 뒤에 다시 시도해 주세요.",
+    "NOT_FOUND": "찾는 내용이 없습니다. 주소를 확인하거나 목록에서 다시 골라 주세요.",
+    "INVALID_PARAM": "주소나 고른 조건이 올바르지 않습니다. 처음부터 다시 골라 주세요.",
+    "INTERNAL_ERROR": "서비스에 잠시 문제가 생겼습니다. 조금 뒤에 다시 시도해 주세요."
   },
   "home": {
     "heroCopy": "시간이\n잠시 머무는 곳,\n경북",
@@ -35,7 +41,6 @@
     "searchPlaceholder": "관광지 검색…",
     "all": "전체",
     "error": "관광지를 불러오지 못했습니다",
-    "errorDesc": "인터넷 연결을 확인하고 다시 시도해 주세요.",
     "empty": "필터에 맞는 관광지가 없습니다.",
     "emptyDesc": "다른 검색어나 장소 타입으로 찾아보세요.",
     "emptyInRegionDesc": "다른 검색어로 찾거나 전체 지역에서 찾아보세요.",
@@ -50,7 +55,6 @@
   },
   "placeDetail": {
     "error": "이 장소를 불러오지 못했습니다",
-    "errorDesc": "인터넷 연결을 확인하고 다시 시도해 주세요.",
     "localAddress": "현지 주소 (기사용)",
     "copy": "주소 복사",
     "copied": "복사됨",

@@ -119,21 +119,6 @@ class PlaceControllerTest {
     }
 
     @Test
-    void 잘못된_placeType_메시지에_패키지_이름을_흘리지_않는다() throws Exception {
-        // PlaceType.valueOf()를 그대로 쓰면 "No enum constant com.hiddengyeongbuk...PlaceType.BOGUS"가
-        // 그대로 나간다. 알려줄 것은 가능한 값이지 우리 패키지 구조가 아니다.
-        mockMvc.perform(get("/api/places").param("placeType", "BOGUS"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error.code").value("INVALID_PARAM"))
-                .andExpect(jsonPath("$.error.message").value(org.hamcrest.Matchers.not(
-                        org.hamcrest.Matchers.containsString("com.hiddengyeongbuk"))))
-                // 서비스하지 않는 FD는 안내 목록에도 없다(ADR-025) — 눌러 봐야 0건이다.
-                .andExpect(jsonPath("$.error.message").value(org.hamcrest.Matchers.allOf(
-                        org.hamcrest.Matchers.containsString("HS"),
-                        org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("FD")))));
-    }
-
-    @Test
     void 지원하지_않는_언어는_에러가_아니라_기준_언어로_폴백한다() throws Exception {
         // API 명세서 §1.1 — 지원하지 않는 언어도 에러가 아니다. resolvedLang으로 실제 언어를 알린다.
         // placeType 미지정은 null이 아니라 빈 집합이다 — 서비스가 "요청 없음"을

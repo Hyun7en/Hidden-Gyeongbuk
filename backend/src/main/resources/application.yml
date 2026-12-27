@@ -1,6 +1,9 @@
 spring:
   application:
     name: backend
+  messages:
+    # 문구 파일이 없는 언어는 서버의 언어가 아니라 기준 언어(messages.properties)로 떨어진다.
+    fallback-to-system-locale: false
   profiles:
     # 프로파일 없이 실행하면 운영 설정으로 뜬다. local 전용 빈(/internal 컨트롤러)과 SQL 로그는
     # local이라고 지정했을 때만 켜지고, 개발용 bootRun이 local을 지정한다(ADR-031).

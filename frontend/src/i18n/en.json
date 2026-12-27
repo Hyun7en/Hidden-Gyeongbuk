@@ -15,7 +15,6 @@
     "mapLoadFailed": "Couldn't load the map.",
     "loading": "Loading…",
     "retry": "Try again",
-    "tooManyRequests": "Too many requests right now. Please wait a moment and try again.",
     "a11yPrev": "Previous",
     "a11yNext": "Next",
     "a11yClear": "Clear",
@@ -23,6 +22,13 @@
     "a11yNextPhoto": "Next photo",
     "a11yToDark": "Switch to dark mode",
     "a11yToLight": "Switch to light mode"
+  },
+  "errors": {
+    "NETWORK_ERROR": "Check your connection and try again.",
+    "TOO_MANY_REQUESTS": "Too many requests right now. Please wait a moment and try again.",
+    "NOT_FOUND": "We couldn't find what you're looking for. Check the address or choose again from the list.",
+    "INVALID_PARAM": "The address or the conditions aren't valid. Please choose again.",
+    "INTERNAL_ERROR": "Something went wrong on our side. Please try again in a moment."
   },
   "home": {
     "heroCopy": "Gyeongbuk,\nWhere Time\nTakes Its Time",
@@ -35,7 +41,6 @@
     "searchPlaceholder": "Search places…",
     "all": "All",
     "error": "Couldn't load places",
-    "errorDesc": "Check your connection and try again.",
     "empty": "No places match your filters.",
     "emptyDesc": "Try another word or place type.",
     "emptyInRegionDesc": "Try another word, or look in all regions.",
@@ -51,7 +56,6 @@
   },
   "placeDetail": {
     "error": "Couldn't load this place",
-    "errorDesc": "Check your connection and try again.",
     "localAddress": "Local address (for taxi)",
     "copy": "Copy address",
     "copied": "Copied",

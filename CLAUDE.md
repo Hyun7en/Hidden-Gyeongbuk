@@ -50,7 +50,7 @@ Claude Code가 이 저장소에서 작업할 때의 **행동 규칙**. *무엇�
 
 **GitHub 이슈 → develop에서 브랜치 → develop으로 PR → 검수와 CI 통과 → 머지 → 브랜치 삭제.**
 `main`은 배포용, `develop`은 개발용이다. **둘 다 직접 커밋하지 않는다** — GitHub ruleset이 직접 push와
-CI(`backend`, `frontend`)가 실패한 PR의 머지를 막는다. 머지는 merge commit으로만 한다.
+CI(`backend`, `frontend`, `docker`)가 실패한 PR의 머지를 막는다. 머지는 merge commit으로만 한다.
 
 - **기능 추가와 수정**: 이슈마다 `develop`에서 브랜치를 만들어 `develop`으로 PR을 보낸다. 검수와 CI가
   끝나면 **머지는 사용자가 GitHub에서 직접 한다.** 브랜치 삭제와 이슈 정리는 검수를 맡은 Claude Code 세션이 한다.

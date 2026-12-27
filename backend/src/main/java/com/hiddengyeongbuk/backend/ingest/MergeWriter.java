@@ -7,7 +7,6 @@ import com.hiddengyeongbuk.backend.domain.place.PlaceTranslationRepository;
 import com.hiddengyeongbuk.backend.domain.place.PlaceType;
 import com.hiddengyeongbuk.backend.domain.place.StagingPlace;
 import com.hiddengyeongbuk.backend.domain.place.StagingPlaceRepository;
-import com.hiddengyeongbuk.backend.domain.place.TranslationSource;
 import com.hiddengyeongbuk.backend.domain.region.Region;
 import com.hiddengyeongbuk.backend.domain.region.RegionRepository;
 import java.time.LocalDateTime;
@@ -173,13 +172,7 @@ public class MergeWriter {
             return;
         }
 
-        translation.setTitle(staging.getTitle());
-        translation.setOverview(staging.getOverview());
-        translation.setAddr(staging.getAddr());
-        translation.setSource(TranslationSource.OFFICIAL);
-        translation.setSrcContentId(staging.getSourceContentId());
-        translation.setSrcModifiedAt(staging.getSourceModifiedAt());
-        translation.setGeneratedAt(LocalDateTime.now());
+        translation.applyOfficial(staging, LocalDateTime.now());
         placeTranslationRepository.save(translation);
     }
 }

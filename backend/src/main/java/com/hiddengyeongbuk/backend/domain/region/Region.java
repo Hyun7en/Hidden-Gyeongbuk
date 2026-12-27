@@ -18,7 +18,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 /**
  * 인구감소지역. 표시명은 {@link RegionTranslation} 행으로 간다(ERD §3.6).
@@ -32,7 +31,6 @@ import lombok.Setter;
                         columnNames = {"ldong_regn_cd", "ldong_signgu_cd"}),
         indexes = @Index(name = "idx_region_hub_active", columnList = "hub_id, active"))
 @Getter
-@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Builder

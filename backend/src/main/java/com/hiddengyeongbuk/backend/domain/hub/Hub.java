@@ -13,7 +13,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 /**
  * 교통 거점. 언어 중립 엔티티라 표시명·성격 설명을 갖지 않는다 — 그것들은 {@link HubTranslation}
@@ -25,7 +24,6 @@ import lombok.Setter;
         name = "hub",
         uniqueConstraints = @UniqueConstraint(name = "uk_hub_code", columnNames = "code"))
 @Getter
-@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Builder

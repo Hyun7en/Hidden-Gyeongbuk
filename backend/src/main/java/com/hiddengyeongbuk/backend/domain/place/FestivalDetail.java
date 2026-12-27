@@ -15,14 +15,12 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 @Entity
 @Table(
         name = "festival_detail",
         indexes = @Index(name = "idx_festival_detail_dates", columnList = "start_date, end_date"))
 @Getter
-@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Builder
@@ -42,4 +40,9 @@ public class FestivalDetail {
 
     @Column(name = "end_date")
     private LocalDate endDate;
+
+    public void changePeriod(LocalDate start, LocalDate end) {
+        this.startDate = start;
+        this.endDate = end;
+    }
 }

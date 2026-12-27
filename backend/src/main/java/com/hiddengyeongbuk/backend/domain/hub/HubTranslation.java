@@ -12,7 +12,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 /**
  * hub의 언어별 표시명·성격 설명. 국문도 예외 없이 여기 들어간다(ERD §1.2 — 언어 중립/의존 분리).
@@ -29,7 +28,6 @@ import lombok.Setter;
                         columnList = "hub_id, lang",
                         unique = true))
 @Getter
-@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Builder

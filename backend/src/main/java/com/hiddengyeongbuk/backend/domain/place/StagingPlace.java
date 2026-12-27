@@ -196,7 +196,8 @@ public class StagingPlace {
     private ResolutionStatus resolutionStatus = ResolutionStatus.PENDING;
 
     /**
-     * 판정 결과 연결된 place. MATCHED일 때만 존재한다.
+     * 병합이 연결한 place. 처음 판정된 행은 병합 전까지 비어 있다. 다시 판정하려고 PENDING으로 되돌려도
+     * 남겨서 병합이 같은 place를 다시 쓰고, 보류되거나 제외된 행의 연결은 {@code StalePlaceSweeper}가 끊는다.
      *
      * <p>@ManyToOne이 아니라 스칼라로 둔다 — place_translation과 같은 이유(@MapsId 연관의
      * detached/낙관적락 함정 회피)에 더해, Merger가 배치로 도는 경로라 지연 로딩된 연관을

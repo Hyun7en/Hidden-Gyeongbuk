@@ -1,0 +1,28 @@
+name: Dependency submission
+
+# 백엔드 라이브러리 목록을 GitHub에 보낸다. Gradle은 실행해야 버전이 정해져 GitHub가 파일만 읽어서는 알 수 없다.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      # cache: gradle을 켜지 않는다. 키가 ci.yml과 같아서 실행용만 받은 캐시가 먼저 저장될 수 있다.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          build-root-directory: backend
+          dependency-graph-include-configurations: runtimeClasspath
+          cache-disabled: true

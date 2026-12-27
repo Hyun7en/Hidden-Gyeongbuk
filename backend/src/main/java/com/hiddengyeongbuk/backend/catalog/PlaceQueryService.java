@@ -43,6 +43,9 @@ public class PlaceQueryService {
     // nearby는 캐시가 없는 공개 엔드포인트라 응답 크기에도 상한을 둔다.
     private static final int MAX_NEARBY_RESULTS = 50;
 
+    /** 역슬래시를 쓰지 않는 이유는 MySQL이 문자열에서도 특별하게 다뤄 SQL 모드에 따라 뜻이 달라져서다. */
+    private static final char LIKE_ESCAPE = '!';
+
     private final PlaceRepository placeRepository;
     private final PlaceImageRepository placeImageRepository;
     private final FestivalDetailRepository festivalDetailRepository;
@@ -129,6 +132,11 @@ public class PlaceQueryService {
         return root.get("placeType").in(wanted);
     }
 
+    /** {@code %}와 {@code _}를 "아무 글자"가 아니라 글자 그대로 찾게 한다. */
+    private static String escapeLike(String keyword) {
+        return keyword.replaceAll("[!%_]", LIKE_ESCAPE + "$0");
+    }
+
     private Specification<Place> buildSpecification(
             Long regionId, Set<PlaceType> placeTypes, String keyword, String lang) {
         return (root, query, cb) -> {
@@ -150,7 +158,7 @@ public class PlaceQueryService {
                         .where(
                                 cb.equal(tr.get("placeId"), root.get("id")),
                                 cb.equal(tr.get("lang"), lang),
-                                cb.like(tr.get("title"), "%" + keyword + "%"));
+                                cb.like(tr.get("title"), "%" + escapeLike(keyword) + "%", LIKE_ESCAPE));
                 predicates.add(cb.exists(titleMatch));
             }
             return cb.and(predicates.toArray(new Predicate[0]));

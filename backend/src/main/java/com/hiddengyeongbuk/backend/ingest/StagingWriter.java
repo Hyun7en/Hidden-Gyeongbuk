@@ -1,6 +1,5 @@
 package com.hiddengyeongbuk.backend.ingest;
 
-import com.hiddengyeongbuk.backend.domain.place.ResolutionStatus;
 import com.hiddengyeongbuk.backend.domain.place.StagingPlace;
 import com.hiddengyeongbuk.backend.domain.place.StagingPlaceRepository;
 import com.hiddengyeongbuk.backend.ingest.client.dto.AreaBasedSyncItem;
@@ -83,12 +82,8 @@ public class StagingWriter {
         // PENDING으로 되돌려 다음 Resolve가 다시 판정하게 한다. 안 바뀌었으면 판정을 보존해
         // 이미 병합된 장소를 불필요하게 다시 처리하지 않는다.
         if (!unchanged) {
-            staging.setResolutionStatus(ResolutionStatus.PENDING);
-            staging.setQuarantineReason(null);
-            // 원본이 바뀌었으면 사진과 개최 기간도 바뀌었을 수 있다. "물어봤다" 표시를 지워
-            // 다시 묻게 한다 — overview와 같은 규칙이다.
-            staging.setImageFetchedAt(null);
-            staging.setIntroFetchedAt(null);
+            // 사진과 개최 기간도 바뀌었을 수 있어 "물어봤다" 표시까지 지운다 — overview와 같은 규칙이다.
+            staging.invalidate();
         }
 
         StagingPlace saved = stagingPlaceRepository.save(staging);
@@ -154,8 +149,7 @@ public class StagingWriter {
     @Transactional
     public void applyImages(Long stagingId, List<String> imageUrls) {
         stagingPlaceRepository.findById(stagingId).ifPresent(staging -> {
-            staging.setDetailImages(imageUrls.isEmpty() ? null : String.join("\n", imageUrls));
-            staging.setImageFetchedAt(LocalDateTime.now());
+            staging.recordImages(imageUrls.isEmpty() ? null : String.join("\n", imageUrls), LocalDateTime.now());
             stagingPlaceRepository.save(staging);
         });
     }
@@ -170,9 +164,7 @@ public class StagingWriter {
     @Transactional
     public void applyEventPeriod(Long stagingId, String rawStart, String rawEnd) {
         stagingPlaceRepository.findById(stagingId).ifPresent(staging -> {
-            staging.setEventStartDate(parseEventDate(rawStart));
-            staging.setEventEndDate(parseEventDate(rawEnd));
-            staging.setIntroFetchedAt(LocalDateTime.now());
+            staging.recordEventPeriod(parseEventDate(rawStart), parseEventDate(rawEnd), LocalDateTime.now());
             stagingPlaceRepository.save(staging);
         });
     }

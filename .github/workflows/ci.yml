@@ -59,3 +59,12 @@ jobs:
       # 백엔드 없이 만든 응답으로 돈다(frontend/e2e/fixtures.ts).
       - name: Screen flows
         run: npx playwright install --with-deps --only-shell chromium && npm run e2e
+
+  # 운영에 올리는 이미지가 빌드되는지만 본다. 어디에도 올리지 않는다.
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build image
+        run: docker build -f backend/Dockerfile .

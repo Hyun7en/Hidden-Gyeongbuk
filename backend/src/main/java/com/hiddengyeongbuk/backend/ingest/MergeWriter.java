@@ -4,11 +4,9 @@ import com.hiddengyeongbuk.backend.domain.place.Place;
 import com.hiddengyeongbuk.backend.domain.place.PlaceRepository;
 import com.hiddengyeongbuk.backend.domain.place.PlaceTranslation;
 import com.hiddengyeongbuk.backend.domain.place.PlaceTranslationRepository;
-import com.hiddengyeongbuk.backend.domain.place.ResolutionStatus;
 import com.hiddengyeongbuk.backend.domain.place.PlaceType;
 import com.hiddengyeongbuk.backend.domain.place.StagingPlace;
 import com.hiddengyeongbuk.backend.domain.place.StagingPlaceRepository;
-import com.hiddengyeongbuk.backend.domain.place.TranslationSource;
 import com.hiddengyeongbuk.backend.domain.region.Region;
 import com.hiddengyeongbuk.backend.domain.region.RegionRepository;
 import java.time.LocalDateTime;
@@ -102,10 +100,7 @@ public class MergeWriter {
 
     /** 분류 불명 그룹을 보류로 되돌린다. place는 만들지 않고 사유를 남겨 수동 검토 근거로 둔다. */
     private void quarantine(List<StagingPlace> group) {
-        group.forEach(s -> {
-            s.setResolutionStatus(ResolutionStatus.QUARANTINED);
-            s.setQuarantineReason("분류 없음 (lclsSystm1 결측, contentTypeId 폴백 불가)");
-        });
+        group.forEach(s -> s.quarantine("분류 없음 (lclsSystm1 결측, contentTypeId 폴백 불가)"));
         stagingPlaceRepository.saveAll(group);
     }
 
@@ -177,13 +172,7 @@ public class MergeWriter {
             return;
         }
 
-        translation.setTitle(staging.getTitle());
-        translation.setOverview(staging.getOverview());
-        translation.setAddr(staging.getAddr());
-        translation.setSource(TranslationSource.OFFICIAL);
-        translation.setSrcContentId(staging.getSourceContentId());
-        translation.setSrcModifiedAt(staging.getSourceModifiedAt());
-        translation.setGeneratedAt(LocalDateTime.now());
+        translation.applyOfficial(staging, LocalDateTime.now());
         placeTranslationRepository.save(translation);
     }
 }

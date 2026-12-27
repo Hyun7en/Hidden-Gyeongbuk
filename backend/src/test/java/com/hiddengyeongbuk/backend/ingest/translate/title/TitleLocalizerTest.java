@@ -207,7 +207,7 @@ class TitleLocalizerTest {
     @Test
     void 이미_처리한_행은_다시_부르지_않는다() {
         givenPlaces(SUTGOL);
-        targets.get(0).setTitleLocalizedAt(LocalDateTime.now());
+        targets.get(0).localizeTitle(targets.get(0).getTitle(), LocalDateTime.now());
 
         TitleLocalizer.LocalizeResult result = localizer.localize("en", 10, false);
 
@@ -218,7 +218,7 @@ class TitleLocalizerTest {
     @Test
     void force면_표시를_무시하고_다시_만든다() {
         givenPlaces(SUTGOL);
-        targets.get(0).setTitleLocalizedAt(LocalDateTime.now());
+        targets.get(0).localizeTitle(targets.get(0).getTitle(), LocalDateTime.now());
         answers("""
                 [{"id":"126508","title":"Sutgol"}]
                 """);

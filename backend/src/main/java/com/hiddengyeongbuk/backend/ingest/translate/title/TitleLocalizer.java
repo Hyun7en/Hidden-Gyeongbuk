@@ -116,15 +116,13 @@ public class TitleLocalizer {
                     continue;
                 }
                 PlaceTranslation target = candidate.target();
-                boolean changed = !generated.equals(target.getTitle());
-                if (changed) {
-                    target.setTitle(generated);
+                if (!generated.equals(target.getTitle())) {
                     localized++;
                 } else {
                     unchanged++;
                 }
                 // 바뀌지 않았어도 표시는 찍는다 — 안 찍으면 다음 실행이 같은 호출을 또 한다.
-                target.setTitleLocalizedAt(LocalDateTime.now());
+                target.localizeTitle(generated, LocalDateTime.now());
                 placeTranslationRepository.save(target);
             }
             pace();

@@ -44,7 +44,6 @@ import org.hibernate.annotations.UpdateTimestamp;
             @Index(name = "idx_place_coord", columnList = "lat, lng")
         })
 @Getter
-@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Builder
@@ -55,6 +54,7 @@ public class Place {
     @Column(name = "place_id")
     private Long id;
 
+    @Setter
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "region_id", nullable = false)
     private Region region;
@@ -67,13 +67,16 @@ public class Place {
      * 원본은 staging에 남고, 그 매핑은 이제 <b>어떤 타입을 수집할지</b>와 <b>lclsSystm1 결측 시
      * 폴백</b>만 담당한다(설정 파일, 아키텍처 §4.3).
      */
+    @Setter
     @Enumerated(EnumType.STRING)
     @Column(name = "place_type", length = 10, nullable = false)
     private PlaceType placeType;
 
+    @Setter
     @Column(precision = 10, scale = 7)
     private BigDecimal lat;
 
+    @Setter
     @Column(precision = 10, scale = 7)
     private BigDecimal lng;
 
@@ -81,9 +84,11 @@ public class Place {
      * 화면에 그대로 표시되는 값이라 Merge에서 HTML 태그를 걷어내고 공백을 정리한 뒤 넣는다.
      * 원문은 {@code staging_place.tel}에 보존된다(V6에서 폭 50 → 255).
      */
+    @Setter
     @Column(length = 255)
     private String tel;
 
+    @Setter
     @Column(name = "first_image", length = 500)
     private String firstImage;
 

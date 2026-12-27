@@ -28,6 +28,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
@@ -169,6 +171,39 @@ class CatalogApiIT {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody().content()).extracting(PlaceSummaryResponse::title).contains(testTitleKo);
         assertThat(response.getBody().resolvedLang()).isEqualTo("ko");
+    }
+
+    /** {@code !}는 이스케이프에 쓰는 글자이고, 역슬래시는 MySQL이 따로 쓰는 글자다. */
+    @ParameterizedTest
+    @ValueSource(strings = {"%", "_", "!", "\\", "!%", "\\_"})
+    void 검색어의_특수문자는_글자_그대로_찾는다(String special) {
+        String title = "전용%s장소".formatted(special);
+        testKoTranslation.setTitle(title);
+        testKoTranslation = placeTranslationRepository.save(testKoTranslation);
+
+        assertThat(searchKo(special)).contains(title);
+        assertThat(searchKo(title)).contains(title);
+
+        testKoTranslation.setTitle("전용가나장소");
+        testKoTranslation = placeTranslationRepository.save(testKoTranslation);
+
+        assertThat(searchKo(special)).doesNotContain("전용가나장소");
+        assertThat(searchKo(title)).doesNotContain("전용가나장소");
+    }
+
+    private List<String> searchKo(String keyword) {
+        return restTemplate
+                .exchange(
+                        url("/api/places?lang=ko&keyword={keyword}"),
+                        HttpMethod.GET,
+                        null,
+                        new ParameterizedTypeReference<PageResponse<PlaceSummaryResponse>>() {},
+                        keyword)
+                .getBody()
+                .content()
+                .stream()
+                .map(PlaceSummaryResponse::title)
+                .toList();
     }
 
     @Test

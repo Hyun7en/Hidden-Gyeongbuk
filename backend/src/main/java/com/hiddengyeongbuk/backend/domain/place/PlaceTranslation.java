@@ -33,7 +33,6 @@ import lombok.Setter;
             @Index(name = "idx_place_translation_lang_source", columnList = "lang, source")
         })
 @Getter
-@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Builder
@@ -52,6 +51,7 @@ public class PlaceTranslation {
     private String lang;
 
     /** 번역 행이 있는데 제목이 없는 상태를 막는다 — 조회 폴백이 제목을 항상 찾을 수 있어야 한다. */
+    @Setter
     @Column(name = "title", length = 200, nullable = false)
     private String title;
 
@@ -83,4 +83,21 @@ public class PlaceTranslation {
      */
     @Column(name = "title_localized_at")
     private LocalDateTime titleLocalizedAt;
+
+    /** 이 언어 서비스의 원본으로 바꾼다. 기계 번역이었던 행도 공식이 되며, 그 반대는 없다. */
+    public void applyOfficial(StagingPlace original, LocalDateTime appliedAt) {
+        this.title = original.getTitle();
+        this.overview = original.getOverview();
+        this.addr = original.getAddr();
+        this.source = TranslationSource.OFFICIAL;
+        this.srcContentId = original.getSourceContentId();
+        this.srcModifiedAt = original.getSourceModifiedAt();
+        this.generatedAt = appliedAt;
+    }
+
+    /** LLM이 만든 제목을 넣고 마쳤다는 표시를 남긴다. 제목이 전과 같아도 표시해야 다시 부르지 않는다. */
+    public void localizeTitle(String title, LocalDateTime localizedAt) {
+        this.title = title;
+        this.titleLocalizedAt = localizedAt;
+    }
 }

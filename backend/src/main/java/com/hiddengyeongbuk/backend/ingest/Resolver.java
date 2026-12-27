@@ -119,10 +119,7 @@ public class Resolver {
         Predicate<StagingPlace> excludable =
                 staging -> hiddenAtSource(staging) || notCollectedAnymore(staging);
         List<StagingPlace> excluded = pending.stream().filter(excludable).toList();
-        excluded.forEach(staging -> {
-            staging.setResolutionStatus(ResolutionStatus.EXCLUDED);
-            staging.setQuarantineReason(null);
-        });
+        excluded.forEach(StagingPlace::exclude);
         List<StagingPlace> resolvable = pending.stream().filter(excludable.negate()).toList();
 
         List<StagingPlace> candidates = new ArrayList<>(resolvable);
@@ -133,10 +130,7 @@ public class Resolver {
         int groups = 0;
         for (List<StagingPlace> group : grouping.groups()) {
             List<StagingPlace> judged = group.stream().filter(Resolver::isPending).toList();
-            for (StagingPlace member : judged) {
-                member.setResolutionStatus(ResolutionStatus.MATCHED);
-                member.setQuarantineReason(null);
-            }
+            judged.forEach(StagingPlace::match);
             matched += judged.size();
             groups += judged.isEmpty() ? 0 : 1;
         }
@@ -146,8 +140,7 @@ public class Resolver {
             StagingPlace staging = entry.getKey();
             boolean judged = isPending(staging);
             if (judged || grouping.duplicated().contains(staging)) {
-                staging.setResolutionStatus(ResolutionStatus.QUARANTINED);
-                staging.setQuarantineReason(entry.getValue());
+                staging.quarantine(entry.getValue());
                 quarantined++;
                 if (!judged) {
                     changed.add(staging);
@@ -182,10 +175,7 @@ public class Resolver {
     @Transactional
     public int resetAllToPending() {
         List<StagingPlace> all = stagingPlaceRepository.findAll();
-        all.forEach(staging -> {
-            staging.setResolutionStatus(ResolutionStatus.PENDING);
-            staging.setQuarantineReason(null);
-        });
+        all.forEach(StagingPlace::resetToPending);
         stagingPlaceRepository.saveAll(all);
         return all.size();
     }

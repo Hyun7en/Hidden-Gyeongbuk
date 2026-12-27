@@ -30,6 +30,9 @@ RUN ./gradlew bootJar --no-daemon -PskipFrontendBuild
 # ── 3단계: 런타임 ─────────────────────────────────────────────────────────────
 FROM eclipse-temurin:17-jre-jammy AS runtime
 WORKDIR /app
+RUN useradd --system --no-create-home --shell /usr/sbin/nologin app
 COPY --from=build /workspace/build/libs/*.jar app.jar
+# 운영에서 앱이 쓰는 경로는 내장 톰캣의 /tmp뿐이다.
+USER app
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

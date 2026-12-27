@@ -14,9 +14,11 @@ import com.hiddengyeongbuk.backend.domain.place.PlaceTranslation;
 import com.hiddengyeongbuk.backend.domain.place.PlaceTranslationRepository;
 import com.hiddengyeongbuk.backend.domain.place.StagingPlace;
 import com.hiddengyeongbuk.backend.domain.place.StagingPlaceRepository;
+import com.hiddengyeongbuk.backend.domain.place.TranslationSource;
 import com.hiddengyeongbuk.backend.domain.region.Region;
 import com.hiddengyeongbuk.backend.domain.region.RegionRepository;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -62,9 +64,8 @@ class MergeWriterExtrasTest {
                 .title("봉화은어축제")
                 .lclsSystm1(lclsSystm1)
                 .build();
-        s.setDetailImages(detailImages);
-        s.setEventStartDate(start);
-        s.setEventEndDate(end);
+        s.recordImages(detailImages, LocalDateTime.now());
+        s.recordEventPeriod(start, end, LocalDateTime.now());
         return s;
     }
 
@@ -79,6 +80,47 @@ class MergeWriterExtrasTest {
         BDDMockito.given(translations.findByPlaceIdAndLang(anyLong(), any())).willReturn(Optional.empty());
         BDDMockito.given(images.findByPlaceIdOrderBySortOrder(PLACE_ID)).willReturn(List.of());
         BDDMockito.given(festivals.findById(PLACE_ID)).willReturn(Optional.empty());
+    }
+
+    @Test
+    void 기계_번역이던_행을_원본으로_모두_바꾼다() {
+        stubCommon();
+        LocalDateTime before = LocalDateTime.of(2026, 1, 1, 0, 0);
+        PlaceTranslation translated = PlaceTranslation.builder()
+                .placeId(PLACE_ID)
+                .lang("ko")
+                .title("번역 제목")
+                .overview("번역 설명")
+                .addr("번역 주소")
+                .source(TranslationSource.TRANSLATE)
+                .generatedAt(before)
+                .titleLocalizedAt(before)
+                .build();
+        BDDMockito.given(translations.findByPlaceIdAndLang(PLACE_ID, "ko")).willReturn(Optional.of(translated));
+        LocalDateTime modifiedAt = LocalDateTime.of(2026, 12, 1, 0, 0);
+        StagingPlace original = StagingPlace.builder()
+                .lang("ko")
+                .sourceContentId("c1")
+                .sourceTypeId(15)
+                .ldongRegnCd("47")
+                .ldongSignguCd("170")
+                .title("원본 제목")
+                .overview("원본 설명")
+                .addr("원본 주소")
+                .lclsSystm1("EV")
+                .sourceModifiedAt(modifiedAt)
+                .build();
+
+        writer.write(List.of(original));
+
+        assertThat(translated.getTitle()).isEqualTo("원본 제목");
+        assertThat(translated.getOverview()).isEqualTo("원본 설명");
+        assertThat(translated.getAddr()).isEqualTo("원본 주소");
+        assertThat(translated.getSource()).isEqualTo(TranslationSource.OFFICIAL);
+        assertThat(translated.getSrcContentId()).isEqualTo("c1");
+        assertThat(translated.getSrcModifiedAt()).isEqualTo(modifiedAt);
+        assertThat(translated.getGeneratedAt()).isAfter(before);
+        assertThat(translated.getTitleLocalizedAt()).isEqualTo(before);
     }
 
     @Test

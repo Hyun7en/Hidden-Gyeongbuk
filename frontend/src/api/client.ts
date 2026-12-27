@@ -1,3 +1,4 @@
+import type { paths } from './schema.ts'
 import type {
   CourseListResponse,
   CourseRecommendRequest,
@@ -41,10 +42,41 @@ export function errorCode(err: unknown): string {
   return err instanceof ApiRequestError ? err.code : 'INTERNAL_ERROR'
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
-    ...init,
+type Method = 'get' | 'post'
+/** 그 메서드가 있는 주소만 남긴다. 없는 메서드는 `schema.ts`에 `never`로 적혀 있다. */
+type PathOf<M extends Method> = {
+  [P in keyof paths]: paths[P][M] extends { responses: unknown } ? P : never
+}[keyof paths]
+type ParametersOf<P extends keyof paths, M extends Method> = paths[P][M] extends { parameters: infer T } ? T : never
+type ResponseOf<P extends keyof paths, M extends Method> = paths[P][M] extends {
+  responses: { 200: { content: infer C } }
+}
+  ? C[keyof C]
+  : never
+
+/**
+ * 주소, 메서드, 쿼리와 경로 변수의 이름, 응답 타입을 백엔드의 API 문서에서 만든 `schema.ts`와 대조한다.
+ * 백엔드에서 이름이 바뀌면 여기를 부르는 곳에서 빌드가 실패한다. 값이 `undefined`인 쿼리는 보내지 않는다.
+ */
+async function request<M extends Method, P extends PathOf<M>>(
+  method: M,
+  path: P,
+  parameters: ParametersOf<P, M>,
+  body?: unknown,
+): Promise<ResponseOf<P, M>> {
+  const { path: variables = {}, query = {} } = parameters as Record<'path' | 'query', Record<string, unknown> | undefined>
+  const search = new URLSearchParams()
+  for (const [name, value] of Object.entries(query)) {
+    if (value !== undefined) search.set(name, String(value))
+  }
+  // URLSearchParams.size는 Safari 17부터라 문자열로 비었는지 본다.
+  const qs = search.toString()
+  const url = path.replace(/\{(\w+)\}/g, (_, name: string) => String(variables[name])) + (qs ? `?${qs}` : '')
+
+  const res = await fetch(`${BASE_URL}${url}`, {
+    method: method.toUpperCase(),
+    headers: { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
   }).catch((err: unknown) => {
     // 응답 자체를 받지 못한 경우뿐이다. 연결을 확인하라는 안내는 이때만 맞다.
     throw new ApiRequestError('NETWORK_ERROR', 0, String(err))
@@ -63,7 +95,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     throw new ApiRequestError(code, res.status, detail)
   }
-  return res.json() as Promise<T>
+  return res.json() as Promise<ResponseOf<P, M>>
 }
 
 /**
@@ -72,7 +104,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
  * 그대로 나간다. 이 값이 거점 선택 칩·지역 배지·추천 결과 헤더에 직접 렌더링된다.
  */
 export function fetchHubs(lang = 'en'): Promise<HubResponse[]> {
-  return request(`/api/hubs?lang=${lang}`)
+  return request('get', '/api/hubs', { query: { lang } })
 }
 
 /**
@@ -80,12 +112,12 @@ export function fetchHubs(lang = 'en'): Promise<HubResponse[]> {
  * 프론트가 자체 라벨 사전을 갖지 않게 해서 언어를 늘릴 때 백엔드 한 곳만 고치면 되게 한다.
  */
 export function fetchMetaOptions(lang = 'en'): Promise<MetaOptionsResponse> {
-  return request(`/api/meta/options?lang=${lang}`)
+  return request('get', '/api/meta/options', { query: { lang } })
 }
 
 /** 지원 언어 목록(API 명세서 §2.4). 언어 선택기와 소개 화면 커버리지가 쓴다. */
 export function fetchLanguages(): Promise<MetaLanguagesResponse> {
-  return request('/api/meta/languages')
+  return request('get', '/api/meta/languages', {})
 }
 
 /**
@@ -93,22 +125,15 @@ export function fetchLanguages(): Promise<MetaLanguagesResponse> {
  * 전체 지역을 기본 순서로 준다(API 명세서 §2.2) — 홈의 지역 카탈로그가 후자를 쓴다.
  */
 export function fetchRegions(params: { hubId?: number; lang?: string } = {}): Promise<RegionResponse[]> {
-  const query = new URLSearchParams()
-  if (params.hubId !== undefined) query.set('hubId', String(params.hubId))
-  if (params.lang) query.set('lang', params.lang)
-  const qs = query.toString()
-  return request(`/api/regions${qs ? `?${qs}` : ''}`)
+  return request('get', '/api/regions', { query: { hubId: params.hubId, lang: params.lang || undefined } })
 }
 
 export function fetchRegion(regionId: number, lang = 'en'): Promise<RegionDetailResponse> {
-  return request(`/api/regions/${regionId}?lang=${lang}`)
+  return request('get', '/api/regions/{regionId}', { path: { regionId }, query: { lang } })
 }
 
 export function recommendCourses(body: CourseRecommendRequest, lang = 'en'): Promise<CourseListResponse> {
-  return request(`/api/courses/recommend?lang=${lang}`, {
-    method: 'POST',
-    body: JSON.stringify(body),
-  })
+  return request('post', '/api/courses/recommend', { query: { lang } }, body)
 }
 
 export function searchPlaces(
@@ -116,13 +141,16 @@ export function searchPlaces(
   params: { regionId?: number; placeType?: string; keyword?: string; page?: number; size?: number },
   lang = 'en',
 ): Promise<PlacePageResponse> {
-  const query = new URLSearchParams({ lang })
-  if (params.regionId !== undefined) query.set('regionId', String(params.regionId))
-  if (params.placeType) query.set('placeType', params.placeType)
-  if (params.keyword) query.set('keyword', params.keyword)
-  if (params.page !== undefined) query.set('page', String(params.page))
-  if (params.size !== undefined) query.set('size', String(params.size))
-  return request(`/api/places?${query.toString()}`)
+  return request('get', '/api/places', {
+    query: {
+      lang,
+      regionId: params.regionId,
+      placeType: params.placeType || undefined,
+      keyword: params.keyword || undefined,
+      page: params.page,
+      size: params.size,
+    },
+  })
 }
 
 /** 주변 장소(FR-S-04). 좌표 기준이라 캐싱 대상이 아니다 — 키 공간이 사실상 무한하다. */
@@ -130,11 +158,11 @@ export function fetchNearby(
   params: { lat: number; lng: number; radius?: number },
   lang = 'en',
 ): Promise<PlaceNearbyResponse[]> {
-  const query = new URLSearchParams({ lat: String(params.lat), lng: String(params.lng), lang })
-  if (params.radius !== undefined) query.set('radius', String(params.radius))
-  return request(`/api/places/nearby?${query.toString()}`)
+  return request('get', '/api/places/nearby', {
+    query: { lat: params.lat, lng: params.lng, lang, radius: params.radius },
+  })
 }
 
 export function fetchPlaceDetail(placeId: number, lang = 'en'): Promise<PlaceDetailResponse> {
-  return request(`/api/places/${placeId}?lang=${lang}`)
+  return request('get', '/api/places/{placeId}', { path: { placeId }, query: { lang } })
 }

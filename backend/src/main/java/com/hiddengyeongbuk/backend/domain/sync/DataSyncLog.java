@@ -15,7 +15,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 /**
  * 수집 배치 관측 로그(NFR-10, ERD §3.11).
@@ -33,7 +32,6 @@ import lombok.Setter;
                         name = "idx_data_sync_log_phase_lang_started",
                         columnList = "phase, lang, started_at"))
 @Getter
-@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Builder

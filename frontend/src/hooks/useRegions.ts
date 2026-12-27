@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchRegions } from '../api/client'
+import { errorCode, fetchRegions } from '../api/client'
 import type { RegionResponse } from '../api/types'
 import { useLanguage } from '../context/LanguageContext'
 
@@ -20,8 +20,8 @@ export function useRegions(hubId?: number) {
       .then((data) => {
         if (!cancelled) setRegions(data)
       })
-      .catch((err: Error) => {
-        if (!cancelled) setError(err.message)
+      .catch((err: unknown) => {
+        if (!cancelled) setError(errorCode(err))
       })
     return () => {
       cancelled = true

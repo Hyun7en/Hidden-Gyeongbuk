@@ -7,7 +7,8 @@ import CardSkeleton from '../components/CardSkeleton'
 import { Button, ButtonLink } from '../components/Button'
 import { ArrowRightIcon } from '../components/Icons'
 import Status from '../components/Status'
-import { fetchRegion, searchPlaces } from '../api/client'
+import { errorCode, fetchRegion, searchPlaces } from '../api/client'
+import { errorDescription } from '../lib/errorDescription'
 import { placeNames } from '../lib/placeNames'
 import type { PlaceSummaryResponse, RegionDetailResponse } from '../api/types'
 import { useLanguage } from '../context/LanguageContext'
@@ -43,7 +44,7 @@ function RegionDetail() {
     setPhotoFailed(false)
     fetchRegion(Number(regionId), lang)
       .then((r) => !cancelled && setRegion(r))
-      .catch((e: Error) => !cancelled && setError(e.message))
+      .catch((e: unknown) => !cancelled && setError(errorCode(e)))
     searchPlaces({ regionId: Number(regionId), size: PREVIEW_SIZE }, lang)
       .then((res) => !cancelled && setPlaces(res.content))
       .catch(() => !cancelled && setPlaces([]))
@@ -55,7 +56,7 @@ function RegionDetail() {
   if (error) {
     return (
       <Container className="py-16">
-        <Status error title={t('region.error')}>
+        <Status error title={t('region.error')} description={errorDescription(t, error)}>
           <Button onClick={() => setAttempt((n) => n + 1)}>{t('common.retry')}</Button>
         </Status>
       </Container>

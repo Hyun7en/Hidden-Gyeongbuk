@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchMetaOptions } from '../api/client'
+import { errorCode, fetchMetaOptions } from '../api/client'
 import { useOptionLabels, type OptionLabels } from '../api/optionLabels'
 import type { MetaOptionsResponse } from '../api/types'
 import { useLanguage } from '../context/LanguageContext'
@@ -36,8 +36,8 @@ export function useMetaOptions(): {
       .then((data) => {
         if (!cancelled) setMeta(data)
       })
-      .catch((err: Error) => {
-        if (!cancelled) setError(err.message)
+      .catch((err: unknown) => {
+        if (!cancelled) setError(errorCode(err))
       })
     return () => {
       cancelled = true

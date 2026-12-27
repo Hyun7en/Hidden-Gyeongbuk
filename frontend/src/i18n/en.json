@@ -15,6 +15,7 @@
     "mapLoadFailed": "Couldn't load the map.",
     "loading": "Loading…",
     "retry": "Try again",
+    "tooManyRequests": "Too many requests right now. Please wait a moment and try again.",
     "a11yPrev": "Previous",
     "a11yNext": "Next",
     "a11yClear": "Clear",

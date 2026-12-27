@@ -207,6 +207,29 @@ class CatalogApiIT {
     }
 
     @Test
+    void 페이지_위치가_정수_범위를_넘으면_400이다() {
+        ResponseEntity<ApiErrorResponse> response = restTemplate.getForEntity(
+                "http://localhost:" + port + "/api/places?page=99999999&size=50", ApiErrorResponse.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody().error().code()).isEqualTo("INVALID_PARAM");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"page=21474836&size=100", "page=2147483647&size=1"})
+    void 정수_범위_안의_큰_페이지는_빈_목록이다(String paging) {
+        ResponseEntity<PageResponse<PlaceSummaryResponse>> response = restTemplate.exchange(
+                "http://localhost:" + port + "/api/places?" + paging,
+                HttpMethod.GET,
+                null,
+                new ParameterizedTypeReference<>() {});
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().content()).isEmpty();
+        assertThat(response.getBody().totalElements()).isPositive();
+    }
+
+    @Test
     void 장소_상세는_태그를_enum_코드로_준다() {
         ResponseEntity<PlaceDetailResponse> response = restTemplate.getForEntity(
                 url("/api/places/" + testPlace.getId() + "?lang=ko"), PlaceDetailResponse.class);

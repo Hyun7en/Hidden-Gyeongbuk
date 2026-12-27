@@ -24,6 +24,7 @@ import com.hiddengyeongbuk.backend.domain.sync.SyncPhase;
 import com.hiddengyeongbuk.backend.domain.sync.SyncStatus;
 import com.hiddengyeongbuk.backend.ingest.admin.SyncStatusResponse;
 import com.hiddengyeongbuk.backend.ingest.admin.SyncStatusService;
+import com.hiddengyeongbuk.backend.ingest.client.SyncHeartbeatClient;
 import com.hiddengyeongbuk.backend.ingest.client.TourApiClient;
 import com.hiddengyeongbuk.backend.ingest.client.dto.AreaBasedSyncItem;
 import com.hiddengyeongbuk.backend.ingest.client.dto.DetailCommonItem;
@@ -157,7 +158,8 @@ class IngestPipelineTest {
     }
 
     private void runDailySync() {
-        new IncrementalSyncScheduler(collector, resolver, merger, translator).runDailySync();
+        new IncrementalSyncScheduler(collector, resolver, merger, translator, Mockito.mock(SyncHeartbeatClient.class))
+                .runDailySync();
     }
 
     private StagingPlace row(String lang, String contentId) {

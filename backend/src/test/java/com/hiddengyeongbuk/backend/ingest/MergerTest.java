@@ -80,7 +80,7 @@ class MergerTest {
         BDDMockito.given(writer.write(anyList())).willThrow(new IllegalStateException("저장 실패"));
         BDDMockito.given(sweeper.sweep()).willReturn(new StalePlaceSweeper.Result(0, 0, 0, 0));
 
-        merger.merge();
+        assertThat(merger.merge().status()).isEqualTo(SyncStatus.FAIL);
 
         thenLogged(SyncStatus.FAIL);
     }

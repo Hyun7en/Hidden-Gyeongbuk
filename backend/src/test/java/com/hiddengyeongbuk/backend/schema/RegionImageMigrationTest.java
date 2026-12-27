@@ -62,8 +62,8 @@ class RegionImageMigrationTest {
             sql.execute("INSERT INTO region VALUES ('48', '250', NULL, 'other')"); // 시군구 코드만 같은 다른 시도
         }
         Map<String, String> expected = images();
-        expected.put("47-770", PREFIX + "96/4270696_image2_1.jpg");
-        expected.put("47-250", PREFIX + "10/4167710_image2_1.jpg");
+        expected.put("47-770", PREFIX + "24/3507124_image2_1.jpg");
+        expected.put("47-250", PREFIX + "33/3407833_image2_1.png");
 
         migrate("V10__replace_region_images.sql");
 

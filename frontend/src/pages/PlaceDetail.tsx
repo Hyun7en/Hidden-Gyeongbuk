@@ -72,7 +72,7 @@ function PlaceDetail() {
   if (error) {
     return (
       <Container className="py-16">
-        <Status error title={t('placeDetail.error')} description={errorDescription(t, error, 'placeDetail.errorDesc')}>
+        <Status error title={t('placeDetail.error')} description={errorDescription(t, error)}>
           <Button onClick={() => setAttempt((n) => n + 1)}>{t('common.retry')}</Button>
         </Status>
       </Container>

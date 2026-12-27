@@ -10,6 +10,7 @@ import com.hiddengyeongbuk.backend.domain.sync.SyncStatus;
 import com.hiddengyeongbuk.backend.ingest.Collector;
 import com.hiddengyeongbuk.backend.ingest.Merger;
 import com.hiddengyeongbuk.backend.ingest.Resolver;
+import com.hiddengyeongbuk.backend.support.LanguageRegistryTestConfig;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -17,12 +18,14 @@ import org.junit.jupiter.api.Test;
 import org.mockito.BDDMockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 // 컨트롤러가 @Profile("local") 빈이라 프로파일을 명시해야 컨텍스트에 뜬다.
 @WebMvcTest(SyncAdminController.class)
+@Import(LanguageRegistryTestConfig.class)
 @ActiveProfiles("local")
 class SyncAdminControllerTest {
 

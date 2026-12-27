@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { searchPlaces } from '../api/client'
+import { errorCode, searchPlaces } from '../api/client'
 import { useLanguage } from '../context/LanguageContext'
 import { useRegions } from '../hooks/useRegions'
+import { errorDescription } from '../lib/errorDescription'
 import type { PlaceSummaryResponse } from '../api/types'
 import Container from '../components/Container'
 import { Button } from '../components/Button'
@@ -44,7 +45,7 @@ function PlaceExplore() {
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(0)
   const [loadingMore, setLoadingMore] = useState(false)
-  const [loadMoreFailed, setLoadMoreFailed] = useState(false)
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
 
@@ -62,7 +63,7 @@ function PlaceExplore() {
     setError(null)
     setPlaces(null)
     setLoadingMore(false)
-    setLoadMoreFailed(false)
+    setLoadMoreError(null)
     const handle = setTimeout(() => {
       searchPlaces(
         { regionId, placeType: activeType ?? undefined, keyword: keyword || undefined, page: 0, size: PAGE_SIZE },
@@ -74,8 +75,8 @@ function PlaceExplore() {
           setTotal(res.totalElements)
           setPage(0)
         })
-        .catch((err: Error) => {
-          if (!cancelled) setError(err.message)
+        .catch((err: unknown) => {
+          if (!cancelled) setError(errorCode(err))
         })
     }, 250)
     return () => {
@@ -89,7 +90,7 @@ function PlaceExplore() {
   const loadMore = useCallback(() => {
     if (!hasMore || loadingMore) return
     setLoadingMore(true)
-    setLoadMoreFailed(false)
+    setLoadMoreError(null)
     const version = queryVersion.current
     const next = page + 1
     searchPlaces(
@@ -101,8 +102,8 @@ function PlaceExplore() {
         setPlaces((prev) => [...(prev ?? []), ...res.content])
         setPage(next)
       })
-      .catch(() => {
-        if (version === queryVersion.current) setLoadMoreFailed(true)
+      .catch((err: unknown) => {
+        if (version === queryVersion.current) setLoadMoreError(errorCode(err))
       })
       .finally(() => {
         if (version === queryVersion.current) setLoadingMore(false)
@@ -173,7 +174,7 @@ function PlaceExplore() {
 
         <div className="w-full min-w-0 flex-1">
           {error ? (
-            <Status error title={t('placeExplore.error')} description={t('placeExplore.errorDesc')}>
+            <Status error title={t('placeExplore.error')} description={errorDescription(t, error, 'placeExplore.errorDesc')}>
               <Button onClick={() => setAttempt((n) => n + 1)}>{t('common.retry')}</Button>
             </Status>
           ) : places === null ? (
@@ -221,9 +222,9 @@ function PlaceExplore() {
                   <p className="text-text-soft">
                     {t('placeExplore.shownCount', { shown: places.length, count: total })}
                   </p>
-                  {loadMoreFailed ? (
+                  {loadMoreError ? (
                     <p role="alert" className="w-full">
-                      {t('placeExplore.loadMoreError')}
+                      {errorDescription(t, loadMoreError, 'placeExplore.loadMoreError')}
                     </p>
                   ) : null}
                 </div>

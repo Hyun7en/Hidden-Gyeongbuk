@@ -37,11 +37,20 @@ export class ApiRequestError extends Error {
   }
 }
 
+/** 429일 때의 코드. 본문이 우리 형식이 아닐 수 있어 HTTP 상태로 정한다. */
+export const TOO_MANY_REQUESTS = 'TOO_MANY_REQUESTS'
+
+/** 화면이 안내 문구를 고를 때 쓰는 오류 코드. 응답을 받지 못했으면 `INTERNAL_ERROR`다. */
+export function errorCode(err: unknown): string {
+  return err instanceof ApiRequestError ? err.code : 'INTERNAL_ERROR'
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {
     headers: { 'Content-Type': 'application/json', ...init?.headers },
     ...init,
   })
+  if (res.status === 429) throw new ApiRequestError(TOO_MANY_REQUESTS, 429, '429')
   if (!res.ok) {
     let code = 'INTERNAL_ERROR'
     let detail = `${res.status}`

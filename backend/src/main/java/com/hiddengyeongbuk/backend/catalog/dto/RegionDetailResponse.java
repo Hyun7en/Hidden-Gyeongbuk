@@ -2,6 +2,7 @@ package com.hiddengyeongbuk.backend.catalog.dto;
 
 import java.math.BigDecimal;
 import java.util.List;
+import org.springframework.lang.Nullable;
 
 /**
  * 지역 상세(API 명세서 §2.5). 지역 소개 화면(S2)용이며 목록에 없는 {@code description}을 준다.
@@ -13,10 +14,10 @@ public record RegionDetailResponse(
         Long regionId,
         String name,
         /** 국문 이름. 국문 요청이거나 국문이 없으면 null이다. */
-        String nameLocal,
+        @Nullable String nameLocal,
         Long hubId,
-        BigDecimal lat,
-        BigDecimal lng,
-        String description,
+        @Nullable BigDecimal lat,
+        @Nullable BigDecimal lng,
+        @Nullable String description,
         List<String> images,
-        String resolvedLang) {}
+        @Nullable String resolvedLang) {}

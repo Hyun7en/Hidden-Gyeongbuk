@@ -49,6 +49,9 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
         run: npm ci
+      # backend/openapi.json이 코드와 같은지는 backend의 Test가 본다(OpenApiContractTest).
+      - name: API types
+        run: npm run api:check
       - name: Lint
         run: npm run lint
       - name: Build

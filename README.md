@@ -73,6 +73,13 @@ cd frontend && npx playwright install chromium   # 처음 한 번
 npm run e2e                         # 핵심 기능 화면 테스트. 백엔드와 지도 키 없이 돈다
 ```
 
+API 응답 형식을 바꾸면 `OpenApiContractTest`가 실패한다. 문서와 프론트 타입을 다시 만들고 프론트를 맞춘다.
+
+```bash
+cd backend && cp build/openapi.json openapi.json   # 실패한 테스트가 build/에 새 문서를 남긴다
+cd frontend && npm run api:types
+```
+
 리눅스에서 `libgbm`, `libxkbcommon` 같은 시스템 라이브러리가 없어 브라우저가 뜨지 않으면
 `npx playwright install --with-deps chromium`으로 설치한다(관리자 권한 필요).
 

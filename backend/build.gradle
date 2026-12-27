@@ -46,6 +46,11 @@ tasks.named('test') {
 	exclude '**/*IT.class'
 }
 
+// 커밋한 API 문서만 바뀌어도 OpenApiContractTest를 다시 돌린다.
+tasks.named('test') {
+	inputs.file('openapi.json')
+}
+
 tasks.register('integrationTest', Test) {
 	useJUnitPlatform()
 	include '**/*IT.class'

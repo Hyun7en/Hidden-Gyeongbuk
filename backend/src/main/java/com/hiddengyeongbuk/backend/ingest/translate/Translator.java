@@ -113,7 +113,7 @@ public class Translator {
         int left = limit;
         CharacterBudget budget = new CharacterBudget(characterLimit);
         for (String lang : languages.activeCodes()) {
-            BackfillResult result = backfill(lang, left, budget);
+            BackfillResult result = backfill(lang, SyncLogger.DAILY_TARGET, left, budget);
             log.info("번역 완료: {}", result);
             if (result.stoppedBy() != null) {
                 return;
@@ -133,12 +133,23 @@ public class Translator {
      * 한 건의 실패가 그전 성공분까지 롤백시키고, 번역 HTTP 호출이 DB 커넥션을 붙든 채 돈다.
      */
     public BackfillResult backfill(String lang, int limit) {
-        return backfill(lang, limit, new CharacterBudget(Integer.MAX_VALUE));
+        return backfill(lang, "백필", limit, new CharacterBudget(Integer.MAX_VALUE));
     }
 
-    private BackfillResult backfill(String lang, int limit, CharacterBudget budget) {
+    private BackfillResult backfill(String lang, String target, int limit, CharacterBudget budget) {
         LocalDateTime startedAt = LocalDateTime.now();
         String targetLang = languages.resolve(lang);
+        try {
+            return fill(lang, targetLang, target, limit, budget, startedAt);
+        } catch (RuntimeException e) {
+            syncLogger.record(
+                    SyncPhase.TRANSLATE, targetLang, target, startedAt, SyncStatus.FAIL, 0, null, e.getMessage());
+            throw e;
+        }
+    }
+
+    private BackfillResult fill(
+            String lang, String targetLang, String target, int limit, CharacterBudget budget, LocalDateTime startedAt) {
         if (!languages.isSupported(lang)) {
             log.warn("레지스트리에 없는 언어 요청: {} → {}로 처리", lang, targetLang);
         }
@@ -249,7 +260,7 @@ public class Translator {
         syncLogger.record(
                 SyncPhase.TRANSLATE,
                 targetLang,
-                "백필",
+                target,
                 startedAt,
                 SyncStatus.of(translated, failed),
                 translated,

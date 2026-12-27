@@ -4,9 +4,8 @@ import type {
   HubResponse,
   MetaOptionsResponse,
   MetaLanguagesResponse,
-  PageResponse,
   PlaceDetailResponse,
-  PlaceSummaryResponse,
+  PlacePageResponse,
   RegionResponse,
   RegionDetailResponse,
   PlaceNearbyResponse,
@@ -115,7 +114,7 @@ export function searchPlaces(
   // tag·category는 폐기됐다 — 분류축이 placeType 하나로 합쳐졌다(ADR-024).
   params: { regionId?: number; placeType?: string; keyword?: string; page?: number; size?: number },
   lang = 'en',
-): Promise<PageResponse<PlaceSummaryResponse>> {
+): Promise<PlacePageResponse> {
   const query = new URLSearchParams({ lang })
   if (params.regionId !== undefined) query.set('regionId', String(params.regionId))
   if (params.placeType) query.set('placeType', params.placeType)

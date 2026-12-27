@@ -1,6 +1,7 @@
 package com.hiddengyeongbuk.backend.catalog.course.dto;
 
 import java.util.List;
+import org.springframework.lang.Nullable;
 
 /**
  * 코스 추천 응답(API 명세서 §4.1).
@@ -16,7 +17,10 @@ import java.util.List;
  *     들어갔다는 뜻은 아니다.
  */
 public record CourseListResponse(
-        List<CourseResponse> courses, Constraints constraints, String resolvedLang, boolean festivalDuringTrip) {
+        List<CourseResponse> courses,
+        @Nullable Constraints constraints,
+        @Nullable String resolvedLang,
+        boolean festivalDuringTrip) {
 
     /**
      * @param placeCount 목표 장소 수(숙박 제외)

@@ -37,6 +37,7 @@ public class Collector {
 
     private static final Logger log = LoggerFactory.getLogger(Collector.class);
     private static final int PAGE_SIZE = 100;
+    private static final String ALL_REGIONS = "전체 지역";
 
     private final TourApiClient tourApiClient;
     private final StagingWriter stagingWriter;
@@ -105,7 +106,12 @@ public class Collector {
      * 멈추면 정상 수집된 언어까지 방치되는데, 3단 분리 덕에 나중에 재매칭하면 손실이 없다.
      */
     public List<Result> collectAll() {
-        return languages.activeCodes().stream().map(this::collectLanguage).toList();
+        return collectAll(ALL_REGIONS);
+    }
+
+    /** @param target data_sync_log에 남길 이름. 매일 수집은 {@link SyncLogger#DAILY_TARGET}을 넘긴다 */
+    public List<Result> collectAll(String target) {
+        return languages.activeCodes().stream().map(lang -> collectLanguage(lang, target)).toList();
     }
 
     /**
@@ -118,6 +124,10 @@ public class Collector {
      * 멈춘다</b> — 손대지 않은 항목은 저장된 것이 없어 다음 수집에서 다시 시도된다.
      */
     public Result collectLanguage(String lang) {
+        return collectLanguage(lang, ALL_REGIONS);
+    }
+
+    private Result collectLanguage(String lang, String target) {
         LocalDateTime startedAt = LocalDateTime.now();
         List<Region> regions = regionRepository.findByActiveTrue();
         List<ListedItem> listed = new ArrayList<>();
@@ -146,7 +156,7 @@ public class Collector {
             failMessage = blockedMessage(lang, failedRegions, e);
         }
 
-        return finish(lang, "전체 지역", startedAt, counters, failMessage);
+        return finish(lang, target, startedAt, counters, failMessage);
     }
 
     /** 단일 지역 수집. 로직 검증·소규모 확인용으로 maxItems를 제한할 수 있다. */

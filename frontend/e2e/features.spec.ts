@@ -84,6 +84,32 @@ test('이동 지원: 코스 길찾기와 공유', async ({ page }) => {
   await expect(page.locator('.hg-stop:visible')).toHaveCount(4)
 })
 
+test('코스 지도: 거점이 코스보다 늦게 와도 핀이 한 벌이다', async ({ page }) => {
+  let sendHubs = () => {}
+  const held = new Promise<void>((resolve) => (sendHubs = resolve))
+  await page.route('**/api/hubs**', async (route) => {
+    await held
+    await route.fallback()
+  })
+  await page.goto(`/recommend/results?${TRIP}`)
+  const pins = page.locator('.hg-map:visible .hg-pin')
+  await expect(pins).toHaveText(['1', '2', '3', '4'])
+
+  sendHubs()
+  await expect(pins).toHaveText(['', '1', '2', '3', '4'])
+})
+
+test('코스 지도: 다른 코스를 고르면 그 코스의 핀만 남는다', async ({ page }) => {
+  await page.goto(`/recommend/results?${TRIP}`)
+  const pins = page.locator('.hg-map:visible .hg-pin')
+  await expect(pins).toHaveText(['', '1', '2', '3', '4'])
+  await expect(pins.nth(1)).toHaveAttribute('title', 'Hahoe Folk Village (하회마을)')
+
+  await page.locator('.hg-course:visible').nth(1).click()
+  await expect(pins.nth(1)).toHaveAttribute('title', 'Buseoksa Temple')
+  await expect(pins).toHaveText(['', '1', '2', '3', '4'])
+})
+
 const NO_FESTIVAL = 'No festivals with confirmed dates in these areas take place during your trip.'
 
 test('축제 반영: 여행 기간에 축제가 없으면 코스 위에 알린다', async ({ page }) => {

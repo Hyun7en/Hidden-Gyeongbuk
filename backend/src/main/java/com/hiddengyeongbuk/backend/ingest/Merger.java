@@ -83,16 +83,21 @@ public class Merger {
     }
 
     public Result merge() {
+        return merge(TARGET);
+    }
+
+    /** @param target data_sync_log에 남길 이름. 매일 수집은 {@link SyncLogger#DAILY_TARGET}을 넘긴다 */
+    public Result merge(String target) {
         LocalDateTime startedAt = LocalDateTime.now();
         try {
-            return mergeMatched(startedAt);
+            return mergeMatched(target, startedAt);
         } catch (RuntimeException e) {
-            syncLogger.record(SyncPhase.MERGE, null, TARGET, startedAt, SyncStatus.FAIL, 0, null, e.getMessage());
+            syncLogger.record(SyncPhase.MERGE, null, target, startedAt, SyncStatus.FAIL, 0, null, e.getMessage());
             throw e;
         }
     }
 
-    private Result mergeMatched(LocalDateTime startedAt) {
+    private Result mergeMatched(String target, LocalDateTime startedAt) {
         List<StagingPlace> matched = stagingPlaceRepository.findByResolutionStatus(ResolutionStatus.MATCHED);
         if (matched.isEmpty()) {
             return new Result(0, 0, 0, 0, 0, 0, SyncStatus.SUCCESS);
@@ -138,7 +143,7 @@ public class Merger {
         syncLogger.record(
                 SyncPhase.MERGE,
                 null,
-                TARGET,
+                target,
                 startedAt,
                 result.status(),
                 grouping.groups().size(),

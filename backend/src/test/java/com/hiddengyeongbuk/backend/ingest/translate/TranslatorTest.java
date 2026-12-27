@@ -1,6 +1,7 @@
 package com.hiddengyeongbuk.backend.ingest.translate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -13,6 +14,8 @@ import com.hiddengyeongbuk.backend.domain.place.PlaceTranslation;
 import com.hiddengyeongbuk.backend.domain.place.PlaceTranslationRepository;
 import com.hiddengyeongbuk.backend.domain.place.PlaceType;
 import com.hiddengyeongbuk.backend.domain.place.TranslationSource;
+import com.hiddengyeongbuk.backend.domain.sync.SyncPhase;
+import com.hiddengyeongbuk.backend.domain.sync.SyncStatus;
 import com.hiddengyeongbuk.backend.ingest.SyncLogger;
 import com.hiddengyeongbuk.backend.support.LanguageRegistry;
 import com.hiddengyeongbuk.backend.support.PlaceDataChangedEvent;
@@ -221,6 +224,23 @@ class TranslatorTest {
         translator.fillMissing(50, 15_000);
 
         BDDMockito.then(client).should(Mockito.never()).translate(anyList(), anyString(), eq("ja"));
+    }
+
+    @Test
+    void 번역이_예외로_끝나면_실패로_기록하고_예외를_그대로_올린다() {
+        given(1);
+        BDDMockito.given(client.isConfigured()).willReturn(true);
+        BDDMockito.given(languages.activeCodes()).willReturn(List.of("en"));
+        IllegalStateException cause = new IllegalStateException("조회 실패");
+        BDDMockito.given(places.findAll()).willThrow(cause);
+
+        assertThatThrownBy(() -> translator.fillMissing(50, 15_000)).isSameAs(cause);
+
+        BDDMockito.then(syncLogger)
+                .should()
+                .record(
+                        eq(SyncPhase.TRANSLATE), eq("en"), eq(SyncLogger.DAILY_TARGET), any(), eq(SyncStatus.FAIL),
+                        eq(0), any(), eq("조회 실패"));
     }
 
     @Test

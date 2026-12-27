@@ -93,7 +93,8 @@ function KakaoMap({ markers, drawRoute, className }: { markers: MapMarker[]; dra
     )
   }
 
-  return <div ref={containerRef} className={`hg-map ${className ?? ''}`} />
+  // 같은 요소에 지도를 다시 만들면 이전 지도가 지워지지 않고 쌓인다. key를 바꿔 요소째 새로 만든다.
+  return <div key={markersKey} ref={containerRef} className={`hg-map ${className ?? ''}`} />
 }
 
 export default KakaoMap

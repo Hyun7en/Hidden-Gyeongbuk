@@ -69,7 +69,9 @@ async function request<M extends Method, P extends PathOf<M>>(
   for (const [name, value] of Object.entries(query)) {
     if (value !== undefined) search.set(name, String(value))
   }
-  const url = path.replace(/\{(\w+)\}/g, (_, name: string) => String(variables[name])) + (search.size ? `?${search}` : '')
+  // URLSearchParams.size는 Safari 17부터라 문자열로 비었는지 본다.
+  const qs = search.toString()
+  const url = path.replace(/\{(\w+)\}/g, (_, name: string) => String(variables[name])) + (qs ? `?${qs}` : '')
 
   const res = await fetch(`${BASE_URL}${url}`, {
     method: method.toUpperCase(),

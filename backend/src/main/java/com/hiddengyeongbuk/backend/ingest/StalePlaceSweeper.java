@@ -177,12 +177,12 @@ public class StalePlaceSweeper {
     private int sweepStaleTranslations(Set<Long> keep) {
         Set<String> backed = new HashSet<>();
         for (Object[] pair : stagingPlaceRepository.findPlaceLangPairsReferencedBy(KEEPS_PLACE_ALIVE)) {
-            backed.add(pair[0] + " " + pair[1]);
+            backed.add(pair[0] + ":" + pair[1]);
         }
 
         List<PlaceTranslation> stale = placeTranslationRepository.findByPlaceIdIn(keep).stream()
                 .filter(t -> t.getSource() == TranslationSource.OFFICIAL)
-                .filter(t -> !backed.contains(t.getPlaceId() + " " + t.getLang()))
+                .filter(t -> !backed.contains(t.getPlaceId() + ":" + t.getLang()))
                 .toList();
 
         if (stale.isEmpty()) {

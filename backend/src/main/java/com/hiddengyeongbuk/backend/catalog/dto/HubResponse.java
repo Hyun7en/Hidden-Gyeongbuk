@@ -1,6 +1,7 @@
 package com.hiddengyeongbuk.backend.catalog.dto;
 
 import java.math.BigDecimal;
+import org.springframework.lang.Nullable;
 
 /**
  * 교통 거점(API 명세서 §2.1). nameKo/nameEn 대신 요청 언어로 해석된 단일 name을 준다 —
@@ -10,7 +11,7 @@ public record HubResponse(
         Long hubId,
         String code,
         String name,
-        String description,
+        @Nullable String description,
         BigDecimal lat,
         BigDecimal lng,
-        String resolvedLang) {}
+        @Nullable String resolvedLang) {}

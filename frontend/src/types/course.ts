@@ -1,8 +1,7 @@
 // 기간은 enum이 아니라 날짜 범위다(ADR-020) — DURATION_OPTIONS는 폐기됐고, 박 수·일 수 계산은
 // lib/tripDates.ts에 있다.
 // 관심사 어휘는 장소 분류와 같다(ADR-024). 단일 출처는 API 계층의 PlaceType이다.
-export type { Interest } from '../api/types'
-export type Difficulty = 'EASY' | 'NORMAL' | 'LOCAL'
+export type { Difficulty, Interest } from '../api/types'
 
 // INTEREST_OPTIONS·DIFFICULTY_OPTIONS는 폐기됐다.
 //

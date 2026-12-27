@@ -16,6 +16,8 @@ import com.hiddengyeongbuk.backend.support.LanguageRegistry;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.BDDMockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -67,6 +69,14 @@ class PlaceControllerTest {
     @Test
     void 잘못된_placeType은_400을_반환한다() throws Exception {
         mockMvc.perform(get("/api/places").param("placeType", "존재하지않는타입"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("INVALID_PARAM"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"99999999, 50", "21474837, 100", "2147483647, 2"})
+    void 페이지_위치가_정수_범위를_넘으면_400을_반환한다(int page, int size) throws Exception {
+        mockMvc.perform(get("/api/places").param("page", "" + page).param("size", "" + size))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("INVALID_PARAM"));
     }

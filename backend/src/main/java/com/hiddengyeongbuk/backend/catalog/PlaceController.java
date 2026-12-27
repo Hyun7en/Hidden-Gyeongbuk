@@ -47,6 +47,10 @@ public class PlaceController {
         if (size < 1 || size > MAX_PAGE_SIZE) {
             throw new IllegalArgumentException("size는 1~" + MAX_PAGE_SIZE + " 사이여야 합니다: " + size);
         }
+        // JPA가 건너뛸 개수를 int로 받는다.
+        if ((long) page * size > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("page×size가 너무 큽니다: " + page + "×" + size);
+        }
         // tag 파라미터는 폐기됐다 — 관심사와 장소 타입이 같은 어휘로 합쳐져 placeType 하나가
         // 그 역할을 겸한다(ADR-024).
         return placeQueryService.search(

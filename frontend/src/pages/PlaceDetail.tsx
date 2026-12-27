@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { fetchNearby, fetchPlaceDetail } from '../api/client'
+import { errorCode, fetchNearby, fetchPlaceDetail } from '../api/client'
 import { googleDirectionsUrl, kakaoDirectionsUrl } from '../lib/directions'
+import { errorDescription } from '../lib/errorDescription'
 import { placeNames } from '../lib/placeNames'
 import { formatDateRange } from '../lib/tripDates'
 import { useLanguage } from '../context/LanguageContext'
@@ -62,7 +63,7 @@ function PlaceDetail() {
             .catch(() => undefined)
         }
       })
-      .catch((err: Error) => !cancelled && setError(err.message))
+      .catch((err: unknown) => !cancelled && setError(errorCode(err)))
     return () => {
       cancelled = true
     }
@@ -71,7 +72,7 @@ function PlaceDetail() {
   if (error) {
     return (
       <Container className="py-16">
-        <Status error title={t('placeDetail.error')} description={t('placeDetail.errorDesc')}>
+        <Status error title={t('placeDetail.error')} description={errorDescription(t, error)}>
           <Button onClick={() => setAttempt((n) => n + 1)}>{t('common.retry')}</Button>
         </Status>
       </Container>

@@ -1,6 +1,9 @@
 package com.hiddengyeongbuk.backend.catalog.dto;
 
+import com.hiddengyeongbuk.backend.domain.place.PlaceType;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
+import org.springframework.lang.Nullable;
 
 /**
  * 목록 항목(API 명세서 §6 PlaceSummary). title·addr은 요청 언어로 해석된 값이다.
@@ -9,12 +12,12 @@ import java.math.BigDecimal;
  */
 public record PlaceSummaryResponse(
         Long placeId,
-        String placeType,
+        @Schema(implementation = PlaceType.class) String placeType,
         Long regionId,
-        String title,
+        @Nullable String title,
         /** 국문 이름. 국문 요청이거나 국문이 없으면 null이다. */
-        String titleLocal,
-        String addr,
-        BigDecimal lat,
-        BigDecimal lng,
-        String firstImage) {}
+        @Nullable String titleLocal,
+        @Nullable String addr,
+        @Nullable BigDecimal lat,
+        @Nullable BigDecimal lng,
+        @Nullable String firstImage) {}

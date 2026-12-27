@@ -4,9 +4,8 @@ import type {
   HubResponse,
   MetaOptionsResponse,
   MetaLanguagesResponse,
-  PageResponse,
   PlaceDetailResponse,
-  PlaceSummaryResponse,
+  PlacePageResponse,
   RegionResponse,
   RegionDetailResponse,
   PlaceNearbyResponse,
@@ -37,13 +36,23 @@ export class ApiRequestError extends Error {
   }
 }
 
+/** 화면이 안내 문구를 고를 때 쓰는 오류 코드(`lib/errorDescription.ts`). */
+export function errorCode(err: unknown): string {
+  return err instanceof ApiRequestError ? err.code : 'INTERNAL_ERROR'
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {
     headers: { 'Content-Type': 'application/json', ...init?.headers },
     ...init,
+  }).catch((err: unknown) => {
+    // 응답 자체를 받지 못한 경우뿐이다. 연결을 확인하라는 안내는 이때만 맞다.
+    throw new ApiRequestError('NETWORK_ERROR', 0, String(err))
   })
+  // 본문이 우리 형식이 아닐 수 있어 HTTP 상태로 정한다. 없는 API 주소의 404도 마찬가지다.
+  if (res.status === 429) throw new ApiRequestError('TOO_MANY_REQUESTS', 429, '429')
   if (!res.ok) {
-    let code = 'INTERNAL_ERROR'
+    let code = res.status === 404 ? 'NOT_FOUND' : 'INTERNAL_ERROR'
     let detail = `${res.status}`
     try {
       const body = (await res.json()) as { error?: { code?: string; message?: string } }
@@ -106,7 +115,7 @@ export function searchPlaces(
   // tag·category는 폐기됐다 — 분류축이 placeType 하나로 합쳐졌다(ADR-024).
   params: { regionId?: number; placeType?: string; keyword?: string; page?: number; size?: number },
   lang = 'en',
-): Promise<PageResponse<PlaceSummaryResponse>> {
+): Promise<PlacePageResponse> {
   const query = new URLSearchParams({ lang })
   if (params.regionId !== undefined) query.set('regionId', String(params.regionId))
   if (params.placeType) query.set('placeType', params.placeType)

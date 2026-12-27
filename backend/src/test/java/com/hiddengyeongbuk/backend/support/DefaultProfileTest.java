@@ -13,10 +13,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** 프로필을 지정하지 않으면 운영 설정으로 뜨는지(ADR-031). 그래서 여기에는 @ActiveProfiles를 붙이지 않는다. */
 @WebMvcTest({SyncAdminController.class, TranslationAdminController.class, TitleAdminController.class})
+@Import(LanguageRegistryTestConfig.class)
 class DefaultProfileTest {
 
     @Autowired

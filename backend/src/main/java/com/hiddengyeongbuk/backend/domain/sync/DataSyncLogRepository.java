@@ -13,4 +13,7 @@ public interface DataSyncLogRepository extends JpaRepository<DataSyncLog, Long> 
      * 읽도록 바꿀 것.
      */
     List<DataSyncLog> findAllByOrderByStartedAtDesc();
+
+    /** 한 종류의 실행만 최근 것부터. 매일 수집이 며칠째 실패인지 셀 때 쓴다. */
+    List<DataSyncLog> findByTargetOrderByStartedAtDesc(String target);
 }

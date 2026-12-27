@@ -67,11 +67,11 @@ class ResolverTest {
     @Test
     void 이미_MATCHED인_행은_비교만_하고_바꾸거나_세지_않는다() {
         StagingPlace matchedKo = staging("ko", "1", 1, 36.5, 128.6);
-        matchedKo.setResolutionStatus(ResolutionStatus.MATCHED);
+        matchedKo.match();
         // 근처에 있지만 이름이 달라, 다시 판정하면 보류가 될 영문 행이다.
         StagingPlace matchedEn = staging("en", "8", 1, 36.5, 128.6);
         matchedEn.setTitle("Byeongsanseowon (병산서원)");
-        matchedEn.setResolutionStatus(ResolutionStatus.MATCHED);
+        matchedEn.match();
         BDDMockito.given(repository.findByResolutionStatus(ResolutionStatus.MATCHED))
                 .willReturn(List.of(matchedKo, matchedEn));
         StagingPlace changedEn = staging("en", "9", 1, 36.5, 128.6);
@@ -172,10 +172,10 @@ class ResolverTest {
     void 같은_언어가_겹쳐_보류되는_행은_이미_MATCHED여도_보류로_바꾼다() {
         // 판정까지만 끝나고 병합되지 않은 행이다. MATCHED로 두면 다음 병합이 이 행을 쓴다.
         StagingPlace matchedKo = staging("ko", "1", 1, 36.5, 128.6);
-        matchedKo.setResolutionStatus(ResolutionStatus.MATCHED);
+        matchedKo.match();
         StagingPlace matchedEn = staging("en", "8", 1, 36.5, 128.6);
         matchedEn.setTitle("Hahoe Village (안동 하회마을)");
-        matchedEn.setResolutionStatus(ResolutionStatus.MATCHED);
+        matchedEn.match();
         BDDMockito.given(repository.findByResolutionStatus(ResolutionStatus.MATCHED))
                 .willReturn(List.of(matchedKo, matchedEn));
         StagingPlace addedEn = staging("en", "9", 1, 36.5, 128.6);

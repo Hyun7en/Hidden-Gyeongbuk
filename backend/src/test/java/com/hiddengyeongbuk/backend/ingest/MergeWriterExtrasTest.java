@@ -17,6 +17,7 @@ import com.hiddengyeongbuk.backend.domain.place.StagingPlaceRepository;
 import com.hiddengyeongbuk.backend.domain.region.Region;
 import com.hiddengyeongbuk.backend.domain.region.RegionRepository;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -62,9 +63,8 @@ class MergeWriterExtrasTest {
                 .title("봉화은어축제")
                 .lclsSystm1(lclsSystm1)
                 .build();
-        s.setDetailImages(detailImages);
-        s.setEventStartDate(start);
-        s.setEventEndDate(end);
+        s.recordImages(detailImages, LocalDateTime.now());
+        s.recordEventPeriod(start, end, LocalDateTime.now());
         return s;
     }
 

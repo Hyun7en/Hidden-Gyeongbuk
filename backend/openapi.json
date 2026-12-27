@@ -1,0 +1,975 @@
+{
+  "components" : {
+    "schemas" : {
+      "Breakdown" : {
+        "properties" : {
+          "access" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "completeness" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "dispersion" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "interest" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "Constraints" : {
+        "properties" : {
+          "lodgingCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "maxDistanceKm" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "placeCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CourseListResponse" : {
+        "properties" : {
+          "constraints" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Constraints"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "courses" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CourseResponse"
+            },
+            "type" : "array"
+          },
+          "festivalDuringTrip" : {
+            "type" : "boolean"
+          },
+          "resolvedLang" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "CoursePlaceResponse" : {
+        "properties" : {
+          "lat" : {
+            "type" : [ "number", "null" ]
+          },
+          "lng" : {
+            "type" : [ "number", "null" ]
+          },
+          "order" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "placeId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "placeType" : {
+            "enum" : [ "AC", "EV", "EX", "FD", "HS", "LS", "NA", "SH", "VE" ],
+            "type" : "string"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "titleLocal" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "CourseRecommendRequest" : {
+        "properties" : {
+          "difficulty" : {
+            "enum" : [ "EASY", "NORMAL", "LOCAL" ],
+            "type" : "string"
+          },
+          "endDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "hubId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "interests" : {
+            "items" : {
+              "enum" : [ "AC", "EV", "EX", "FD", "HS", "LS", "NA", "SH", "VE" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "regionIds" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "startDate" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "difficulty", "endDate", "hubId", "startDate" ],
+        "type" : "object"
+      },
+      "CourseResponse" : {
+        "properties" : {
+          "breakdown" : {
+            "$ref" : "#/components/schemas/Breakdown"
+          },
+          "days" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DayResponse"
+            },
+            "type" : "array"
+          },
+          "hubId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "rank" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "regionCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "score" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "totalDistanceKm" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "DayResponse" : {
+        "properties" : {
+          "day" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lodging" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/LodgingResponse"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "places" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CoursePlaceResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "FestivalResponse" : {
+        "properties" : {
+          "endDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "startDate" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "HubResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "hubId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lat" : {
+            "type" : "number"
+          },
+          "lng" : {
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "resolvedLang" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "Language" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LodgingResponse" : {
+        "properties" : {
+          "placeId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "titleLocal" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "MetaLanguagesResponse" : {
+        "properties" : {
+          "default" : {
+            "type" : "string"
+          },
+          "languages" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Language"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "MetaOptionsResponse" : {
+        "properties" : {
+          "difficulties" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Option"
+            },
+            "type" : "array"
+          },
+          "hubs" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Option"
+            },
+            "type" : "array"
+          },
+          "interests" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Option"
+            },
+            "type" : "array"
+          },
+          "placeTypes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Option"
+            },
+            "type" : "array"
+          },
+          "resolvedLang" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "Option" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResponsePlaceSummaryResponse" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PlaceSummaryResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "resolvedLang" : {
+            "type" : [ "string", "null" ]
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PlaceDetailResponse" : {
+        "properties" : {
+          "addr" : {
+            "type" : [ "string", "null" ]
+          },
+          "addrLocal" : {
+            "type" : [ "string", "null" ]
+          },
+          "festival" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/FestivalResponse"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "firstImage" : {
+            "type" : [ "string", "null" ]
+          },
+          "images" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "lat" : {
+            "type" : [ "number", "null" ]
+          },
+          "lng" : {
+            "type" : [ "number", "null" ]
+          },
+          "overview" : {
+            "type" : [ "string", "null" ]
+          },
+          "placeId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "placeType" : {
+            "enum" : [ "AC", "EV", "EX", "FD", "HS", "LS", "NA", "SH", "VE" ],
+            "type" : "string"
+          },
+          "regionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "resolvedLang" : {
+            "type" : [ "string", "null" ]
+          },
+          "tel" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "titleLocal" : {
+            "type" : [ "string", "null" ]
+          },
+          "translationSource" : {
+            "enum" : [ "OFFICIAL", "TRANSLATE", null ],
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "PlaceNearbyResponse" : {
+        "properties" : {
+          "distanceKm" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "place" : {
+            "$ref" : "#/components/schemas/PlaceSummaryResponse"
+          }
+        },
+        "type" : "object"
+      },
+      "PlaceSummaryResponse" : {
+        "properties" : {
+          "addr" : {
+            "type" : [ "string", "null" ]
+          },
+          "firstImage" : {
+            "type" : [ "string", "null" ]
+          },
+          "lat" : {
+            "type" : [ "number", "null" ]
+          },
+          "lng" : {
+            "type" : [ "number", "null" ]
+          },
+          "placeId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "placeType" : {
+            "enum" : [ "AC", "EV", "EX", "FD", "HS", "LS", "NA", "SH", "VE" ],
+            "type" : "string"
+          },
+          "regionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "titleLocal" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "RegionDetailResponse" : {
+        "properties" : {
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "hubId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "images" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "lat" : {
+            "type" : [ "number", "null" ]
+          },
+          "lng" : {
+            "type" : [ "number", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nameLocal" : {
+            "type" : [ "string", "null" ]
+          },
+          "regionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "resolvedLang" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "RegionResponse" : {
+        "properties" : {
+          "firstImage" : {
+            "type" : [ "string", "null" ]
+          },
+          "hubId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lat" : {
+            "type" : [ "number", "null" ]
+          },
+          "lng" : {
+            "type" : [ "number", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nameLocal" : {
+            "type" : [ "string", "null" ]
+          },
+          "regionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "resolvedLang" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      }
+    }
+  },
+  "info" : {
+    "description" : "Places and hub-based course recommendations for 15 depopulating regions of Gyeongsangbuk-do. Every endpoint takes `lang` (default `ko`).",
+    "title" : "Hidden Gyeongbuk API",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/courses" : {
+      "get" : {
+        "operationId" : "recompute",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "hubId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "regionIds",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "startDate",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "endDate",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "interests",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "enum" : [ "AC", "EV", "EX", "FD", "HS", "LS", "NA", "SH", "VE" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "difficulty",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "EASY", "NORMAL", "LOCAL" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "lang",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CourseListResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Recompute courses from a shared URL (same result as POST /recommend)",
+        "tags" : [ "Courses" ]
+      }
+    },
+    "/api/courses/recommend" : {
+      "post" : {
+        "operationId" : "recommend",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "lang",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CourseRecommendRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CourseListResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Recommend courses",
+        "tags" : [ "Courses" ]
+      }
+    },
+    "/api/hubs" : {
+      "get" : {
+        "operationId" : "list_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "lang",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/HubResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List hubs",
+        "tags" : [ "Hubs" ]
+      }
+    },
+    "/api/meta/languages" : {
+      "get" : {
+        "operationId" : "languages",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MetaLanguagesResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Supported languages",
+        "tags" : [ "Meta" ]
+      }
+    },
+    "/api/meta/options" : {
+      "get" : {
+        "operationId" : "options",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "lang",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MetaOptionsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Option lists and enum labels for the UI",
+        "tags" : [ "Meta" ]
+      }
+    },
+    "/api/places" : {
+      "get" : {
+        "operationId" : "search",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "regionId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "placeType",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "keyword",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "lang",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponsePlaceSummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Search places by region, type and keyword (paged)",
+        "tags" : [ "Places" ]
+      }
+    },
+    "/api/places/nearby" : {
+      "get" : {
+        "operationId" : "nearby",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "lat",
+          "required" : true,
+          "schema" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        }, {
+          "in" : "query",
+          "name" : "lng",
+          "required" : true,
+          "schema" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        }, {
+          "in" : "query",
+          "name" : "radius",
+          "required" : false,
+          "schema" : {
+            "default" : 5.0,
+            "format" : "double",
+            "type" : "number"
+          }
+        }, {
+          "in" : "query",
+          "name" : "placeType",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "lang",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PlaceNearbyResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Places near a coordinate",
+        "tags" : [ "Places" ]
+      }
+    },
+    "/api/places/{placeId}" : {
+      "get" : {
+        "operationId" : "detail_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "placeId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "lang",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlaceDetailResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Place detail",
+        "tags" : [ "Places" ]
+      }
+    },
+    "/api/regions" : {
+      "get" : {
+        "operationId" : "list",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "hubId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "lang",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RegionResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List regions, optionally filtered by hub",
+        "tags" : [ "Regions" ]
+      }
+    },
+    "/api/regions/{regionId}" : {
+      "get" : {
+        "operationId" : "detail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "regionId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "lang",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RegionDetailResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Region detail",
+        "tags" : [ "Regions" ]
+      }
+    }
+  },
+  "servers" : [ {
+    "url" : "/"
+  } ],
+  "tags" : [ {
+    "description" : "Supported languages and option labels",
+    "name" : "Meta"
+  }, {
+    "description" : "Transport hubs that courses start from",
+    "name" : "Hubs"
+  }, {
+    "description" : "The 15 depopulating regions",
+    "name" : "Regions"
+  }, {
+    "description" : "Search and detail of places",
+    "name" : "Places"
+  }, {
+    "description" : "Hub-based course recommendation",
+    "name" : "Courses"
+  } ]
+}

@@ -19,6 +19,7 @@ import com.hiddengyeongbuk.backend.domain.place.StagingPlaceRepository;
 import com.hiddengyeongbuk.backend.domain.place.TranslationSource;
 import com.hiddengyeongbuk.backend.domain.region.Region;
 import com.hiddengyeongbuk.backend.domain.region.RegionRepository;
+import com.hiddengyeongbuk.backend.domain.sync.DataSyncLog;
 import com.hiddengyeongbuk.backend.domain.sync.DataSyncLogRepository;
 import com.hiddengyeongbuk.backend.domain.sync.SyncPhase;
 import com.hiddengyeongbuk.backend.domain.sync.SyncStatus;
@@ -33,6 +34,7 @@ import com.hiddengyeongbuk.backend.ingest.translate.Translator;
 import com.hiddengyeongbuk.backend.support.LanguageRegistry;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
@@ -68,6 +70,7 @@ import org.springframework.transaction.annotation.Transactional;
     PlaceExtrasWriter.class,
     StalePlaceSweeper.class,
     SyncLogger.class,
+    FailureStreak.class,
     SyncStatusService.class
 })
 @EnableConfigurationProperties({ContentTypeMapping.class, LanguageRegistry.class})
@@ -122,6 +125,9 @@ class IngestPipelineTest {
     private DataSyncLogRepository syncLogs;
 
     @Autowired
+    private FailureStreak failureStreak;
+
+    @Autowired
     private SyncStatusService syncStatus;
 
     @BeforeEach
@@ -158,8 +164,11 @@ class IngestPipelineTest {
     }
 
     private void runDailySync() {
-        new IncrementalSyncScheduler(collector, resolver, merger, translator, Mockito.mock(SyncHeartbeatClient.class))
-                .runDailySync();
+        runDailySync(Mockito.mock(SyncHeartbeatClient.class));
+    }
+
+    private void runDailySync(SyncHeartbeatClient heartbeat) {
+        new IncrementalSyncScheduler(collector, resolver, merger, translator, failureStreak, heartbeat).runDailySync();
     }
 
     private StagingPlace row(String lang, String contentId) {
@@ -241,6 +250,65 @@ class IngestPipelineTest {
 
         BDDMockito.then(translator).should().fillMissing(50, 15_000);
         assertThat(row("ko", "k2").getResolutionStatus()).isEqualTo(ResolutionStatus.MATCHED);
+    }
+
+    /** 어제와 그제의 매일 수집이 이 상태로 끝난 것으로 둔다. */
+    private void givenPastTwoDays(String target, SyncStatus status) {
+        for (int daysAgo = 1; daysAgo <= 2; daysAgo++) {
+            syncLogs.save(DataSyncLog.builder()
+                    .phase(SyncPhase.COLLECT)
+                    .lang("en")
+                    .target(target)
+                    .startedAt(LocalDateTime.now().minusDays(daysAgo))
+                    .status(status)
+                    .build());
+        }
+    }
+
+    /** 오늘 영문 목록에서 상세 하나를 못 받아 일부 실패로 끝난다. */
+    private SyncHeartbeatClient runPartlyFailingToday() {
+        givenList(KO, item("k1", "12", "하회마을", "1", BEFORE));
+        givenList(EN, item("e1", "76", "Hahoe Village (하회마을)", "1", BEFORE), item("e2", "76", null, "1", BEFORE));
+        BDDMockito.given(tourApiClient.fetchDetailCommon(EN, "e1")).willThrow(new IllegalStateException("timeout"));
+        SyncHeartbeatClient heartbeat = Mockito.mock(SyncHeartbeatClient.class);
+        runDailySync(heartbeat);
+        assertThat(syncLogs.findByTargetOrderByStartedAtDesc(SyncLogger.DAILY_TARGET))
+                .filteredOn(run -> "en".equals(run.getLang()))
+                .first()
+                .extracting(DataSyncLog::getStatus)
+                .isEqualTo(SyncStatus.PARTIAL);
+        return heartbeat;
+    }
+
+    @Test
+    void 일부_실패가_오늘로_사흘째면_실패_신호를_보낸다() {
+        givenPastTwoDays(SyncLogger.DAILY_TARGET, SyncStatus.PARTIAL);
+
+        BDDMockito.then(runPartlyFailingToday()).should().send(false);
+    }
+
+    @Test
+    void 수동으로_돌린_수집의_실패는_이어진_날에_넣지_않는다() {
+        givenPastTwoDays("전체 지역", SyncStatus.PARTIAL);
+        givenPastTwoDays("region=1", SyncStatus.FAIL);
+
+        BDDMockito.then(runPartlyFailingToday()).should().send(true);
+    }
+
+    @Test
+    void 수동으로_돌리면_매일_수집과_다른_이름으로_남는다() {
+        givenList(KO, item("k1", "12", "하회마을", "1", BEFORE));
+        givenList(EN);
+
+        collector.collectAll();
+        resolver.resolve();
+        merger.merge();
+        assertThat(syncLogs.findByTargetOrderByStartedAtDesc(SyncLogger.DAILY_TARGET)).isEmpty();
+
+        runDailySync();
+        assertThat(syncLogs.findByTargetOrderByStartedAtDesc(SyncLogger.DAILY_TARGET))
+                .extracting(DataSyncLog::getPhase)
+                .containsExactlyInAnyOrder(SyncPhase.COLLECT, SyncPhase.COLLECT, SyncPhase.MERGE);
     }
 
     @Test

@@ -19,6 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class SyncLogger {
 
+    /**
+     * 매일 자동 수집이 남기는 {@code target}. 수동으로 돌린 것과 갈라 놓아야 며칠째 실패인지 셀 수 있다
+     * ({@link FailureStreak}).
+     */
+    public static final String DAILY_TARGET = "매일 수집";
+
     /** data_sync_log.message는 VARCHAR(500) — 예외 메시지에 응답 원문이 섞이면 넘친다. */
     private static final int MAX_MESSAGE = 500;
 

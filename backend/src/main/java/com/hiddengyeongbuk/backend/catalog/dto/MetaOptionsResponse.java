@@ -1,6 +1,7 @@
 package com.hiddengyeongbuk.backend.catalog.dto;
 
 import java.util.List;
+import org.springframework.lang.Nullable;
 
 /**
  * 프론트 셀렉터 옵션(API 명세서 §2.3). {@code durations}는 제거됐다 — 기간 입력이 enum에서
@@ -17,7 +18,7 @@ public record MetaOptionsResponse(
         List<Option> difficulties,
         List<Option> interests,
         List<Option> hubs,
-        String resolvedLang) {
+        @Nullable String resolvedLang) {
 
     public record Option(String code, String label) {}
 }

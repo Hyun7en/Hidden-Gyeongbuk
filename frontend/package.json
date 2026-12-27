@@ -8,7 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "api:types": "openapi-typescript ../backend/openapi.json --properties-required-by-default -o src/api/schema.ts",
+    "api:check": "openapi-typescript ../backend/openapi.json --properties-required-by-default -o src/api/schema.ts --check"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -25,8 +27,14 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "openapi-typescript": "^7.13.0",
     "oxlint": "^1.99.0",
     "typescript": "~6.0.2",
     "vite": "^8.4.5"
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
   }
 }

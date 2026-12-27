@@ -38,6 +38,10 @@ cors:
 # paths-to-match로 /internal(local 전용 운영 API)이 로컬 문서에도 섞이지 않게 막는다.
 springdoc:
   paths-to-match: /api/**
+  # 응답 DTO의 @Nullable을 문서에 null 가능으로 적는다. 프론트 타입이 이 문서에서 만들어진다.
+  model-converters:
+    java-nullable-property-customizer:
+      enabled: true
 
 # 추천 점수 가중치와 코스 제약(아키텍처 §4.3). 코드가 아니라 여기 두는 이유는 조정이 잦아서다 —
 # 항목이 5개에서 4개로 줄어든 것이 실제 사례다(ADR-021).

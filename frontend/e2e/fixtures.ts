@@ -3,9 +3,13 @@ import type {
   CourseListResponse,
   CourseRecommendRequest,
   HubResponse,
+  MetaLanguagesResponse,
   MetaOptionsResponse,
   PlaceDetailResponse,
+  PlaceNearbyResponse,
+  PlacePageResponse,
   PlaceSummaryResponse,
+  RegionDetailResponse,
   RegionResponse,
 } from '../src/api/types.ts'
 
@@ -146,12 +150,14 @@ function respond(url: URL, body: unknown): unknown {
   if (path === '/api/hubs') return hubs(lang)
   if (path === '/api/regions') return regions(lang)
   if (path === '/api/regions/1') {
-    return { ...regions(lang)[0], description: 'Andong keeps Confucian culture alive.', images: ['/photo.svg'] }
+    return { ...regions(lang)[0], description: 'Andong keeps Confucian culture alive.', images: ['/photo.svg'] } satisfies RegionDetailResponse
   }
   if (path === '/api/meta/options') return options(lang)
-  if (path === '/api/meta/languages') return { languages: [], default: 'ko' }
+  if (path === '/api/meta/languages') return { languages: [], default: 'ko' } satisfies MetaLanguagesResponse
   if (path === '/api/courses/recommend') return courses(lang, body as CourseRecommendRequest)
-  if (path === '/api/places/nearby') return [3, 4].map((id) => ({ place: summary(lang, id), distanceKm: id / 2 }))
+  if (path === '/api/places/nearby') {
+    return [3, 4].map((id) => ({ place: summary(lang, id), distanceKm: id / 2 })) satisfies PlaceNearbyResponse[]
+  }
   if (path === '/api/places') {
     const q = url.searchParams
     const page = Number(q.get('page') ?? 0)
@@ -160,7 +166,13 @@ function respond(url: URL, body: unknown): unknown {
       .filter((p) => !q.get('regionId') || p.regionId === Number(q.get('regionId')))
       .filter((p) => !q.get('placeType') || p.placeType === q.get('placeType'))
       .filter((p) => !q.get('keyword') || p.title?.toLowerCase().includes(q.get('keyword')!.toLowerCase()))
-    return { content: found.slice(page * size, (page + 1) * size), page, size, totalElements: found.length, resolvedLang: lang }
+    return {
+      content: found.slice(page * size, (page + 1) * size),
+      page,
+      size,
+      totalElements: found.length,
+      resolvedLang: lang,
+    } satisfies PlacePageResponse
   }
   const id = path.match(/^\/api\/places\/(\d+)$/)?.[1]
   return id ? detail(lang, Number(id)) : undefined

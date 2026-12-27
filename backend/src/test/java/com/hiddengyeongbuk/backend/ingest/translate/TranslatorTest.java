@@ -383,11 +383,8 @@ class TranslatorTest {
     }
 
     private void givenOverview(String overview) {
-        BDDMockito.given(translations.findByPlaceId(anyLongArg())).willAnswer(inv -> {
-            PlaceTranslation source = korean(inv.getArgument(0));
-            source.setOverview(overview);
-            return List.of(source);
-        });
+        BDDMockito.given(translations.findByPlaceId(anyLongArg()))
+                .willAnswer(inv -> List.of(korean(inv.getArgument(0), overview)));
     }
 
     private String loggedBreakdown(String lang) {
@@ -397,10 +394,15 @@ class TranslatorTest {
     }
 
     private static PlaceTranslation korean(long placeId) {
+        return korean(placeId, null);
+    }
+
+    private static PlaceTranslation korean(long placeId, String overview) {
         return PlaceTranslation.builder()
                 .placeId(placeId)
                 .lang(LanguageRegistry.BASE)
                 .title("안동")
+                .overview(overview)
                 .addr("경상북도 안동시")
                 .source(TranslationSource.OFFICIAL)
                 .build();

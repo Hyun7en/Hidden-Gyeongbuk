@@ -103,8 +103,7 @@ class PlaceExtrasWriter {
 
         FestivalDetail detail = existing.orElseGet(
                 () -> FestivalDetail.builder().place(place).build());
-        detail.setStartDate(start);
-        detail.setEndDate(end);
+        detail.changePeriod(start, end);
         festivalDetailRepository.save(detail);
     }
 }

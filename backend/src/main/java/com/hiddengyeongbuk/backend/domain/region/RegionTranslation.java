@@ -13,7 +13,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 /**
  * region의 언어별 표시명과 소개 글. 국문도 예외 없이 여기 들어간다(ERD §3.7).
@@ -27,7 +26,6 @@ import lombok.Setter;
                         columnList = "region_id, lang",
                         unique = true))
 @Getter
-@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Builder

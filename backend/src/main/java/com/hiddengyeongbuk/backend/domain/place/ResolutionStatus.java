@@ -12,7 +12,7 @@ public enum ResolutionStatus {
     /** 아직 판정하지 않음. Resolver의 대상. */
     PENDING,
 
-    /** 동일 장소 판정 완료. Merger의 대상이며 resolvedPlaceId가 채워져 있다. */
+    /** 동일 장소 판정 완료. Merger의 대상이며, 병합이 끝나면 resolvedPlaceId가 채워진다. */
     MATCHED,
 
     /**

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ApiRequestError, recommendCourses } from '../api/client'
+import { errorCode, recommendCourses } from '../api/client'
 import type { CourseConstraints, CourseResponse } from '../api/types'
 import Container from '../components/Container'
 import CourseItinerary from '../components/CourseItinerary'
@@ -10,6 +10,7 @@ import { ArrowRightIcon } from '../components/Icons'
 import Status from '../components/Status'
 import { useHubs } from '../hooks/useHubs'
 import { useLanguage } from '../context/LanguageContext'
+import { errorDescription } from '../lib/errorDescription'
 import { formatDateRange, isPastTrip, tripLengthLabel } from '../lib/tripDates'
 import { type Difficulty, type Interest } from '../types/course'
 
@@ -48,7 +49,7 @@ function RecommendResults() {
   const [courses, setCourses] = useState<CourseResponse[] | null>(null)
   const [constraints, setConstraints] = useState<CourseConstraints | null>(null)
   const [noFestival, setNoFestival] = useState(false)
-  const [error, setError] = useState<{ code: string; message: string } | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const [openRank, setOpenRank] = useState<number | null>(rankParam ? Number(rankParam) : null)
   const [attempt, setAttempt] = useState(0)
 
@@ -68,9 +69,9 @@ function RecommendResults() {
         // 아무것도 안 펼쳐진 상태로 두면 데스크톱 우측이 빈 채로 남는다 — 1위를 기본으로 연다.
         setOpenRank((prev) => prev ?? res.courses[0]?.rank ?? null)
       })
-      .catch((err: Error) => {
+      .catch((err: unknown) => {
         if (cancelled) return
-        setError({ code: err instanceof ApiRequestError ? err.code : 'INTERNAL_ERROR', message: err.message })
+        setError(errorCode(err))
       })
     return () => {
       cancelled = true
@@ -130,7 +131,7 @@ function RecommendResults() {
       ) : null}
 
       {error ? (
-        <ErrorPanel code={error.code} search={`?${searchParams}`} onRetry={() => setAttempt((n) => n + 1)} />
+        <ErrorPanel code={error} search={`?${searchParams}`} onRetry={() => setAttempt((n) => n + 1)} />
       ) : courses === null ? (
         <Loading />
       ) : courses.length === 0 ? (
@@ -265,7 +266,7 @@ function ErrorPanel({ code, search, onRetry }: { code: string; search: string; o
     return <EmptyPanel search={search} />
   }
   return (
-    <Status error title={t('recommendResults.error')} description={t('recommendResults.errorDesc')}>
+    <Status error title={t('recommendResults.error')} description={errorDescription(t, code, 'recommendResults.errorDesc')}>
       <Button onClick={onRetry}>{t('common.retry')}</Button>
       <ButtonLink to={`/recommend${search}`} outline>
         {t('recommendResults.resetConditions')}

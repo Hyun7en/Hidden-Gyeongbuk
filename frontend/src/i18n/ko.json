@@ -15,6 +15,7 @@
     "mapLoadFailed": "지도를 불러오지 못했어요.",
     "loading": "불러오는 중…",
     "retry": "다시 시도",
+    "tooManyRequests": "요청이 잠시 몰렸습니다. 조금 뒤에 다시 시도해 주세요.",
     "a11yPrev": "이전",
     "a11yNext": "다음",
     "a11yClear": "지우기",

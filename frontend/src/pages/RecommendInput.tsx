@@ -8,6 +8,7 @@ import { ArrowRightIcon } from '../components/Icons'
 import { useHubs } from '../hooks/useHubs'
 import { useRegions } from '../hooks/useRegions'
 import { useLanguage } from '../context/LanguageContext'
+import { errorDescription } from '../lib/errorDescription'
 import { isPastTrip, parseIsoDate, tripLengthLabel } from '../lib/tripDates'
 import { DIFFICULTY_DESC_KEY, type Difficulty, type Interest } from '../types/course'
 import { useMetaOptions } from '../hooks/useMetaOptions'
@@ -152,7 +153,7 @@ function RecommendInput() {
         <div className="max-w-[var(--container-form)]">
           <Field label={t('recommendInput.startingFrom')} hint={t('recommendInput.singleSelect')}>
             {hubsError ? (
-              <ListError message={t('recommendInput.hubsError')} onRetry={retryHubs} />
+              <ListError message={errorDescription(t, hubsError, 'recommendInput.hubsError')} onRetry={retryHubs} />
             ) : hubsLoading ? (
               <p className="text-text-soft">{t('recommendInput.loadingHubs')}</p>
             ) : (
@@ -175,7 +176,7 @@ function RecommendInput() {
 
           <Field label={t('recommendInput.regions')} hint={t('recommendInput.multiSelect')}>
             {regionsError ? (
-              <ListError message={t('recommendInput.regionsError')} onRetry={retryRegions} />
+              <ListError message={errorDescription(t, regionsError, 'recommendInput.regionsError')} onRetry={retryRegions} />
             ) : regions === null ? (
               <p className="text-text-soft">{t('common.loading')}</p>
             ) : (
@@ -195,7 +196,7 @@ function RecommendInput() {
 
           <Field label={t('recommendInput.interests')} hint={t('recommendInput.minOne')}>
             {metaError ? (
-              <ListError message={t('recommendInput.interestsError')} onRetry={retryMeta} />
+              <ListError message={errorDescription(t, metaError, 'recommendInput.interestsError')} onRetry={retryMeta} />
             ) : (
               <div className="flex flex-wrap gap-2.5">
                 {(meta?.interests ?? []).map((opt) => (
@@ -227,7 +228,7 @@ function RecommendInput() {
           <Field label={t('recommendInput.pace')} hint={t('recommendInput.singleSelect')}>
             {/* 난이도는 관심사와 한 번에 온다. 하나를 다시 시도하면 둘 다 돌아온다 */}
             {metaError ? (
-              <ListError message={t('recommendInput.paceError')} onRetry={retryMeta} />
+              <ListError message={errorDescription(t, metaError, 'recommendInput.paceError')} onRetry={retryMeta} />
             ) : (
               <div className="border-t border-line">
                 {(meta?.difficulties ?? []).map((opt) => (

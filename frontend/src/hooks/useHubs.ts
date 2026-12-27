@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchHubs } from '../api/client'
+import { errorCode, fetchHubs } from '../api/client'
 import type { HubResponse } from '../api/types'
 import { useLanguage } from '../context/LanguageContext'
 
@@ -23,8 +23,8 @@ export function useHubs() {
       .then((data) => {
         if (!cancelled) setHubs(data)
       })
-      .catch((err: Error) => {
-        if (!cancelled) setError(err.message)
+      .catch((err: unknown) => {
+        if (!cancelled) setError(errorCode(err))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)

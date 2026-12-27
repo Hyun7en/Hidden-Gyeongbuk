@@ -7,6 +7,7 @@ import { Button, ButtonLink } from '../components/Button'
 import { ArrowLeftIcon, ArrowRightIcon } from '../components/Icons'
 import Status from '../components/Status'
 import { useRegions } from '../hooks/useRegions'
+import { errorDescription } from '../lib/errorDescription'
 import { heroPhotoOf } from '../lib/heroPhoto'
 
 /**
@@ -74,7 +75,7 @@ function Home() {
 
         {error ? (
           <Container>
-            <Status error title={t('home.regionsError')}>
+            <Status error title={t('home.regionsError')} description={errorDescription(t, error)}>
               <Button onClick={retry}>{t('common.retry')}</Button>
             </Status>
           </Container>

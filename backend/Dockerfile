@@ -18,7 +18,7 @@ RUN npm run build
 # ── 2단계: Spring Boot jar ────────────────────────────────────────────────────
 FROM eclipse-temurin:17-jdk-jammy AS build
 WORKDIR /workspace
-COPY backend/gradlew backend/settings.gradle backend/build.gradle ./
+COPY backend/gradlew backend/settings.gradle backend/build.gradle.missing ./
 COPY backend/gradle ./gradle
 RUN ./gradlew dependencies --no-daemon || true
 COPY backend/src ./src
